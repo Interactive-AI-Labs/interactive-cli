@@ -45,6 +45,7 @@ type RouterModelPercentiles struct {
 type RouterModelProvider struct {
 	Name              string                  `json:"name"`
 	Tag               *string                 `json:"tag"`
+	Location          *string                 `json:"location"`
 	Prices            map[string]float64      `json:"prices"`
 	ContextLength     *int                    `json:"contextLength"`
 	MaxOutputTokens   *int                    `json:"maxOutputTokens"`

@@ -100,6 +100,7 @@ func PrintRouterModelDetail(out io.Writer, m *platform.RouterModelDetail) error 
 	headers := []string{
 		"PROVIDER",
 		"TAG",
+		"REGION",
 		"INPUT ($/1M)",
 		"OUTPUT ($/1M)",
 		"CACHE READ ($/1M)",
@@ -109,15 +110,16 @@ func PrintRouterModelDetail(out io.Writer, m *platform.RouterModelDetail) error 
 		"LATENCY (P50 30M)",
 		"TOK/S (P50 30M)",
 	}
-	rows := make([][]string, len(m.Providers))
-	for i, p := range m.Providers {
+	var rows [][]string
+	for _, p := range m.Providers {
 		throughput := "-"
 		if v := routerModelP50(p.ThroughputLast30m); v != nil {
 			throughput = strconv.FormatFloat(math.Round(*v), 'f', 0, 64)
 		}
-		rows[i] = []string{
+		rows = append(rows, []string{
 			p.Name,
 			cmp.Or(derefString(p.Tag), "-"),
+			endpointLocationName(p.Location),
 			routerModelPrice(p.Prices, "input"),
 			routerModelPrice(p.Prices, "output"),
 			routerModelPrice(p.Prices, "input_cache_read"),
@@ -126,9 +128,29 @@ func PrintRouterModelDetail(out io.Writer, m *platform.RouterModelDetail) error 
 			formatFloat(p.UptimeLastDay, "%"),
 			formatLatencyMs(routerModelP50(p.LatencyLast30m)),
 			throughput,
+		})
+		for _, key := range []string{"input_audio", "input_audio_cache_read", "input_cache_creation_1h"} {
+			if price, ok := p.Prices[key]; ok {
+				row := make([]string, len(headers))
+				row[1] = "  " + key + ": " + routerModelPriceText(key, price) + " per 1M tokens"
+				rows = append(rows, row)
+			}
 		}
 	}
 	return PrintTable(out, headers, rows)
+}
+
+func endpointLocationName(location *string) string {
+	switch derefString(location) {
+	case "us":
+		return "US"
+	case "eu":
+		return "EU"
+	case "global":
+		return "Global"
+	default:
+		return "-"
+	}
 }
 
 func routerModelRegionName(region string) string {
@@ -164,14 +186,17 @@ type routerModelPriceUnit struct {
 }
 
 var routerModelPriceUnits = map[string]routerModelPriceUnit{
-	"input":                {scale: 1e6},
-	"output":               {scale: 1e6},
-	"input_cache_read":     {scale: 1e6},
-	"input_cache_creation": {scale: 1e6},
-	"output_reasoning":     {scale: 1e6},
-	"search_units":         {scale: 1, label: "per query"},
-	"input_characters":     {scale: 1e6, label: "per 1M characters"},
-	"input_seconds":        {scale: 3600, label: "per hour"},
+	"input":                   {scale: 1e6},
+	"output":                  {scale: 1e6},
+	"input_cache_read":        {scale: 1e6},
+	"input_cache_creation":    {scale: 1e6},
+	"input_audio":             {scale: 1e6},
+	"input_audio_cache_read":  {scale: 1e6},
+	"input_cache_creation_1h": {scale: 1e6},
+	"output_reasoning":        {scale: 1e6},
+	"search_units":            {scale: 1, label: "per query"},
+	"input_characters":        {scale: 1e6, label: "per 1M characters"},
+	"input_seconds":           {scale: 3600, label: "per hour"},
 }
 
 func routerModelPriceText(key string, price float64) string {

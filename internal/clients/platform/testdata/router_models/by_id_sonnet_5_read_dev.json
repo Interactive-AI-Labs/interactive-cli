@@ -1,0 +1,224 @@
+{
+  "id": "7515c558-2aba-5cc1-a71c-6a3fa248c71d",
+  "modelName": "interactive/anthropic/claude-sonnet-5",
+  "marketingName": "Claude Sonnet 5",
+  "shownName": "Claude Sonnet 5",
+  "endpointProvider": "anthropic",
+  "developer": "anthropic",
+  "description": "Sonnet 5 is Anthropic's most capable Sonnet-class model, with frontier performance across coding, agents, and professional work. It supports adaptive thinking with selectable reasoning effort levels (low, medium, high, max,...",
+  "contextLength": 1000000,
+  "capabilities": [
+    "Text",
+    "Vision",
+    "Files"
+  ],
+  "prices": {
+    "input": 2e-06,
+    "output": 1e-05,
+    "input_cache_read": 2e-07,
+    "input_cache_creation": 2.5e-06,
+    "output_reasoning": 1e-05
+  },
+  "tokenizerId": null,
+  "tokenizerConfig": null,
+  "createdAt": "2026-06-30T18:11:23+00:00",
+  "region": "us",
+  "hasOtherRegion": true,
+  "recommendations": {},
+  "providerNames": [
+    "Anthropic",
+    "Azure",
+    "Claude Platform on AWS",
+    "Google"
+  ],
+  "inputModalities": [
+    "file",
+    "image",
+    "text"
+  ],
+  "outputModalities": [
+    "text"
+  ],
+  "providers": [
+    {
+      "name": "Anthropic",
+      "tag": "anthropic",
+      "variants": [],
+      "location": null,
+      "prices": {
+        "input": 2e-06,
+        "output": 1e-05,
+        "input_cache_read": 2e-07,
+        "input_cache_creation": 2.5e-06,
+        "output_reasoning": 1e-05
+      },
+      "contextLength": 1000000,
+      "maxOutputTokens": 128000,
+      "quantization": null,
+      "uptimeLastDay": 100,
+      "uptimeLast30m": 100,
+      "latencyLast30m": {
+        "p50": 884,
+        "p75": 2276.25,
+        "p90": 2949.9000000000005,
+        "p99": 6841.140000000007
+      },
+      "throughputLast30m": {
+        "p50": 82,
+        "p75": 69,
+        "p90": 53,
+        "p99": 34.29
+      }
+    },
+    {
+      "name": "Azure",
+      "tag": "azure/global",
+      "variants": [],
+      "location": "global",
+      "prices": {
+        "input": 2e-06,
+        "output": 1e-05,
+        "input_cache_read": 2e-07,
+        "input_cache_creation": 2.5e-06,
+        "output_reasoning": 1e-05
+      },
+      "contextLength": 1000000,
+      "maxOutputTokens": 128000,
+      "quantization": null,
+      "uptimeLastDay": 100,
+      "uptimeLast30m": null,
+      "latencyLast30m": {
+        "p50": 2045,
+        "p75": 2603,
+        "p90": 3167.5999999999995,
+        "p99": 3812.08
+      },
+      "throughputLast30m": {
+        "p50": 84,
+        "p75": 56.75,
+        "p90": 42.3,
+        "p99": 36
+      }
+    },
+    {
+      "name": "Azure",
+      "tag": "azure/us",
+      "variants": [],
+      "location": "us",
+      "prices": {
+        "input": 2.2e-06,
+        "output": 1.1e-05,
+        "input_cache_read": 2.2e-07,
+        "input_cache_creation": 2.75e-06,
+        "output_reasoning": 1.1e-05
+      },
+      "contextLength": 1000000,
+      "maxOutputTokens": 128000,
+      "quantization": null,
+      "uptimeLastDay": null,
+      "uptimeLast30m": null,
+      "latencyLast30m": null,
+      "throughputLast30m": null
+    },
+    {
+      "name": "Claude Platform on AWS",
+      "tag": "claude-on-aws",
+      "variants": [],
+      "location": null,
+      "prices": {
+        "input": 2e-06,
+        "output": 1e-05,
+        "input_cache_read": 2e-07,
+        "input_cache_creation": 2.5e-06,
+        "output_reasoning": 1e-05
+      },
+      "contextLength": 1000000,
+      "maxOutputTokens": 128000,
+      "quantization": null,
+      "uptimeLastDay": 100,
+      "uptimeLast30m": 100,
+      "latencyLast30m": {
+        "p50": 997,
+        "p75": 2469,
+        "p90": 2989.9000000000005,
+        "p99": 9026.790000000005
+      },
+      "throughputLast30m": {
+        "p50": 82,
+        "p75": 68,
+        "p90": 55,
+        "p99": 33
+      }
+    },
+    {
+      "name": "Google",
+      "tag": "google-vertex/europe",
+      "variants": [],
+      "location": "eu",
+      "prices": {
+        "input": 2.2e-06,
+        "output": 1.1e-05,
+        "input_cache_read": 2.2e-07,
+        "input_cache_creation": 2.75e-06,
+        "output_reasoning": 1.1e-05
+      },
+      "contextLength": 1000000,
+      "maxOutputTokens": 128000,
+      "quantization": null,
+      "uptimeLastDay": null,
+      "uptimeLast30m": null,
+      "latencyLast30m": null,
+      "throughputLast30m": null
+    },
+    {
+      "name": "Google",
+      "tag": "google-vertex/global",
+      "variants": [],
+      "location": "global",
+      "prices": {
+        "input": 2e-06,
+        "output": 1e-05,
+        "input_cache_read": 2e-07,
+        "input_cache_creation": 2.5e-06,
+        "output_reasoning": 1e-05
+      },
+      "contextLength": 1000000,
+      "maxOutputTokens": 128000,
+      "quantization": null,
+      "uptimeLastDay": 100,
+      "uptimeLast30m": 100,
+      "latencyLast30m": {
+        "p50": 912.5,
+        "p75": 2050,
+        "p90": 3012,
+        "p99": 7144.979999999985
+      },
+      "throughputLast30m": {
+        "p50": 79,
+        "p75": 63,
+        "p90": 49,
+        "p99": 29
+      }
+    },
+    {
+      "name": "Google",
+      "tag": "google-vertex/us",
+      "variants": [],
+      "location": "us",
+      "prices": {
+        "input": 2.2e-06,
+        "output": 1.1e-05,
+        "input_cache_read": 2.2e-07,
+        "input_cache_creation": 2.75e-06,
+        "output_reasoning": 1.1e-05
+      },
+      "contextLength": 1000000,
+      "maxOutputTokens": 128000,
+      "quantization": null,
+      "uptimeLastDay": null,
+      "uptimeLast30m": null,
+      "latencyLast30m": null,
+      "throughputLast30m": null
+    }
+  ]
+}
