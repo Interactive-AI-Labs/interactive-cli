@@ -185,10 +185,10 @@ func TestPrintRouterModelDetail(t *testing.T) {
 				"  input:    $0.10\n" +
 				"  output:   $0.50\n" +
 				"\n" +
-				"PROVIDER         TAG      INPUT ($/1M)   OUTPUT ($/1M)   CACHE READ ($/1M)   CONTEXT   MAX OUTPUT   UPTIME (1D)   LATENCY (P50 30M)   TOK/S (P50 30M)\n" +
-				"Azure            azure    $0.10          $0.50           $0.01               1.1M      128k         99.73%        1.04s               45\n" +
-				"OpenAI           openai   $0.00          -               -                   -         -            0.00%         -                   -\n" +
-				"Amazon Bedrock   -        -              -               -                   -         -            -             -                   -\n",
+				"PROVIDER         TAG      REGION   INPUT ($/1M)   OUTPUT ($/1M)   CACHE READ ($/1M)   CONTEXT   MAX OUTPUT   UPTIME (1D)   LATENCY (P50 30M)   TOK/S (P50 30M)\n" +
+				"Azure            azure    -        $0.10          $0.50           $0.01               1.1M      128k         99.73%        1.04s               45\n" +
+				"OpenAI           openai   -        $0.00          -               -                   -         -            0.00%         -                   -\n" +
+				"Amazon Bedrock   -        -        -              -               -                   -         -            -             -                   -\n",
 		},
 		{
 			name: "empty recommendations, context and prices drop their lines; unknown directions print dashes; no rows says none",
@@ -287,7 +287,9 @@ func TestRouterModelPriceText(t *testing.T) {
 		{"per hour", "input_seconds", 0.0000611111111111, "$0.22 per hour"},
 		{"per hour, cheaper price", "input_seconds", 0.0000055555555555, "$0.02 per hour"},
 		{"unknown key images", "input_images", 0.04, "0.04"},
-		{"unknown key audio", "input_audio", 1e-7, "0.0000001"},
+		{"audio token", "input_audio", 1e-7, "$0.10"},
+		{"audio cache", "input_audio_cache_read", 6.25e-8, "$0.0625"},
+		{"one hour cache write", "input_cache_creation_1h", 6e-6, "$6.00"},
 	}
 
 	for _, tt := range tests {
@@ -336,7 +338,7 @@ func TestPrintRouterModelDetailOnDevBodies(t *testing.T) {
 				"input_cache_read: $0.001014",
 				"output: $0.2028",
 				"output_reasoning: $0.2028",
-				"Baidu baidu/fp8 $0.0507 $0.2028 $0.001014 1.0M 393k 100.00% - -",
+				"Baidu baidu/fp8 - $0.0507 $0.2028 $0.001014 1.0M 393k 100.00% - -",
 			},
 			absent: []string{"List price:"},
 		},
@@ -351,9 +353,9 @@ func TestPrintRouterModelDetailOnDevBodies(t *testing.T) {
 				"input_cache_read: $0.30",
 				"output: $15.00",
 				"output_reasoning: $15.00",
-				"PROVIDER TAG INPUT ($/1M) OUTPUT ($/1M) CACHE READ ($/1M) CONTEXT MAX OUTPUT UPTIME (1D) LATENCY (P50 30M) TOK/S (P50 30M)",
-				"Anthropic anthropic $3.00 $15.00 $0.30 1.0M 64k 100.00% 1.03s 46",
-				"Azure azure/global $3.00 $15.00 $0.30 200k 64k - 1.57s 43",
+				"PROVIDER TAG REGION INPUT ($/1M) OUTPUT ($/1M) CACHE READ ($/1M) CONTEXT MAX OUTPUT UPTIME (1D) LATENCY (P50 30M) TOK/S (P50 30M)",
+				"Anthropic anthropic - $3.00 $15.00 $0.30 1.0M 64k 100.00% 1.03s 46",
+				"Azure azure/global - $3.00 $15.00 $0.30 200k 64k - 1.57s 43",
 			},
 			absent: []string{"List price:"},
 		},
@@ -363,7 +365,7 @@ func TestPrintRouterModelDetailOnDevBodies(t *testing.T) {
 			want: []string{
 				"List price:",
 				"input_characters: $80.00 per 1M characters",
-				"ElevenLabs elevenlabs - - - - - 99.74% - -",
+				"ElevenLabs elevenlabs - - - - - - 99.74% - -",
 			},
 			absent: []string{"List price (per 1M tokens):"},
 		},
@@ -409,6 +411,84 @@ func TestPrintRouterModelDetailOnDevBodies(t *testing.T) {
 				if slices.Contains(lines, a) {
 					t.Errorf("line %q should be absent in:\n%s", a, buf.String())
 				}
+			}
+		})
+	}
+}
+
+func TestPrintRouterModelDetailEndpointFields(t *testing.T) {
+	tests := []struct {
+		name    string
+		fixture string
+		model   platform.RouterModelDetail
+		want    string
+		context string
+	}{
+		{
+			name:    "endpoint regions on a global route",
+			fixture: "by_id_sonnet_5_read_dev.json",
+			want: `Anthropic anthropic -
+Azure azure/global Global
+Azure azure/us US
+Claude Platform on AWS claude-on-aws -
+Google google-vertex/europe EU
+Google google-vertex/global Global
+Google google-vertex/us US`,
+		},
+		{
+			name:    "each endpoint keeps its own audio prices and column alignment",
+			fixture: "by_id_gemini_2_5_pro_sync_own.json",
+			context: "1.0M",
+			want: `Google AI Studio google-ai-studio -
+input_audio: $1.25 per 1M tokens
+input_audio_cache_read: $0.125 per 1M tokens
+Google AI Studio google-ai-studio/flex -
+input_audio: $0.625 per 1M tokens
+input_audio_cache_read: $0.0625 per 1M tokens
+Google AI Studio google-ai-studio/priority -
+input_audio: $2.25 per 1M tokens
+input_audio_cache_read: $0.225 per 1M tokens`,
+		},
+		{
+			name: "zero prices are printed and absent prices omitted",
+			model: platform.RouterModelDetail{Providers: []platform.RouterModelProvider{
+				{Name: "First", Prices: map[string]float64{"input_cache_creation_1h": 0}},
+				{Name: "Second"},
+			}},
+			want: `First - -
+input_cache_creation_1h: $0.00 per 1M tokens
+Second - -`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := tt.model
+			if tt.fixture != "" {
+				readRouterModelBody(t, tt.fixture, &m)
+			}
+			var buf bytes.Buffer
+			if err := PrintRouterModelDetail(&buf, &m); err != nil {
+				t.Fatal(err)
+			}
+			_, table, _ := strings.Cut(buf.String(), "\nPROVIDER")
+			header, rows, _ := strings.Cut("PROVIDER"+table, "\n")
+			priceCol := strings.Index(header, "INPUT ($/1M)")
+			contextCol := strings.Index(header, "CONTEXT")
+			if priceCol < 0 || contextCol < 0 {
+				t.Fatalf("missing provider columns: %s", header)
+			}
+			var got []string
+			for line := range strings.SplitSeq(strings.TrimSuffix(rows, "\n"), "\n") {
+				if !strings.HasPrefix(line, " ") {
+					if tt.context != "" && strings.Index(line, tt.context) != contextCol {
+						t.Errorf("context misaligned under %s:\n%s", header, line)
+					}
+					line = line[:min(priceCol, len(line))]
+				}
+				got = append(got, strings.Join(strings.Fields(line), " "))
+			}
+			if result := strings.Join(got, "\n"); result != tt.want {
+				t.Errorf("provider rows:\n%s\nwant:\n%s", result, tt.want)
 			}
 		})
 	}
