@@ -451,12 +451,19 @@ func TestPrintRouterModelDetailEndpointFields(t *testing.T) {
 			name:    "endpoint regions on a global route",
 			fixture: "by_id_sonnet_5_read_dev.json",
 			want: `Anthropic anthropic -
+input_cache_creation_1h: $4.00 per 1M tokens
 Azure azure/global Global
+input_cache_creation_1h: $4.00 per 1M tokens
 Azure azure/us US
+input_cache_creation_1h: $4.40 per 1M tokens
 Claude Platform on AWS claude-on-aws -
+input_cache_creation_1h: $4.00 per 1M tokens
 Google google-vertex/europe EU
+input_cache_creation_1h: $4.40 per 1M tokens
 Google google-vertex/global Global
-Google google-vertex/us US`,
+input_cache_creation_1h: $4.00 per 1M tokens
+Google google-vertex/us US
+input_cache_creation_1h: $4.40 per 1M tokens`,
 		},
 		{
 			name:    "each endpoint keeps its own audio prices and column alignment",

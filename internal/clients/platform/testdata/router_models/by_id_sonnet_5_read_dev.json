@@ -13,11 +13,11 @@
     "Files"
   ],
   "prices": {
-    "input": 2e-06,
-    "output": 1e-05,
-    "input_cache_read": 2e-07,
-    "input_cache_creation": 2.5e-06,
-    "output_reasoning": 1e-05
+    "input": 2e-6,
+    "output": 0.00001,
+    "input_cache_read": 2e-7,
+    "input_cache_creation": 2.5e-6,
+    "output_reasoning": 0.00001
   },
   "tokenizerId": null,
   "tokenizerConfig": null,
@@ -46,28 +46,29 @@
       "variants": [],
       "location": null,
       "prices": {
-        "input": 2e-06,
-        "output": 1e-05,
-        "input_cache_read": 2e-07,
-        "input_cache_creation": 2.5e-06,
-        "output_reasoning": 1e-05
+        "input": 2e-6,
+        "output": 0.00001,
+        "input_cache_read": 2e-7,
+        "input_cache_creation": 2.5e-6,
+        "output_reasoning": 0.00001,
+        "input_cache_creation_1h": 4e-6
       },
       "contextLength": 1000000,
       "maxOutputTokens": 128000,
       "quantization": null,
-      "uptimeLastDay": 100,
-      "uptimeLast30m": 100,
+      "uptimeLastDay": 100.0,
+      "uptimeLast30m": 100.0,
       "latencyLast30m": {
-        "p50": 884,
-        "p75": 2276.25,
-        "p90": 2949.9000000000005,
-        "p99": 6841.140000000007
+        "p50": 811.0,
+        "p75": 1460.0,
+        "p90": 2832.4000000000005,
+        "p99": 13366.119999999948
       },
       "throughputLast30m": {
-        "p50": 82,
-        "p75": 69,
-        "p90": 53,
-        "p99": 34.29
+        "p50": 80.0,
+        "p75": 66.0,
+        "p90": 51.0,
+        "p99": 32.0
       }
     },
     {
@@ -76,28 +77,29 @@
       "variants": [],
       "location": "global",
       "prices": {
-        "input": 2e-06,
-        "output": 1e-05,
-        "input_cache_read": 2e-07,
-        "input_cache_creation": 2.5e-06,
-        "output_reasoning": 1e-05
+        "input": 2e-6,
+        "output": 0.00001,
+        "input_cache_read": 2e-7,
+        "input_cache_creation": 2.5e-6,
+        "output_reasoning": 0.00001,
+        "input_cache_creation_1h": 4e-6
       },
       "contextLength": 1000000,
       "maxOutputTokens": 128000,
       "quantization": null,
-      "uptimeLastDay": 100,
+      "uptimeLastDay": 100.0,
       "uptimeLast30m": null,
       "latencyLast30m": {
-        "p50": 2045,
-        "p75": 2603,
-        "p90": 3167.5999999999995,
-        "p99": 3812.08
+        "p50": 1730.0,
+        "p75": 2667.5,
+        "p90": 2740.4,
+        "p99": 2784.1400000000003
       },
       "throughputLast30m": {
-        "p50": 84,
-        "p75": 56.75,
-        "p90": 42.3,
-        "p99": 36
+        "p50": 79.5,
+        "p75": 75.0,
+        "p90": 73.2,
+        "p99": 72.12
       }
     },
     {
@@ -106,11 +108,12 @@
       "variants": [],
       "location": "us",
       "prices": {
-        "input": 2.2e-06,
-        "output": 1.1e-05,
-        "input_cache_read": 2.2e-07,
-        "input_cache_creation": 2.75e-06,
-        "output_reasoning": 1.1e-05
+        "input": 2.2e-6,
+        "output": 0.000011,
+        "input_cache_read": 2.2e-7,
+        "input_cache_creation": 2.75e-6,
+        "output_reasoning": 0.000011,
+        "input_cache_creation_1h": 4.4e-6
       },
       "contextLength": 1000000,
       "maxOutputTokens": 128000,
@@ -126,28 +129,29 @@
       "variants": [],
       "location": null,
       "prices": {
-        "input": 2e-06,
-        "output": 1e-05,
-        "input_cache_read": 2e-07,
-        "input_cache_creation": 2.5e-06,
-        "output_reasoning": 1e-05
+        "input": 2e-6,
+        "output": 0.00001,
+        "input_cache_read": 2e-7,
+        "input_cache_creation": 2.5e-6,
+        "output_reasoning": 0.00001,
+        "input_cache_creation_1h": 4e-6
       },
       "contextLength": 1000000,
       "maxOutputTokens": 128000,
       "quantization": null,
-      "uptimeLastDay": 100,
-      "uptimeLast30m": 100,
+      "uptimeLastDay": 100.0,
+      "uptimeLast30m": 100.0,
       "latencyLast30m": {
-        "p50": 997,
-        "p75": 2469,
-        "p90": 2989.9000000000005,
-        "p99": 9026.790000000005
+        "p50": 1166.0,
+        "p75": 2571.0,
+        "p90": 3030.9000000000005,
+        "p99": 7481.570000000025
       },
       "throughputLast30m": {
-        "p50": 82,
-        "p75": 68,
-        "p90": 55,
-        "p99": 33
+        "p50": 83.0,
+        "p75": 68.0,
+        "p90": 54.0,
+        "p99": 34.0
       }
     },
     {
@@ -156,11 +160,12 @@
       "variants": [],
       "location": "eu",
       "prices": {
-        "input": 2.2e-06,
-        "output": 1.1e-05,
-        "input_cache_read": 2.2e-07,
-        "input_cache_creation": 2.75e-06,
-        "output_reasoning": 1.1e-05
+        "input": 2.2e-6,
+        "output": 0.000011,
+        "input_cache_read": 2.2e-7,
+        "input_cache_creation": 2.75e-6,
+        "output_reasoning": 0.000011,
+        "input_cache_creation_1h": 4.4e-6
       },
       "contextLength": 1000000,
       "maxOutputTokens": 128000,
@@ -176,28 +181,29 @@
       "variants": [],
       "location": "global",
       "prices": {
-        "input": 2e-06,
-        "output": 1e-05,
-        "input_cache_read": 2e-07,
-        "input_cache_creation": 2.5e-06,
-        "output_reasoning": 1e-05
+        "input": 2e-6,
+        "output": 0.00001,
+        "input_cache_read": 2e-7,
+        "input_cache_creation": 2.5e-6,
+        "output_reasoning": 0.00001,
+        "input_cache_creation_1h": 4e-6
       },
       "contextLength": 1000000,
       "maxOutputTokens": 128000,
       "quantization": null,
-      "uptimeLastDay": 100,
-      "uptimeLast30m": 100,
+      "uptimeLastDay": 100.0,
+      "uptimeLast30m": 100.0,
       "latencyLast30m": {
-        "p50": 912.5,
-        "p75": 2050,
-        "p90": 3012,
-        "p99": 7144.979999999985
+        "p50": 905.0,
+        "p75": 1536.0,
+        "p90": 2718.6000000000004,
+        "p99": 5211.440000000006
       },
       "throughputLast30m": {
-        "p50": 79,
-        "p75": 63,
-        "p90": 49,
-        "p99": 29
+        "p50": 83.0,
+        "p75": 72.0,
+        "p90": 59.0,
+        "p99": 34.0
       }
     },
     {
@@ -206,11 +212,12 @@
       "variants": [],
       "location": "us",
       "prices": {
-        "input": 2.2e-06,
-        "output": 1.1e-05,
-        "input_cache_read": 2.2e-07,
-        "input_cache_creation": 2.75e-06,
-        "output_reasoning": 1.1e-05
+        "input": 2.2e-6,
+        "output": 0.000011,
+        "input_cache_read": 2.2e-7,
+        "input_cache_creation": 2.75e-6,
+        "output_reasoning": 0.000011,
+        "input_cache_creation_1h": 4.4e-6
       },
       "contextLength": 1000000,
       "maxOutputTokens": 128000,
