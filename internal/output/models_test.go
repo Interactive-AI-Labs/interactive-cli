@@ -247,6 +247,29 @@ func TestRouterModelRegionLine(t *testing.T) {
 	}
 }
 
+func TestEndpointLocationName(t *testing.T) {
+	tests := []struct {
+		name     string
+		location *string
+		want     string
+	}{
+		{"nil", nil, "-"},
+		{"empty", ptr(""), "-"},
+		{"us", ptr("us"), "US"},
+		{"eu", ptr("eu"), "EU"},
+		{"global", ptr("global"), "Global"},
+		{"unknown location is printed as sent", ptr("apac"), "apac"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := endpointLocationName(tt.location); got != tt.want {
+				t.Errorf("endpointLocationName() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestRouterModelPrice(t *testing.T) {
 	prices := map[string]float64{"input": 1e-07, "output": 0}
 	tests := []struct {
