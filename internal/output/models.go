@@ -141,7 +141,8 @@ func PrintRouterModelDetail(out io.Writer, m *platform.RouterModelDetail) error 
 }
 
 func endpointLocationName(location *string) string {
-	switch derefString(location) {
+	loc := derefString(location)
+	switch loc {
 	case "us":
 		return "US"
 	case "eu":
@@ -149,7 +150,7 @@ func endpointLocationName(location *string) string {
 	case "global":
 		return "Global"
 	default:
-		return "-"
+		return cmp.Or(loc, "-")
 	}
 }
 
