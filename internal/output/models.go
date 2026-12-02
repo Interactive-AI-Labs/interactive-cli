@@ -15,7 +15,7 @@ import (
 
 func PrintRouterModelList(
 	out io.Writer,
-	models []platform.RouterModel,
+	models []platform.ModelRow,
 	meta platform.PageMeta,
 ) error {
 	if len(models) == 0 {
@@ -42,7 +42,7 @@ func PrintRouterModelList(
 		}
 		rows[i] = []string{
 			m.ModelName,
-			cmp.Or(m.Developer, m.EndpointProvider, "-"),
+			cmp.Or(m.Developer, "-"),
 			providers,
 			formatTokenCount(m.ContextLength),
 			formatModalities(m.InputModalities),
@@ -68,7 +68,7 @@ func PrintRouterModelDetail(out io.Writer, m *platform.RouterModelDetail) error 
 	if m.MarketingName != "" {
 		fmt.Fprintf(w, "Marketing:\t%s\n", m.MarketingName)
 	}
-	fmt.Fprintf(w, "Developer:\t%s\n", cmp.Or(m.Developer, m.EndpointProvider, "-"))
+	fmt.Fprintf(w, "Developer:\t%s\n", cmp.Or(m.Developer, "-"))
 	fmt.Fprintf(w, "Region:\t%s\n", routerModelRegionLine(m.Region, m.HasOtherRegion))
 	if len(m.Recommendations) > 0 {
 		fmt.Fprintf(w, "Recommended:\t%s\n", formatRecommendations(m.Recommendations))
