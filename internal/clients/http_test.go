@@ -87,6 +87,13 @@ func TestExtractServerMessage(t *testing.T) {
 			want: "Invalid request data",
 		},
 		{
+			name: "router envelope without success",
+			body: []byte(
+				`{"error":{"code":"model_list_unavailable","message":"model list unavailable: no copy yet","details":{}}}`,
+			),
+			want: "model list unavailable: no copy yet",
+		},
+		{
 			name: "trpc json error",
 			body: []byte(
 				`{"error":{"json":{"message":"Unsupported POST-request to query procedure","code":-32005}}}`,

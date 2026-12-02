@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/google/go-querystring/query"
@@ -23,60 +24,6 @@ func readRouterModelFixture(t *testing.T, name string) []byte {
 		t.Fatalf("os.ReadFile() error = %v", err)
 	}
 	return data
-}
-
-func TestRouterModelUnmarshalRecommendations(t *testing.T) {
-	tests := []struct {
-		name    string
-		payload string
-		want    map[string]int
-		wantErr bool
-	}{
-		{
-			name:    "ranks decode per category",
-			payload: `{"id":"m-1","recommendations":{"chat":2,"vision":5}}`,
-			want:    map[string]int{"chat": 2, "vision": 5},
-		},
-		{
-			name:    "absent field leaves the map nil",
-			payload: `{"id":"m-1"}`,
-			want:    nil,
-		},
-		{
-			name:    "null decodes to nil",
-			payload: `{"id":"m-1","recommendations":null}`,
-			want:    nil,
-		},
-		{
-			name:    "empty object decodes to empty map",
-			payload: `{"id":"m-1","recommendations":{}}`,
-			want:    map[string]int{},
-		},
-		{
-			name:    "non-numeric rank is rejected",
-			payload: `{"id":"m-1","recommendations":{"chat":"top"}}`,
-			wantErr: true,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var got RouterModel
-			err := json.Unmarshal([]byte(tt.payload), &got)
-			if tt.wantErr {
-				if err == nil {
-					t.Fatalf("expected error, got %#v", got.Recommendations)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatalf("json.Unmarshal() error = %v", err)
-			}
-			if !reflect.DeepEqual(got.Recommendations, tt.want) {
-				t.Errorf("Recommendations = %#v, want %#v", got.Recommendations, tt.want)
-			}
-		})
-	}
 }
 
 func TestRouterModelListOptionsQuery(t *testing.T) {
@@ -111,103 +58,135 @@ func TestRouterModelListOptionsQuery(t *testing.T) {
 }
 
 func TestDecodeRouterModelList(t *testing.T) {
-	type row struct {
-		Developer        string
-		EndpointProvider string
-		ProviderNames    []string
-		InputModalities  []string
-		OutputModalities []string
-	}
 	tests := []struct {
 		name      string
 		body      []byte
 		opts      RouterModelListOptions
-		wantErr   bool
+		wantErr   string
 		wantMeta  PageMeta
 		wantCount int
-		wantFirst row
+		rowIndex  int
+		wantRow   ModelRow
 	}{
 		{
-			name:      "provider names; a partial page counts as a page",
-			body:      readRouterModelFixture(t, "list.json"),
-			opts:      RouterModelListOptions{Limit: 10},
-			wantMeta:  PageMeta{Page: 1, Limit: 10, TotalItems: 1, TotalPages: 1},
-			wantCount: 1,
-			wantFirst: row{"openai", "openai", []string{"Azure", "OpenAI"}, nil, nil},
-		},
-		{
-			name:      "null provider names stay nil; a full page adds no extra page",
-			body:      readRouterModelFixture(t, "list_no_provider_rows.json"),
-			opts:      RouterModelListOptions{Limit: 2},
-			wantMeta:  PageMeta{Page: 1, Limit: 2, TotalItems: 2, TotalPages: 1},
-			wantCount: 2,
-			wantFirst: row{"google", "google", nil, nil, nil},
-		},
-		{
-			name:      "backend without developer and provider names; no limit gives no page count",
-			body:      readRouterModelFixture(t, "list_before_developer.json"),
-			wantMeta:  PageMeta{Page: 1, TotalItems: 1},
-			wantCount: 1,
-			wantFirst: row{"", "openai", nil, nil, nil},
-		},
-		{
-			name:      "input and output modalities decode per direction",
-			body:      readRouterModelFixture(t, "list_modalities.json"),
-			opts:      RouterModelListOptions{Limit: 100},
-			wantMeta:  PageMeta{Page: 1, Limit: 100, TotalItems: 3, TotalPages: 1},
-			wantCount: 3,
-			wantFirst: row{
-				"elevenlabs", "elevenlabs",
-				[]string{"ElevenLabs"},
-				[]string{"audio"},
-				[]string{"transcription"},
+			name:      "first row: name, id, developer, provider names and modalities",
+			body:      readRouterModelFixture(t, "list_dev.json"),
+			opts:      RouterModelListOptions{Limit: 5},
+			wantMeta:  PageMeta{Page: 1, Limit: 5, TotalItems: 117, TotalPages: 24},
+			wantCount: 5,
+			wantRow: ModelRow{
+				ModelName:        "interactive/agent",
+				ID:               "9c0c68fa-cf46-55f1-bd4b-d67650945e83",
+				Developer:        "interactiveAI",
+				ContextLength:    intPtr(1048576),
+				InputModalities:  []string{"audio", "file", "image", "text", "video"},
+				OutputModalities: []string{"text"},
+				Region:           "us",
+				Recommendations:  map[string]int{},
+				ProviderNames:    []string{"Google", "Google AI Studio"},
 			},
 		},
 		{
-			name:     "page past the end reports the 1-indexed page and totalCount",
-			body:     []byte(`{"models":[],"totalCount":7}`),
+			name:      "recommendation ranks per category",
+			body:      readRouterModelFixture(t, "list_dev.json"),
+			opts:      RouterModelListOptions{Page: 1, Limit: 5},
+			wantMeta:  PageMeta{Page: 2, Limit: 5, TotalItems: 117, TotalPages: 24},
+			wantCount: 5,
+			rowIndex:  4,
+			wantRow: ModelRow{
+				ModelName:        "interactive/anthropic/claude-haiku-4.5",
+				ID:               "792920fc-6730-5b2e-a8cd-dc0c08dd7ada",
+				Developer:        "anthropic",
+				ContextLength:    intPtr(200000),
+				InputModalities:  []string{"file", "image", "text"},
+				OutputModalities: []string{"text"},
+				Region:           "us",
+				Recommendations:  map[string]int{"chat": 7, "vision": 6},
+				ProviderNames:    []string{"Amazon Bedrock", "Anthropic", "Azure", "Google"},
+			},
+		},
+		{
+			name:      "null provider names, context and modalities stay nil; no limit gives no page count",
+			body:      readRouterModelFixture(t, "list_eu_no_provider_names_dev.json"),
+			wantMeta:  PageMeta{Page: 1, TotalItems: 2},
+			wantCount: 2,
+			wantRow: ModelRow{
+				ModelName:       "interactive/google/gemini-2.5-flash",
+				ID:              "7af16164-ff52-5b3f-99a8-3f979368ba9e",
+				Developer:       "google",
+				Region:          "eu",
+				Recommendations: map[string]int{},
+			},
+		},
+		{
+			name:     "page past the end reports the 1-indexed page and total_count",
+			body:     []byte(`{"object":"list","total_count":7,"data":[]}`),
 			opts:     RouterModelListOptions{Page: 2, Limit: 5},
 			wantMeta: PageMeta{Page: 3, Limit: 5, TotalItems: 7, TotalPages: 2},
 		},
 		{
-			name:    "missing models is an error",
-			body:    []byte(`{"totalCount":0}`),
-			wantErr: true,
+			// Shape of platform v1.51.52 public.py::list_models, which predates total_count.
+			name:    "a platform without total_count is not supported",
+			body:    []byte(`{"object":"list","data":[{"id":"x"}]}`),
+			wantErr: "this platform does not support 'iai router models list' yet",
+		},
+		{
+			name:    "missing data is an error",
+			body:    []byte(`{"object":"list","total_count":0}`),
+			wantErr: "failed to decode list router models response: no data in the response",
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			models, meta, raw, err := decodeRouterModelList(tt.body, tt.opts)
-			if tt.wantErr {
-				if err == nil {
-					t.Fatalf("expected error, got %d models", len(models))
+			rows, meta, raw, err := decodeRouterModelList(tt.body, tt.opts)
+			if tt.wantErr != "" {
+				if err == nil || err.Error() != tt.wantErr {
+					t.Fatalf("error = %v, want %q", err, tt.wantErr)
+				}
+				if rows != nil || raw != nil {
+					t.Errorf("got %d rows and raw %.40s with an error", len(rows), raw)
 				}
 				return
 			}
 			if err != nil {
 				t.Fatalf("decodeRouterModelList() error = %v", err)
 			}
-			if len(models) != tt.wantCount {
-				t.Fatalf("len(models) = %d, want %d", len(models), tt.wantCount)
+			if len(rows) != tt.wantCount {
+				t.Fatalf("len(rows) = %d, want %d", len(rows), tt.wantCount)
 			}
 			if meta != tt.wantMeta {
 				t.Errorf("meta = %#v, want %#v", meta, tt.wantMeta)
 			}
-			if len(models) > 0 {
-				m := models[0]
-				got := row{
-					m.Developer, m.EndpointProvider, m.ProviderNames,
-					m.InputModalities, m.OutputModalities,
-				}
-				if !reflect.DeepEqual(got, tt.wantFirst) {
-					t.Errorf("first model = %#v, want %#v", got, tt.wantFirst)
-				}
+			if len(rows) > 0 && !reflect.DeepEqual(rows[tt.rowIndex], tt.wantRow) {
+				t.Errorf("row %d = %#v, want %#v", tt.rowIndex, rows[tt.rowIndex], tt.wantRow)
 			}
-			if len(raw) == 0 || raw[0] != '[' || !bytes.Contains(tt.body, raw) {
-				t.Errorf("raw = %.40s, want the models array as received", raw)
+			if !bytes.Equal(raw, tt.body) {
+				t.Errorf("raw = %.40s, want the body as received", raw)
 			}
 		})
+	}
+}
+
+// The ID column must be the id by-id takes.
+func TestModelRowIDIsByIDID(t *testing.T) {
+	rows, _, _, err := decodeRouterModelList(
+		readRouterModelFixture(t, "list_dev.json"),
+		RouterModelListOptions{},
+	)
+	if err != nil {
+		t.Fatalf("decodeRouterModelList() error = %v", err)
+	}
+	var detail RouterModelDetail
+	if err := json.Unmarshal(readRouterModelFixture(t, "by_id_haiku_dev.json"), &detail); err != nil {
+		t.Fatalf("json.Unmarshal() error = %v", err)
+	}
+	i := slices.IndexFunc(rows, func(r ModelRow) bool { return r.ModelName == detail.ModelName })
+	if i < 0 {
+		t.Fatalf("%s not in the list body", detail.ModelName)
+	}
+	if rows[i].ID != detail.ID {
+		t.Errorf("row ID = %q, by-id ID = %q", rows[i].ID, detail.ID)
 	}
 }
 
@@ -228,10 +207,9 @@ func TestRouterModelDetailUnmarshal(t *testing.T) {
 	}
 
 	type decoded struct {
-		Developer        string
-		EndpointProvider string
-		Providers        int
-		FirstProvider    *RouterModelProvider
+		Developer     string
+		Providers     int
+		FirstProvider *RouterModelProvider
 	}
 	azure, anthropic := "azure", "anthropic"
 	firstProvider := func(uptime *float64) *RouterModelProvider {
@@ -256,41 +234,29 @@ func TestRouterModelDetailUnmarshal(t *testing.T) {
 		want    decoded
 	}{
 		{
-			name:    "backend without developer and uptime",
-			payload: read("by_id_before_developer.json"),
-			want: decoded{
-				EndpointProvider: "openai",
-				Providers:        6,
-				FirstProvider:    firstProvider(nil),
-			},
-		},
-		{
 			name:    "backend with developer and uptime",
 			payload: read("by_id.json"),
 			want: decoded{
-				Developer:        "openai",
-				EndpointProvider: "openai",
-				Providers:        6,
-				FirstProvider:    firstProvider(floatPtr(92.01388888888889)),
+				Developer:     "openai",
+				Providers:     6,
+				FirstProvider: firstProvider(floatPtr(92.01388888888889)),
 			},
 		},
 		{
 			name:    "developer is read from its own field",
 			payload: withField(read("by_id.json"), "developer", `"OpenAI"`),
 			want: decoded{
-				Developer:        "OpenAI",
-				EndpointProvider: "openai",
-				Providers:        6,
-				FirstProvider:    firstProvider(floatPtr(92.01388888888889)),
+				Developer:     "OpenAI",
+				Providers:     6,
+				FirstProvider: firstProvider(floatPtr(92.01388888888889)),
 			},
 		},
 		{
 			name:    "provider latency and throughput percentiles",
 			payload: read("by_id_sonnet_dev.json"),
 			want: decoded{
-				Developer:        "anthropic",
-				EndpointProvider: "anthropic",
-				Providers:        4,
+				Developer: "anthropic",
+				Providers: 4,
 				FirstProvider: &RouterModelProvider{
 					Name: "Anthropic",
 					Tag:  &anthropic,
@@ -312,7 +278,7 @@ func TestRouterModelDetailUnmarshal(t *testing.T) {
 		{
 			name:    "null providers decode to none",
 			payload: withField(read("by_id.json"), "providers", "null"),
-			want:    decoded{Developer: "openai", EndpointProvider: "openai"},
+			want:    decoded{Developer: "openai"},
 		},
 	}
 
@@ -323,9 +289,8 @@ func TestRouterModelDetailUnmarshal(t *testing.T) {
 				t.Fatalf("json.Unmarshal() error = %v", err)
 			}
 			got := decoded{
-				Developer:        detail.Developer,
-				EndpointProvider: detail.EndpointProvider,
-				Providers:        len(detail.Providers),
+				Developer: detail.Developer,
+				Providers: len(detail.Providers),
 			}
 			if len(detail.Providers) > 0 {
 				got.FirstProvider = &detail.Providers[0]

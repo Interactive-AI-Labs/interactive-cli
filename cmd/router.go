@@ -52,6 +52,10 @@ func init() {
 		BoolVar(&routerInfoYAML, "yaml", false, "Output router information as YAML")
 	routerInfoCmd.MarkFlagsMutuallyExclusive("json", "yaml")
 
+	indexJSONShape(
+		routerCmd,
+		"bare; models list is {object,total_count,data:[…]}; get takes data[].model_uuid",
+	)
 	routerCmd.AddCommand(routerInfoCmd)
 	rootCmd.AddCommand(routerCmd)
 }

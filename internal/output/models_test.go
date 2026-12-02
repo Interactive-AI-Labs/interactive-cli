@@ -19,7 +19,7 @@ func floatPtr(f float64) *float64 { return &f }
 func TestPrintRouterModelList(t *testing.T) {
 	tests := []struct {
 		name   string
-		models []platform.RouterModel
+		models []platform.ModelRow
 		meta   platform.PageMeta
 		want   string
 	}{
@@ -30,13 +30,13 @@ func TestPrintRouterModelList(t *testing.T) {
 		},
 		{
 			name: "single model",
-			models: []platform.RouterModel{
+			models: []platform.ModelRow{
 				{
-					ID:               "m-1",
-					ModelName:        "gpt-4o",
-					EndpointProvider: "openai",
-					ContextLength:    intPtr(128000),
-					Region:           "us",
+					ID:            "m-1",
+					ModelName:     "gpt-4o",
+					Developer:     "openai",
+					ContextLength: intPtr(128000),
+					Region:        "us",
 				},
 			},
 			meta: platform.PageMeta{Page: 1, TotalPages: 1, TotalItems: 1},
@@ -45,8 +45,8 @@ func TestPrintRouterModelList(t *testing.T) {
 				"\nPage 1 of 1 (1 total items)\n",
 		},
 		{
-			name: "no developer under either name and empty provider names print dashes",
-			models: []platform.RouterModel{
+			name: "no developer and empty provider names print dashes",
+			models: []platform.ModelRow{
 				{ID: "m-3", ModelName: "gpt-4o", Region: "us", ProviderNames: []string{}},
 			},
 			meta: platform.PageMeta{Page: 1, TotalPages: 1, TotalItems: 1},
@@ -56,16 +56,15 @@ func TestPrintRouterModelList(t *testing.T) {
 		},
 		{
 			name: "recommendation ranks name their category, sorted",
-			models: []platform.RouterModel{
+			models: []platform.ModelRow{
 				{
-					ID:               "m-2",
-					ModelName:        "claude-opus-5",
-					ContextLength:    intPtr(200000),
-					Developer:        "Anthropic",
-					EndpointProvider: "anthropic",
-					ProviderNames:    []string{"Amazon Bedrock", "Anthropic"},
-					Region:           "eu",
-					Recommendations:  map[string]int{"vision": 3, "chat": 1},
+					ID:              "m-2",
+					ModelName:       "claude-opus-5",
+					ContextLength:   intPtr(200000),
+					Developer:       "Anthropic",
+					ProviderNames:   []string{"Amazon Bedrock", "Anthropic"},
+					Region:          "eu",
+					Recommendations: map[string]int{"vision": 3, "chat": 1},
 				},
 			},
 			meta: platform.PageMeta{Page: 1, TotalPages: 1, TotalItems: 1},
@@ -75,7 +74,7 @@ func TestPrintRouterModelList(t *testing.T) {
 		},
 		{
 			name: "each row prints its own input and output modalities",
-			models: []platform.RouterModel{
+			models: []platform.ModelRow{
 				{
 					ID:               "m-4",
 					ModelName:        "gemini-2.5-pro",
@@ -133,20 +132,17 @@ func TestPrintRouterModelDetail(t *testing.T) {
 		{
 			name: "model with provider rows",
 			model: platform.RouterModelDetail{
-				RouterModel: platform.RouterModel{
-					ID:               "m-1",
-					ModelName:        "interactive/openai/gpt-6-luna",
-					MarketingName:    "GPT-6 Luna",
-					Developer:        "OpenAI",
-					EndpointProvider: "openai",
-					Region:           "us",
-					HasOtherRegion:   true,
-					ContextLength:    intPtr(1050000),
-					InputModalities:  []string{"image", "text", "hologram"},
-					OutputModalities: []string{"text"},
-					Prices:           map[string]float64{"input": 1e-7, "output": 5e-7},
-					Recommendations:  map[string]int{"chat": 3, "vision": 3},
-				},
+				ID:               "m-1",
+				ModelName:        "interactive/openai/gpt-6-luna",
+				MarketingName:    "GPT-6 Luna",
+				Developer:        "OpenAI",
+				Region:           "us",
+				HasOtherRegion:   true,
+				ContextLength:    intPtr(1050000),
+				InputModalities:  []string{"image", "text", "hologram"},
+				OutputModalities: []string{"text"},
+				Prices:           map[string]float64{"input": 1e-7, "output": 5e-7},
+				Recommendations:  map[string]int{"chat": 3, "vision": 3},
 				Providers: []platform.RouterModelProvider{
 					{
 						Name: "Azure",
@@ -193,12 +189,10 @@ func TestPrintRouterModelDetail(t *testing.T) {
 		{
 			name: "empty recommendations, context and prices drop their lines; unknown directions print dashes; no rows says none",
 			model: platform.RouterModelDetail{
-				RouterModel: platform.RouterModel{
-					ID:               "m-2",
-					ModelName:        "interactive/google/gemini-2.5-flash",
-					EndpointProvider: "google",
-					Region:           "eu",
-				},
+				ID:        "m-2",
+				ModelName: "interactive/google/gemini-2.5-flash",
+				Developer: "google",
+				Region:    "eu",
 			},
 			want: "ID:                  m-2\n" +
 				"Model Name:          interactive/google/gemini-2.5-flash\n" +
