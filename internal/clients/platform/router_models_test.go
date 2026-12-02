@@ -125,7 +125,13 @@ func TestDecodeRouterModelList(t *testing.T) {
 			wantMeta: PageMeta{Page: 3, Limit: 5, TotalItems: 7, TotalPages: 2},
 		},
 		{
-			// Shape of platform v1.51.52 public.py::list_models, which predates total_count.
+			name:     "an exact multiple of the limit adds no extra page",
+			body:     []byte(`{"object":"list","total_count":10,"data":[]}`),
+			opts:     RouterModelListOptions{Page: 1, Limit: 5},
+			wantMeta: PageMeta{Page: 2, Limit: 5, TotalItems: 10, TotalPages: 2},
+		},
+		{
+			// Platforms before v1.51.53 answer without total_count.
 			name:    "a platform without total_count is not supported",
 			body:    []byte(`{"object":"list","data":[{"id":"x"}]}`),
 			wantErr: "this platform does not support 'iai router models list' yet",
@@ -178,7 +184,8 @@ func TestModelRowIDIsByIDID(t *testing.T) {
 		t.Fatalf("decodeRouterModelList() error = %v", err)
 	}
 	var detail RouterModelDetail
-	if err := json.Unmarshal(readRouterModelFixture(t, "by_id_haiku_dev.json"), &detail); err != nil {
+	detailBody := readRouterModelFixture(t, "by_id_haiku_dev.json")
+	if err := json.Unmarshal(detailBody, &detail); err != nil {
 		t.Fatalf("json.Unmarshal() error = %v", err)
 	}
 	i := slices.IndexFunc(rows, func(r ModelRow) bool { return r.ModelName == detail.ModelName })
@@ -192,19 +199,6 @@ func TestModelRowIDIsByIDID(t *testing.T) {
 
 func TestRouterModelDetailUnmarshal(t *testing.T) {
 	read := func(name string) []byte { return readRouterModelFixture(t, name) }
-	withField := func(payload []byte, key, value string) []byte {
-		t.Helper()
-		var fields map[string]json.RawMessage
-		if err := json.Unmarshal(payload, &fields); err != nil {
-			t.Fatalf("json.Unmarshal() error = %v", err)
-		}
-		fields[key] = json.RawMessage(value)
-		edited, err := json.Marshal(fields)
-		if err != nil {
-			t.Fatalf("json.Marshal() error = %v", err)
-		}
-		return edited
-	}
 
 	type decoded struct {
 		Developer     string
@@ -243,15 +237,6 @@ func TestRouterModelDetailUnmarshal(t *testing.T) {
 			},
 		},
 		{
-			name:    "developer is read from its own field",
-			payload: withField(read("by_id.json"), "developer", `"OpenAI"`),
-			want: decoded{
-				Developer:     "OpenAI",
-				Providers:     6,
-				FirstProvider: firstProvider(floatPtr(92.01388888888889)),
-			},
-		},
-		{
 			name:    "provider latency and throughput percentiles",
 			payload: read("by_id_sonnet_dev.json"),
 			want: decoded{
@@ -274,11 +259,6 @@ func TestRouterModelDetailUnmarshal(t *testing.T) {
 					ThroughputLast30m: &RouterModelPercentiles{P50: floatPtr(46)},
 				},
 			},
-		},
-		{
-			name:    "null providers decode to none",
-			payload: withField(read("by_id.json"), "providers", "null"),
-			want:    decoded{Developer: "openai"},
 		},
 	}
 

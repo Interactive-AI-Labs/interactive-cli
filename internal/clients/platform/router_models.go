@@ -16,8 +16,7 @@ const (
 	RouterModelRegionEU = "eu"
 )
 
-// ModelRow is one row of GET /api/v1/models, holding only the keys the table prints.
-// Go fields are named for their meaning, not their key: ID is the id by-id takes, as in RouterModelDetail.
+// ModelRow is a GET /api/v1/models row; fields are named for meaning, so ID is the id by-id takes.
 type ModelRow struct {
 	ModelName        string         `json:"id"`
 	ID               string         `json:"model_uuid"`
