@@ -151,6 +151,19 @@ func ExtractServerMessage(body []byte) string {
 	return ""
 }
 
+// ExtractErrorCode returns the platform's error code from a refusal body, or "".
+func ExtractErrorCode(body []byte) string {
+	var pp platformError
+	if json.Unmarshal(body, &pp) == nil && pp.Detail.Error.Code != "" {
+		return pp.Detail.Error.Code
+	}
+	var pa platformAPIError
+	if json.Unmarshal(body, &pa) == nil {
+		return pa.Error.Code
+	}
+	return ""
+}
+
 // ExtractFileRefCandidates returns nil unless body is a file-reference ambiguity refusal.
 func ExtractFileRefCandidates(body []byte) []FileRefCandidate {
 	var pp platformError
