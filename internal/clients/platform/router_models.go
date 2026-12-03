@@ -16,7 +16,7 @@ const (
 	RouterModelRegionEU = "eu"
 )
 
-// ModelRow is a GET /api/v1/models row; fields are named for meaning, so ID is the id by-id takes.
+// ModelRow is a GET /api/v1/models row; fields are named for meaning, so ID is the id GET /api/v1/models/{id} takes.
 type ModelRow struct {
 	ModelName        string         `json:"id"`
 	ID               string         `json:"model_uuid"`
@@ -45,7 +45,7 @@ type RouterModelProvider struct {
 	ThroughputLast30m *RouterModelPercentiles `json:"throughputLast30m"` // tokens per second
 }
 
-// RouterModelDetail is the by-id answer; it takes projectId as a query parameter and has no envelope.
+// RouterModelDetail is the GET /api/v1/models/{id} answer; it takes projectId as a query parameter and has no envelope.
 type RouterModelDetail struct {
 	ID               string                `json:"id"`
 	ModelName        string                `json:"modelName"`
@@ -143,7 +143,7 @@ func (c *APIClient) GetRouterModelByID(
 	ctx context.Context,
 	projectID, modelID string,
 ) (*RouterModelDetail, json.RawMessage, error) {
-	path := "/api/v1/models/router-models/by-id/" + url.PathEscape(modelID)
+	path := "/api/v1/models/" + url.PathEscape(modelID)
 	req, err := c.newRequest(ctx, http.MethodGet, path)
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to create request: %w", err)

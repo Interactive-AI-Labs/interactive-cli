@@ -174,8 +174,8 @@ func TestDecodeRouterModelList(t *testing.T) {
 	}
 }
 
-// The ID column must be the id by-id takes.
-func TestModelRowIDIsByIDID(t *testing.T) {
+// The ID column must be the id GET /api/v1/models/{id} takes.
+func TestModelRowIDIsTheGetID(t *testing.T) {
 	rows, _, _, err := decodeRouterModelList(
 		readRouterModelFixture(t, "list_dev.json"),
 		RouterModelListOptions{},
@@ -193,7 +193,7 @@ func TestModelRowIDIsByIDID(t *testing.T) {
 		t.Fatalf("%s not in the list body", detail.ModelName)
 	}
 	if rows[i].ID != detail.ID {
-		t.Errorf("row ID = %q, by-id ID = %q", rows[i].ID, detail.ID)
+		t.Errorf("row ID = %q, detail ID = %q", rows[i].ID, detail.ID)
 	}
 }
 

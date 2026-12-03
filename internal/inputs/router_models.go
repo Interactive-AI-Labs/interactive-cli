@@ -2,6 +2,7 @@ package inputs
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/platform"
@@ -34,4 +35,19 @@ func PrepareRouterModelListOptions(
 		)
 	}
 	return opts, nil
+}
+
+// Matches the platform's UUID path converter; anything else would reach a sibling route.
+var routerModelID = regexp.MustCompile(
+	`^[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}$`,
+)
+
+func ValidateRouterModelID(id string) error {
+	if !routerModelID.MatchString(id) {
+		return fmt.Errorf(
+			"model id %q is not a UUID; pass the ID column from 'iai router models list'",
+			id,
+		)
+	}
+	return nil
 }
