@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/platform"
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/inputs"
@@ -26,6 +27,9 @@ var (
 )
 
 var alertChannelKinds = []string{"slack", "teams", "webhook"}
+
+// The platform waits up to 75s for a slow channel to answer.
+const alertChannelTestTimeout = 90 * time.Second
 
 // printAlerts prints the response as sent with --json or --yaml, else the table.
 func printAlerts(out io.Writer, raw json.RawMessage, table func() error) error {
@@ -137,8 +141,9 @@ The rule is a JSON object, as 'iai alerts rules get --json' prints it, for examp
     "channelIds": null
   }
 
-breakdown is organisation, project, agent or database; targets names the projects,
-agents or databases it watches (empty for all). channelIds null notifies no channel.`
+metric is resourceStatus or databaseDisk. breakdown is organisation, project, agent or
+database; targets names the projects, agents or databases it watches (empty for all).
+channelIds null notifies every channel, including ones added later; [] notifies none.`
 
 var alertRulesCreateCmd = &cobra.Command{
 	Use:   "create",
@@ -155,7 +160,7 @@ var alertRulesCreateCmd = &cobra.Command{
 var alertRulesUpdateCmd = &cobra.Command{
 	Use:   "update <id>",
 	Short: "Replace an alert rule with a JSON file",
-	Long:  "Replace an alert rule with a JSON file; fields left out are not kept." + alertRuleFileLong,
+	Long:  "Replace an alert rule with a JSON file holding every field." + alertRuleFileLong,
 	Example: `  iai alerts rules get 3f9c1a2b --json > rule.json
   iai alerts rules update 3f9c1a2b --file rule.json`,
 	Args: cobra.ExactArgs(1),
@@ -300,28 +305,26 @@ func saveAlertChannel(cmd *cobra.Command, channelID string) error {
 	if err != nil {
 		return err
 	}
-	var body platform.AlertChannelBody
+	var saved *platform.AlertChannelBody
 	if channelID != "" {
-		// Masked url and secret go back as read: the platform keeps the saved ones.
 		current, _, err := client.GetAlertChannel(cmd.Context(), orgID, channelID)
 		if err != nil {
 			return err
 		}
-		body = current.AlertChannelBody
+		saved = &current.AlertChannelBody
 	}
-	flags := cmd.Flags()
-	if flags.Changed("kind") {
-		body.Kind = alertChannelKind
+	given := func(name string, value *string) *string {
+		if cmd.Flags().Changed(name) {
+			return value
+		}
+		return nil
 	}
-	if flags.Changed("name") {
-		body.Name = alertChannelName
-	}
-	if flags.Changed("url") {
-		body.URL = alertChannelURL
-	}
-	if flags.Changed("secret") {
-		body.Secret = &alertChannelSecret
-	}
+	body := inputs.AlertChannelBody(saved, inputs.AlertChannelChanges{
+		Kind:   given("kind", &alertChannelKind),
+		Name:   given("name", &alertChannelName),
+		URL:    given("url", &alertChannelURL),
+		Secret: given("secret", &alertChannelSecret),
+	})
 	channel, err := client.SaveAlertChannel(cmd.Context(), orgID, channelID, body)
 	if err != nil {
 		return err
@@ -370,7 +373,9 @@ var alertChannelsTestCmd = &cobra.Command{
 	Example: `  iai alerts channels test 7d2e4b10`,
 	Args:    cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		orgID, client, err := resolveOrganization(cmd.Context(), alertsOrganization)
+		orgID, client, err := resolveOrganization(
+			cmd.Context(), alertsOrganization, resolveOpts{apiTimeout: alertChannelTestTimeout},
+		)
 		if err != nil {
 			return err
 		}

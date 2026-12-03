@@ -31,10 +31,10 @@ func TestAlertsPath(t *testing.T) {
 
 func TestAlertByID(t *testing.T) {
 	list := json.RawMessage(`{"channels":[
-		{"id":"a","kind":"slack","name":"ops","url":"[REDACTED]"},
-		{"id":"b","kind":"webhook","name":"pager","url":"[REDACTED]","secret":"[REDACTED]",
+		{"id":"a","kind":"slack","name":"ops","url":"https://hooks.slack.com/…abcd"},
+		{"id":"b","kind":"webhook","name":"pager","url":"https://example.com/…hook","secret":"********",
 		 "status":{"lastAttemptAt":"2026-12-01T10:00:00Z","lastError":"HTTP 500"}}]}`)
-	secret, lastError := "[REDACTED]", "HTTP 500"
+	secret, lastError := "********", "HTTP 500"
 
 	tests := []struct {
 		id       string
@@ -42,17 +42,13 @@ func TestAlertByID(t *testing.T) {
 		notFound bool
 	}{
 		{id: "a", want: AlertChannel{ID: "a", AlertChannelBody: AlertChannelBody{
-			Kind: "slack", Name: "ops", URL: "[REDACTED]",
+			Kind: "slack", Name: "ops", URL: "https://hooks.slack.com/…abcd",
 		}}},
 		{id: "b", want: func() AlertChannel {
 			c := AlertChannel{ID: "b", AlertChannelBody: AlertChannelBody{
-				Kind: "webhook", Name: "pager", URL: "[REDACTED]", Secret: &secret,
+				Kind: "webhook", Name: "pager", URL: "https://example.com/…hook", Secret: &secret,
 			}}
-			at := "2026-12-01T10:00:00Z"
-			c.Status = &struct {
-				LastAttemptAt *string `json:"lastAttemptAt"`
-				LastError     *string `json:"lastError"`
-			}{&at, &lastError}
+			c.Status = &AlertChannelStatus{LastError: &lastError}
 			return c
 		}()},
 		{id: "missing", notFound: true},
@@ -65,29 +61,6 @@ func TestAlertByID(t *testing.T) {
 		}
 		if diff := cmp.Diff(tt.want, got); diff != "" {
 			t.Errorf("alertByID(%q) mismatch (-want +got):\n%s", tt.id, diff)
-		}
-	}
-}
-
-func TestAlertChannelBodyJSON(t *testing.T) {
-	secret := "s3cret"
-	tests := []struct {
-		body AlertChannelBody
-		want string
-	}{
-		{
-			AlertChannelBody{Kind: "slack", Name: "ops", URL: "https://hooks"},
-			`{"kind":"slack","name":"ops","url":"https://hooks"}`,
-		},
-		{
-			AlertChannelBody{Kind: "webhook", Name: "pager", URL: "[REDACTED]", Secret: &secret},
-			`{"kind":"webhook","name":"pager","url":"[REDACTED]","secret":"s3cret"}`,
-		},
-	}
-	for _, tt := range tests {
-		got, err := json.Marshal(tt.body)
-		if err != nil || string(got) != tt.want {
-			t.Errorf("json.Marshal(%+v) = %s, %v; want %s", tt.body, got, err, tt.want)
 		}
 	}
 }

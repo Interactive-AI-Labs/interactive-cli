@@ -17,7 +17,7 @@ type AlertRule struct {
 	Breakdown string `json:"breakdown"`
 }
 
-// AlertChannelBody is a notification channel as the CLI sends it; the platform masks url and secret.
+// AlertChannelBody is a notification channel as the CLI sends it; reads come back with url and secret masked.
 type AlertChannelBody struct {
 	Kind   string  `json:"kind"`
 	Name   string  `json:"name"`
@@ -28,10 +28,11 @@ type AlertChannelBody struct {
 type AlertChannel struct {
 	ID string `json:"id"`
 	AlertChannelBody
-	Status *struct {
-		LastAttemptAt *string `json:"lastAttemptAt"`
-		LastError     *string `json:"lastError"`
-	} `json:"status"`
+	Status *AlertChannelStatus `json:"status"`
+}
+
+type AlertChannelStatus struct {
+	LastError *string `json:"lastError"`
 }
 
 func alertsPath(orgID string, segments ...string) string {
@@ -113,11 +114,8 @@ func (c *APIClient) SaveAlertRule(
 ) (AlertRule, error) {
 	method, path, action := http.MethodPost, alertsPath(orgID, "rules"), "create alert rule"
 	if ruleID != "" {
-		method, path, action = http.MethodPut, alertsPath(
-			orgID,
-			"rules",
-			ruleID,
-		), "update alert rule"
+		method, path = http.MethodPut, alertsPath(orgID, "rules", ruleID)
+		action = "update alert rule"
 	}
 	rule, _, err := alertsCall[AlertRule](c, ctx, method, path, body, action)
 	return rule, err

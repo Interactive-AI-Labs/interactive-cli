@@ -4,7 +4,7 @@ Replace an alert rule with a JSON file
 
 ### Synopsis
 
-Replace an alert rule with a JSON file; fields left out are not kept.
+Replace an alert rule with a JSON file holding every field.
 
 The rule is a JSON object, as 'iai alerts rules get --json' prints it, for example:
 
@@ -23,8 +23,9 @@ The rule is a JSON object, as 'iai alerts rules get --json' prints it, for examp
     "channelIds": null
   }
 
-breakdown is organisation, project, agent or database; targets names the projects,
-agents or databases it watches (empty for all). channelIds null notifies no channel.
+metric is resourceStatus or databaseDisk. breakdown is organisation, project, agent or
+database; targets names the projects, agents or databases it watches (empty for all).
+channelIds null notifies every channel, including ones added later; [] notifies none.
 
 ```
 iai alerts rules update <id> [flags]

@@ -3,6 +3,9 @@ package inputs
 import (
 	"strings"
 	"testing"
+
+	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/platform"
+	"github.com/google/go-cmp/cmp"
 )
 
 func TestReadAlertRule(t *testing.T) {
@@ -23,6 +26,50 @@ func TestReadAlertRule(t *testing.T) {
 		}
 		if err != nil || string(got) != tt.want {
 			t.Errorf("ReadAlertRule(%q) = %s, %v; want %s", tt.path, got, err, tt.want)
+		}
+	}
+}
+
+func TestAlertChannelBody(t *testing.T) {
+	str := func(v string) *string { return &v }
+	saved := &platform.AlertChannelBody{
+		Kind: "webhook", Name: "pager", URL: "https://example.com/…hook", Secret: str("********"),
+	}
+	tests := []struct {
+		name    string
+		saved   *platform.AlertChannelBody
+		changes AlertChannelChanges
+		want    platform.AlertChannelBody
+	}{
+		{
+			name: "create",
+			changes: AlertChannelChanges{
+				Kind: str("slack"),
+				Name: str("ops"),
+				URL:  str("https://hooks"),
+			},
+			want: platform.AlertChannelBody{Kind: "slack", Name: "ops", URL: "https://hooks"},
+		},
+		{
+			name:    "rename keeps the saved url and secret",
+			saved:   saved,
+			changes: AlertChannelChanges{Name: str("pager-2")},
+			want: platform.AlertChannelBody{
+				Kind: "webhook", Name: "pager-2", URL: "[REDACTED]", Secret: str("[REDACTED]"),
+			},
+		},
+		{
+			name:    "new url and secret",
+			saved:   saved,
+			changes: AlertChannelChanges{URL: str("https://new"), Secret: str("s3cret")},
+			want: platform.AlertChannelBody{
+				Kind: "webhook", Name: "pager", URL: "https://new", Secret: str("s3cret"),
+			},
+		},
+	}
+	for _, tt := range tests {
+		if diff := cmp.Diff(tt.want, AlertChannelBody(tt.saved, tt.changes)); diff != "" {
+			t.Errorf("%s: AlertChannelBody mismatch (-want +got):\n%s", tt.name, diff)
 		}
 	}
 }

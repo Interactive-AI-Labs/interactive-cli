@@ -25,10 +25,7 @@ func TestAlertChannelRows(t *testing.T) {
 	lastError := "HTTP 500"
 	withError := platform.AlertChannel{ID: "c2"}
 	withError.Name, withError.Kind = "pager", "webhook"
-	withError.Status = &struct {
-		LastAttemptAt *string `json:"lastAttemptAt"`
-		LastError     *string `json:"lastError"`
-	}{LastError: &lastError}
+	withError.Status = &platform.AlertChannelStatus{LastError: &lastError}
 	channels := []platform.AlertChannel{
 		{ID: "c1", AlertChannelBody: platform.AlertChannelBody{Kind: "slack", Name: "ops"}},
 		withError,
