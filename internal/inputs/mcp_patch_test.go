@@ -41,6 +41,9 @@ func TestBuildMcpUpdatePatch(t *testing.T) {
 		{name: "credential from stdin", input: McpUpdateInput{Auth: platform.McpAuth{Credential: &credential}}, flags: []string{"credential-stdin"}, want: `{"auth":{"credential":"rotated"}}`},
 		{name: "clear authentication", input: McpUpdateInput{Auth: platform.McpAuth{Type: "none", Credential: &empty}}, flags: []string{"auth-type", "credential"}, want: `{"auth":{"credential":"","type":"none"}}`},
 		{name: "empty prefix", input: McpUpdateInput{Auth: platform.McpAuth{HeaderPrefix: &empty}}, flags: []string{"auth-header-prefix"}, want: `{"auth":{"header_prefix":""}}`},
+		{name: "back to the InteractiveAI app implies oauth", input: McpUpdateInput{Auth: platform.McpAuth{OAuthApp: "interactive"}}, flags: []string{"oauth-app"}, want: `{"auth":{"oauth_app":"interactive","type":"oauth"}}`},
+		{name: "own app carries its client", input: McpUpdateInput{Auth: platform.McpAuth{OAuthApp: "own", ClientID: &credential, ClientSecret: &credential}}, flags: []string{"oauth-app", "client-id", "client-secret-stdin"}, want: `{"auth":{"client_id":"rotated","client_secret":"rotated","oauth_app":"own","type":"oauth"}}`},
+		{name: "explicit auth type is kept with an app", input: McpUpdateInput{Auth: platform.McpAuth{Type: "oauth", OAuthApp: "interactive"}}, flags: []string{"auth-type", "oauth-app"}, want: `{"auth":{"oauth_app":"interactive","type":"oauth"}}`},
 		{name: "description only", input: McpUpdateInput{Description: "notes"}, flags: []string{"description"}, want: `{"description":"notes"}`},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
