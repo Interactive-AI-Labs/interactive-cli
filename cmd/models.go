@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/platform"
@@ -120,8 +119,8 @@ var modelsGetCmd = &cobra.Command{
 		out := cmd.OutOrStdout()
 
 		modelID := strings.TrimSpace(args[0])
-		if modelID == "" {
-			return fmt.Errorf("model id must not be empty")
+		if err := inputs.ValidateRouterModelID(modelID); err != nil {
+			return err
 		}
 
 		pCtx, apiClient, _, err := resolveProject(cmd.Context(), modelsGetOrg, modelsGetProject)
