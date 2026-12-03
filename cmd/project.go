@@ -87,3 +87,28 @@ func resolveProject(
 		projectName: projectName,
 	}, apiClient, deployClient, nil
 }
+
+// resolveOrganization resolves the organization for commands that need no project.
+func resolveOrganization(ctx context.Context, org string) (string, *platform.APIClient, error) {
+	cfg, err := files.LoadStackConfig(cfgFilePath)
+	if err != nil {
+		return "", nil, fmt.Errorf("failed to load config file: %w", err)
+	}
+	cookies, err := files.LoadSessionCookies(cfgDirName, sessionFileName)
+	if err != nil {
+		return "", nil, fmt.Errorf("failed to load session: %w", err)
+	}
+	apiClient, err := platform.NewAPIClient(hostname, defaultHTTPTimeout, token, apiKey, cookies)
+	if err != nil {
+		return "", nil, err
+	}
+	orgName, err := session.NewSession(cfgDirName).ResolveOrganization(cfg.Organization, org)
+	if err != nil {
+		return "", nil, err
+	}
+	orgId, err := apiClient.GetOrgIdByName(ctx, orgName)
+	if err != nil {
+		return "", nil, fmt.Errorf("failed to resolve organization %q: %w", orgName, err)
+	}
+	return orgId, apiClient, nil
+}
