@@ -10,7 +10,7 @@ iai alerts channels create [flags]
 
 ```
   iai alerts channels create --kind slack --name ops --url https://hooks.slack.com/services/...
-  iai alerts channels create --kind webhook --name pager --url https://example.com/hook --secret s3cret
+  iai alerts channels create --kind webhook --name pager --url https://example.com/hook --secret-stdin < secret.txt
 ```
 
 ### Options
@@ -19,7 +19,8 @@ iai alerts channels create [flags]
   -h, --help            help for create
       --kind string     Channel kind (slack|teams|webhook)
       --name string     Channel name
-      --secret string   Secret for a webhook channel
+      --secret string   Secret for a webhook channel. Prefer --secret-stdin
+      --secret-stdin    Read the webhook secret from stdin, keeping it out of shell history and the process list
       --url string      Incoming webhook URL the channel posts to
 ```
 

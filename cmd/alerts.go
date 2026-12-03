@@ -24,6 +24,7 @@ var (
 	alertChannelName   string
 	alertChannelURL    string
 	alertChannelSecret string
+	alertChannelStdin  bool
 )
 
 var alertChannelKinds = []string{"slack", "teams", "webhook"}
@@ -280,7 +281,7 @@ var alertChannelsCreateCmd = &cobra.Command{
 	Use:   "create",
 	Short: "Create an alert channel",
 	Example: `  iai alerts channels create --kind slack --name ops --url https://hooks.slack.com/services/...
-  iai alerts channels create --kind webhook --name pager --url https://example.com/hook --secret s3cret`,
+  iai alerts channels create --kind webhook --name pager --url https://example.com/hook --secret-stdin < secret.txt`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return saveAlertChannel(cmd, "")
@@ -301,6 +302,15 @@ var alertChannelsUpdateCmd = &cobra.Command{
 
 // saveAlertChannel creates a channel from the flags, or with a channelID changes the flags given.
 func saveAlertChannel(cmd *cobra.Command, channelID string) error {
+	changed := cmd.Flags().Changed
+	if channelID != "" && !changed("kind") && !changed("name") && !changed("url") &&
+		!changed("secret") && !alertChannelStdin {
+		return fmt.Errorf("no fields to update; pass at least one flag")
+	}
+	secret, err := inputs.ResolveCredential(cmd.InOrStdin(), alertChannelSecret, alertChannelStdin)
+	if err != nil {
+		return err
+	}
 	orgID, client, err := resolveOrganization(cmd.Context(), alertsOrganization)
 	if err != nil {
 		return err
@@ -314,7 +324,7 @@ func saveAlertChannel(cmd *cobra.Command, channelID string) error {
 		saved = &current.AlertChannelBody
 	}
 	given := func(name string, value *string) *string {
-		if cmd.Flags().Changed(name) {
+		if changed(name) || (name == "secret" && alertChannelStdin) {
 			return value
 		}
 		return nil
@@ -323,7 +333,7 @@ func saveAlertChannel(cmd *cobra.Command, channelID string) error {
 		Kind:   given("kind", &alertChannelKind),
 		Name:   given("name", &alertChannelName),
 		URL:    given("url", &alertChannelURL),
-		Secret: given("secret", &alertChannelSecret),
+		Secret: given("secret", &secret),
 	})
 	channel, err := client.SaveAlertChannel(cmd.Context(), orgID, channelID, body)
 	if err != nil {
@@ -411,7 +421,11 @@ func init() {
 		c.Flags().StringVar(&alertChannelName, "name", "", "Channel name")
 		c.Flags().
 			StringVar(&alertChannelURL, "url", "", "Incoming webhook URL the channel posts to")
-		c.Flags().StringVar(&alertChannelSecret, "secret", "", "Secret for a webhook channel")
+		c.Flags().
+			StringVar(&alertChannelSecret, "secret", "", "Secret for a webhook channel. Prefer --secret-stdin")
+		c.Flags().
+			BoolVar(&alertChannelStdin, "secret-stdin", false, "Read the webhook secret from stdin, keeping it out of shell history and the process list")
+		c.MarkFlagsMutuallyExclusive("secret", "secret-stdin")
 	}
 	for _, name := range []string{"kind", "name", "url"} {
 		_ = alertChannelsCreateCmd.MarkFlagRequired(name)

@@ -31,8 +31,7 @@ func ReadAlertRule(path string, stdin io.Reader) (json.RawMessage, error) {
 // AlertChannelChanges holds the channel flags given; nil means left out.
 type AlertChannelChanges struct{ Kind, Name, URL, Secret *string }
 
-// AlertChannelBody applies changes to the saved channel, or to an empty one on create.
-// Reads mask url and secret, so an update sends "[REDACTED]" to keep the saved ones.
+// AlertChannelBody applies changes to the saved channel; "[REDACTED]" keeps its masked url and secret.
 func AlertChannelBody(
 	saved *platform.AlertChannelBody,
 	changes AlertChannelChanges,

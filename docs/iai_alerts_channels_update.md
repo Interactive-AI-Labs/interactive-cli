@@ -23,7 +23,8 @@ iai alerts channels update <id> [flags]
   -h, --help            help for update
       --kind string     Channel kind (slack|teams|webhook)
       --name string     Channel name
-      --secret string   Secret for a webhook channel
+      --secret string   Secret for a webhook channel. Prefer --secret-stdin
+      --secret-stdin    Read the webhook secret from stdin, keeping it out of shell history and the process list
       --url string      Incoming webhook URL the channel posts to
 ```
 
