@@ -73,7 +73,7 @@ iai agents update <agent_name> [flags]
 ### Options
 
 ```
-      --allowed-domain stringArray   Replaces the domains the agent can connect to (HTTPS only), e.g. github.com; repeat for every domain to keep. Subdomains are not included. Only a signed-in user can change them, not an API key
+      --allowed-domain stringArray   Replaces the domains the agent can connect to (HTTPS only), e.g. github.com; repeat for every domain to keep. Subdomains are not included. The list replaces the environment's default domains, which include PyPI, so add pypi.org and files.pythonhosted.org to install Python packages. Only a signed-in user can change them, not an API key
       --clear-allowed-domains        Go back to the default domains for this environment
       --clear-env                    Remove all environment variables from the agent
       --clear-schedule               Remove the schedule configuration from the agent

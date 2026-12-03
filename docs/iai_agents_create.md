@@ -37,7 +37,7 @@ iai agents create <agent_name> [flags]
 ### Options
 
 ```
-      --allowed-domain stringArray   Domain the agent can connect to (HTTPS only), e.g. github.com; repeat for each one. Subdomains are not included. Only a signed-in user can set it, not an API key
+      --allowed-domain stringArray   Domain the agent can connect to (HTTPS only), e.g. github.com; repeat for each one. Subdomains are not included. Replaces the environment's default domains, which include PyPI, so add pypi.org and files.pythonhosted.org to install Python packages. Only a signed-in user can set it, not an API key
       --endpoint                     Expose the agent publicly at <agent-name>-<project-hash>.interactive.ai
       --env stringArray              Environment variable (NAME=VALUE); can be repeated
       --file string                  Path to YAML file matching the agent_config schema (run 'iai agents schema' to see it)

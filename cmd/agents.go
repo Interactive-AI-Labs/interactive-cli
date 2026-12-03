@@ -1238,7 +1238,7 @@ func init() {
 		inputs.McpEndpoints,
 	)
 	agentCreateCmd.Flags().
-		StringArrayVar(&agentAllowedDomains, "allowed-domain", nil, "Domain the agent can connect to (HTTPS only), e.g. github.com; repeat for each one. Subdomains are not included. Only a signed-in user can set it, not an API key")
+		StringArrayVar(&agentAllowedDomains, "allowed-domain", nil, "Domain the agent can connect to (HTTPS only), e.g. github.com; repeat for each one. Subdomains are not included. Replaces the environment's default domains, which include PyPI, so add pypi.org and files.pythonhosted.org to install Python packages. Only a signed-in user can set it, not an API key")
 	_ = agentCreateCmd.MarkFlagRequired("id")
 	_ = agentCreateCmd.MarkFlagRequired("version")
 	_ = agentCreateCmd.MarkFlagRequired("file")
@@ -1277,7 +1277,7 @@ func init() {
 	agentUpdateCmd.Flags().
 		BoolVar(&agentClearStackId, "clear-stack-id", false, "Remove the agent from its stack")
 	agentUpdateCmd.Flags().
-		StringArrayVar(&agentAllowedDomains, "allowed-domain", nil, "Replaces the domains the agent can connect to (HTTPS only), e.g. github.com; repeat for every domain to keep. Subdomains are not included. Only a signed-in user can change them, not an API key")
+		StringArrayVar(&agentAllowedDomains, "allowed-domain", nil, "Replaces the domains the agent can connect to (HTTPS only), e.g. github.com; repeat for every domain to keep. Subdomains are not included. The list replaces the environment's default domains, which include PyPI, so add pypi.org and files.pythonhosted.org to install Python packages. Only a signed-in user can change them, not an API key")
 	agentUpdateCmd.Flags().
 		BoolVar(&agentClearAllowedDomains, "clear-allowed-domains", false, "Go back to the default domains for this environment")
 	agentUpdateCmd.Flags().
