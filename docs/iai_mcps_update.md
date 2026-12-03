@@ -19,10 +19,10 @@ configurations entirely.
 The type (self-hosted/remote) and, for remote mcps, the URL/catalog cannot
 change — delete and recreate instead. Self-hosted workload flags can be updated
 independently. Self-hosted auth fields can be updated independently; remote
-credential changes require --auth-type, and so does adding a credential to a
-self-hosted mcp created without one (e.g. --auth-type bearer). Changing the
-credential restarts the mcp and every agent attached to it, so a self-hosted
-mcp's server reads the new value from MCP_API_KEY.
+credential changes require --auth-type or --oauth-app, and adding a credential
+to a self-hosted mcp created without one requires --auth-type (e.g. --auth-type
+bearer). Changing the credential restarts the mcp and every agent attached to
+it, so a self-hosted mcp's server reads the new value from MCP_API_KEY.
 
 ```
 iai mcps update <mcp_name> [flags]
@@ -43,6 +43,8 @@ iai mcps update <mcp_name> [flags]
   iai mcps update acme --auth-type bearer --credential "$NEW_TOKEN"
   iai mcps update acme --auth-type custom --credential "$NEW_TOKEN" --auth-header X-Token --auth-header-prefix "Token "
   iai mcps update gh --auth-type oauth --client-id "$NEW_CLIENT_ID" --client-secret-stdin < secret.txt
+  iai mcps update gcal --oauth-app own --client-id "$CLIENT_ID" --client-secret-stdin < secret.txt
+  iai mcps update gcal --oauth-app interactive
   iai mcps update acme --description "notes for the team"
 ```
 
@@ -69,6 +71,7 @@ iai mcps update <mcp_name> [flags]
       --image-tag string            Container image tag (self-hosted)
       --image-type string           Self-hosted image type, internal by default on create; internal is the project's registry, platform is an image from 'iai mcps catalog' (internal|platform)
       --memory string               Memory in megabytes (M) or gigabytes (G) (e.g. 128M, 512M, 1G, 1.5G) (self-hosted, default 128M)
+      --oauth-app string            App that runs the OAuth sign-in, implies --auth-type oauth: interactive is the InteractiveAI app, with no client ID or secret; own is an app you registered at the provider and needs --client-id and --client-secret-stdin. Changing it signs the mcp out (interactive|own)
       --path string                 Endpoint path the mcp's own server exposes (self-hosted, default "/mcp")
       --port int                    Port the mcp's own server listens on (self-hosted, default 3000)
       --secret stringArray          Replaces the secret references; repeat for every entry to keep (self-hosted)
