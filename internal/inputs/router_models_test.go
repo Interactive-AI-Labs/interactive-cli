@@ -78,3 +78,24 @@ func TestPrepareRouterModelListOptions(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateRouterModelID(t *testing.T) {
+	tests := []struct {
+		id      string
+		wantErr bool
+	}{
+		{"73de5649-b0cf-58eb-9ac6-ab6792398697", false},
+		{"73DE5649-B0CF-58EB-9AC6-AB6792398697", false},
+		{"73de5649b0cf58eb9ac6ab6792398697", false},
+		{"", true},
+		{"llm-connections", true},
+		{"claude-sonnet-4-5", true},
+		{"73de5649-b0cf-58eb-9ac6-ab6792398697/x", true},
+		{"73de5649-b0cf-58eb-9ac6-ab679239869", true},
+	}
+	for _, tt := range tests {
+		if err := ValidateRouterModelID(tt.id); (err != nil) != tt.wantErr {
+			t.Errorf("ValidateRouterModelID(%q) error = %v, wantErr %v", tt.id, err, tt.wantErr)
+		}
+	}
+}
