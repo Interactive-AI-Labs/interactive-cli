@@ -34,7 +34,7 @@ func TestAlertByID(t *testing.T) {
 		{"id":"a","kind":"slack","name":"ops","url":"https://hooks.slack.com/…abcd"},
 		{"id":"b","kind":"webhook","name":"pager","url":"https://example.com/…hook","secret":"********",
 		 "status":{"lastAttemptAt":"2026-12-01T10:00:00Z","lastError":"HTTP 500"}}]}`)
-	secret, lastError := "********", "HTTP 500"
+	secret, lastAttempt, lastError := "********", "2026-12-01T10:00:00Z", "HTTP 500"
 
 	tests := []struct {
 		id       string
@@ -48,7 +48,7 @@ func TestAlertByID(t *testing.T) {
 			c := AlertChannel{ID: "b", AlertChannelBody: AlertChannelBody{
 				Kind: "webhook", Name: "pager", URL: "https://example.com/…hook", Secret: &secret,
 			}}
-			c.Status = &AlertChannelStatus{LastError: &lastError}
+			c.Status = &AlertChannelStatus{LastAttemptAt: &lastAttempt, LastError: &lastError}
 			return c
 		}()},
 		{id: "missing", notFound: true},

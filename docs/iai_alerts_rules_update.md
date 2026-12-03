@@ -1,12 +1,13 @@
 ## iai alerts rules update
 
-Replace an alert rule with a JSON file
+Replace an alert rule with a file
 
 ### Synopsis
 
-Replace an alert rule with a JSON file holding every field.
+Replace an alert rule with a file holding every field.
 
-The rule is a JSON object, as 'iai alerts rules get --json' prints it, for example:
+The rule is a YAML or JSON object, as 'iai alerts rules get --yaml' or '--json' prints it,
+for example:
 
   {
     "name": "Database disk at 80%",
@@ -41,7 +42,7 @@ iai alerts rules update <id> [flags]
 ### Options
 
 ```
-      --file string   Path to the JSON alert rule; - reads stdin
+      --file string   Path to the YAML or JSON alert rule; - reads stdin
   -h, --help          help for update
 ```
 

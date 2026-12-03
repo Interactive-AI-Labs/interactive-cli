@@ -7,7 +7,8 @@ Manage an organization's alert rules and notification channels
 Manage an organization's alert rules, which watch a metric and notify when it
 crosses a threshold, and the Slack, Teams or webhook channels they notify.
 
-Reading requires organization membership; changing requires an organization owner or admin.
+Reading requires organization membership; changing them or testing a channel requires an
+organization owner or admin.
 Requires iai login or JWT authentication.
 
 ### Options

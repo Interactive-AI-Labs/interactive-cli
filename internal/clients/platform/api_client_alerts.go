@@ -8,13 +8,28 @@ import (
 	"net/url"
 )
 
-// AlertRule is the part of an alert rule the CLI reads; output prints the rest as sent.
 type AlertRule struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Metric    string `json:"metric"`
-	Enabled   bool   `json:"enabled"`
-	Breakdown string `json:"breakdown"`
+	ID         string            `json:"id"`
+	Name       string            `json:"name"`
+	Metric     string            `json:"metric"`
+	Enabled    bool              `json:"enabled"`
+	Breakdown  string            `json:"breakdown"`
+	Targets    []string          `json:"targets"`
+	Thresholds []float64         `json:"thresholds"`
+	Window     string            `json:"window"`
+	Remind     bool              `json:"remind"`
+	Recover    bool              `json:"recover"`
+	InApp      AlertNotification `json:"inApp"`
+	Email      AlertNotification `json:"email"`
+	ChannelIDs []string          `json:"channelIds"`
+}
+
+// AlertNotification is a rule's in-app or email notice; People is in-app only, Addresses email only.
+type AlertNotification struct {
+	On        bool     `json:"on"`
+	Roles     []string `json:"roles"`
+	People    []string `json:"people"`
+	Addresses []string `json:"addresses"`
 }
 
 // AlertChannelBody is a notification channel as the CLI sends it; reads come back with url and secret masked.
@@ -32,7 +47,8 @@ type AlertChannel struct {
 }
 
 type AlertChannelStatus struct {
-	LastError *string `json:"lastError"`
+	LastAttemptAt *string `json:"lastAttemptAt"`
+	LastError     *string `json:"lastError"`
 }
 
 func alertsPath(orgID string, segments ...string) string {
@@ -41,29 +57,6 @@ func alertsPath(orgID string, segments ...string) string {
 		path += "/" + url.PathEscape(s)
 	}
 	return path
-}
-
-// alertsCall sends an alerts request and answers its body decoded into T, and as sent.
-func alertsCall[T any](
-	c *APIClient,
-	ctx context.Context,
-	method, path string,
-	body any,
-	action string,
-) (T, json.RawMessage, error) {
-	var zero T
-	req, err := c.newJSONRequest(ctx, method, path, body)
-	if err != nil {
-		return zero, nil, err
-	}
-	raw, err := c.doAndRead(req, action)
-	if err != nil || len(raw) == 0 {
-		return zero, raw, err
-	}
-	if err := json.Unmarshal(raw, &zero); err != nil {
-		return zero, nil, fmt.Errorf("failed to decode %s response: %w", action, err)
-	}
-	return zero, raw, nil
 }
 
 // alertByID picks the item with id from a list answered as {"<key>": [...]}; there is no GET-one.
@@ -89,9 +82,13 @@ func (c *APIClient) ListAlertRules(
 	ctx context.Context,
 	orgID string,
 ) ([]AlertRule, json.RawMessage, error) {
-	list, raw, err := alertsCall[struct {
+	req, err := c.newJSONRequest(ctx, http.MethodGet, alertsPath(orgID, "rules"), nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	list, raw, err := decodeBody[struct {
 		Rules []AlertRule `json:"rules"`
-	}](c, ctx, http.MethodGet, alertsPath(orgID, "rules"), nil, "list alert rules")
+	}](c, req, "list alert rules")
 	return list.Rules, raw, err
 }
 
@@ -106,7 +103,6 @@ func (c *APIClient) GetAlertRule(
 	return alertByID[AlertRule](raw, "rules", "alert rule", ruleID)
 }
 
-// SaveAlertRule creates the rule in body, or with a ruleID replaces that rule.
 func (c *APIClient) SaveAlertRule(
 	ctx context.Context,
 	orgID, ruleID string,
@@ -117,14 +113,20 @@ func (c *APIClient) SaveAlertRule(
 		method, path = http.MethodPut, alertsPath(orgID, "rules", ruleID)
 		action = "update alert rule"
 	}
-	rule, _, err := alertsCall[AlertRule](c, ctx, method, path, body, action)
+	req, err := c.newJSONRequest(ctx, method, path, body)
+	if err != nil {
+		return AlertRule{}, err
+	}
+	rule, _, err := decodeBody[AlertRule](c, req, action)
 	return rule, err
 }
 
 func (c *APIClient) DeleteAlertRule(ctx context.Context, orgID, ruleID string) error {
-	_, _, err := alertsCall[struct{}](
-		c, ctx, http.MethodDelete, alertsPath(orgID, "rules", ruleID), nil, "delete alert rule",
-	)
+	req, err := c.newJSONRequest(ctx, http.MethodDelete, alertsPath(orgID, "rules", ruleID), nil)
+	if err != nil {
+		return err
+	}
+	_, err = c.doAndRead(req, "delete alert rule")
 	return err
 }
 
@@ -132,9 +134,13 @@ func (c *APIClient) ListAlertChannels(
 	ctx context.Context,
 	orgID string,
 ) ([]AlertChannel, json.RawMessage, error) {
-	list, raw, err := alertsCall[struct {
+	req, err := c.newJSONRequest(ctx, http.MethodGet, alertsPath(orgID, "channels"), nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	list, raw, err := decodeBody[struct {
 		Channels []AlertChannel `json:"channels"`
-	}](c, ctx, http.MethodGet, alertsPath(orgID, "channels"), nil, "list alert channels")
+	}](c, req, "list alert channels")
 	return list.Channels, raw, err
 }
 
@@ -149,7 +155,6 @@ func (c *APIClient) GetAlertChannel(
 	return alertByID[AlertChannel](raw, "channels", "alert channel", channelID)
 }
 
-// SaveAlertChannel creates the channel in body, or with a channelID replaces that channel.
 func (c *APIClient) SaveAlertChannel(
 	ctx context.Context,
 	orgID, channelID string,
@@ -160,22 +165,38 @@ func (c *APIClient) SaveAlertChannel(
 		method, path = http.MethodPut, alertsPath(orgID, "channels", channelID)
 		action = "update alert channel"
 	}
-	channel, _, err := alertsCall[AlertChannel](c, ctx, method, path, body, action)
+	req, err := c.newJSONRequest(ctx, method, path, body)
+	if err != nil {
+		return AlertChannel{}, err
+	}
+	channel, _, err := decodeBody[AlertChannel](c, req, action)
 	return channel, err
 }
 
 func (c *APIClient) DeleteAlertChannel(ctx context.Context, orgID, channelID string) error {
-	_, _, err := alertsCall[struct{}](
-		c, ctx, http.MethodDelete, alertsPath(orgID, "channels", channelID), nil,
-		"delete alert channel",
+	req, err := c.newJSONRequest(
+		ctx,
+		http.MethodDelete,
+		alertsPath(orgID, "channels", channelID),
+		nil,
 	)
+	if err != nil {
+		return err
+	}
+	_, err = c.doAndRead(req, "delete alert channel")
 	return err
 }
 
 func (c *APIClient) TestAlertChannel(ctx context.Context, orgID, channelID string) error {
-	_, _, err := alertsCall[struct{}](
-		c, ctx, http.MethodPost, alertsPath(orgID, "channels", channelID, "test"), nil,
-		"test alert channel",
+	req, err := c.newJSONRequest(
+		ctx,
+		http.MethodPost,
+		alertsPath(orgID, "channels", channelID, "test"),
+		nil,
 	)
+	if err != nil {
+		return err
+	}
+	_, err = c.doAndRead(req, "test alert channel")
 	return err
 }

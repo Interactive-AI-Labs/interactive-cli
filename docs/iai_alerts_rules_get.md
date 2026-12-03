@@ -2,11 +2,6 @@
 
 Show an alert rule
 
-### Synopsis
-
-Show an alert rule. --json prints the whole rule, which 'iai alerts rules update --file'
-reads back.
-
 ```
 iai alerts rules get <id> [flags]
 ```

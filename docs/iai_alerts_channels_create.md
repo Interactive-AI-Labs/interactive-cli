@@ -19,9 +19,9 @@ iai alerts channels create [flags]
   -h, --help            help for create
       --kind string     Channel kind (slack|teams|webhook)
       --name string     Channel name
-      --secret string   Secret for a webhook channel. Prefer --secret-stdin
+      --secret string   Secret for a webhook channel; required for a webhook and when its url changes. Prefer --secret-stdin
       --secret-stdin    Read the webhook secret from stdin, keeping it out of shell history and the process list
-      --url string      Incoming webhook URL the channel posts to
+      --url string      Incoming webhook URL the channel posts to; required when --kind changes
 ```
 
 ### Options inherited from parent commands

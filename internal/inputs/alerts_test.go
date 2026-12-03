@@ -12,8 +12,21 @@ func TestReadAlertRule(t *testing.T) {
 	tests := []struct {
 		path, stdin, want, wantErr string
 	}{
-		{path: "-", stdin: `{"name":"Disk"}`, want: `{"name":"Disk"}`},
-		{path: "-", stdin: `{"name":`, wantErr: "the alert rule is not valid JSON"},
+		{
+			path:  "-",
+			stdin: `{"name":"Disk","thresholds":[80]}`,
+			want:  `{"name":"Disk","thresholds":[80]}`,
+		},
+		{
+			path:  "-",
+			stdin: "name: Disk\nchannelIds: null\n",
+			want:  `{"channelIds":null,"name":"Disk"}`,
+		},
+		{path: "-", stdin: `{"name":`, wantErr: "failed to parse the alert rule as YAML/JSON"},
+		{path: "-", stdin: `[]`, wantErr: "the alert rule must be a JSON object"},
+		{path: "-", stdin: `null`, wantErr: "the alert rule must be a JSON object"},
+		{path: "-", stdin: `"x"`, wantErr: "the alert rule must be a JSON object"},
+		{path: "-", stdin: "", wantErr: "the alert rule must be a JSON object"},
 		{path: "/nonexistent/rule.json", wantErr: "failed to read alert rule"},
 	}
 	for _, tt := range tests {

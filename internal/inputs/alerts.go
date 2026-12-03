@@ -8,9 +8,10 @@ import (
 	"os"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/platform"
+	"gopkg.in/yaml.v3"
 )
 
-// ReadAlertRule reads a rule as JSON from path, or from stdin when path is "-"; the platform validates it.
+// ReadAlertRule reads a YAML or JSON rule from path, or from stdin when path is "-"; the platform validates it.
 func ReadAlertRule(path string, stdin io.Reader) (json.RawMessage, error) {
 	var raw []byte
 	var err error
@@ -22,10 +23,15 @@ func ReadAlertRule(path string, stdin io.Reader) (json.RawMessage, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to read alert rule: %w", err)
 	}
-	if !json.Valid(raw) {
-		return nil, errors.New("the alert rule is not valid JSON")
+	var doc any
+	if err := yaml.Unmarshal(raw, &doc); err != nil {
+		return nil, fmt.Errorf("failed to parse the alert rule as YAML/JSON: %w", err)
 	}
-	return raw, nil
+	rule, ok := stringifyKeys(doc).(map[string]any)
+	if !ok {
+		return nil, errors.New("the alert rule must be a JSON object")
+	}
+	return json.Marshal(rule)
 }
 
 // AlertChannelChanges holds the channel flags given; nil means left out.
