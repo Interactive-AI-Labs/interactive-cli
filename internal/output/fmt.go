@@ -11,6 +11,13 @@ import (
 
 const missingMetadata = "—" // table cell the API supplied no value for
 
+func yesNo(b bool) string {
+	if b {
+		return "yes"
+	}
+	return "no"
+}
+
 // formatCost formats a pointer cost as dollars for terminal output.
 func formatCost(v *float64) string {
 	if v == nil {

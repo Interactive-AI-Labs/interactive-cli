@@ -101,6 +101,7 @@ func PrintRouterModelDetail(out io.Writer, m *platform.RouterModelDetail) error 
 		"PROVIDER",
 		"TAG",
 		"REGION",
+		"ZDR",
 		"INPUT ($/1M)",
 		"OUTPUT ($/1M)",
 		"CACHE READ ($/1M)",
@@ -116,10 +117,15 @@ func PrintRouterModelDetail(out io.Writer, m *platform.RouterModelDetail) error 
 		if v := routerModelP50(p.ThroughputLast30m); v != nil {
 			throughput = strconv.FormatFloat(math.Round(*v), 'f', 0, 64)
 		}
+		zdr := "-" // a missing zdr must not read as a false "no"
+		if p.ZDR != nil {
+			zdr = yesNo(*p.ZDR)
+		}
 		rows = append(rows, []string{
 			p.Name,
 			cmp.Or(derefString(p.Tag), "-"),
 			endpointLocationName(p.Location),
+			zdr,
 			routerModelPrice(p.Prices, "input"),
 			routerModelPrice(p.Prices, "output"),
 			routerModelPrice(p.Prices, "input_cache_read"),

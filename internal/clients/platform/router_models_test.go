@@ -205,7 +205,7 @@ func TestRouterModelDetailUnmarshal(t *testing.T) {
 		Providers     int
 		FirstProvider *RouterModelProvider
 	}
-	azure, anthropic := "azure", "anthropic"
+	azure, anthropic, xai, global, zdr := "azure", "anthropic", "xai", "global", true
 	firstProvider := func(uptime *float64) *RouterModelProvider {
 		return &RouterModelProvider{
 			Name: "Azure",
@@ -257,6 +257,23 @@ func TestRouterModelDetailUnmarshal(t *testing.T) {
 					UptimeLastDay:     floatPtr(100),
 					LatencyLast30m:    &RouterModelPercentiles{P50: floatPtr(1028)},
 					ThroughputLast30m: &RouterModelPercentiles{P50: floatPtr(46)},
+				},
+			},
+		},
+		{
+			name: "a provider row's zdr mark",
+			payload: []byte(
+				`{"developer":"x-ai","providers":[{"name":"xAI","tag":"xai","location":"global","zdr":true,"prices":{}}]}`,
+			),
+			want: decoded{
+				Developer: "x-ai",
+				Providers: 1,
+				FirstProvider: &RouterModelProvider{
+					Name:     "xAI",
+					Tag:      &xai,
+					Location: &global,
+					ZDR:      &zdr,
+					Prices:   map[string]float64{},
 				},
 			},
 		},

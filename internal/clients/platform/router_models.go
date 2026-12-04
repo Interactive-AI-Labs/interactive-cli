@@ -37,6 +37,7 @@ type RouterModelProvider struct {
 	Name              string                  `json:"name"`
 	Tag               *string                 `json:"tag"`
 	Location          *string                 `json:"location"`
+	ZDR               *bool                   `json:"zdr"` // nil from a backend that predates it
 	Prices            map[string]float64      `json:"prices"`
 	ContextLength     *int                    `json:"contextLength"`
 	MaxOutputTokens   *int                    `json:"maxOutputTokens"`
