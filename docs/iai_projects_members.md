@@ -9,8 +9,8 @@ List everyone in the project's organization with their user ids, names, emails a
 To name a score's annotator, match author_user_id from 'iai scores list --json' to a member's user_id.
 A trace's user id can be the customer whose interaction was annotated, so it may not be a member.
 
-PROJECT ROLE is empty for org owners and admins, whose access comes from their org role, and for
-members whose only role is in another project.
+PROJECT ROLE is empty for members whose access comes from their org role, and for people
+whose only role is in another project (their ORG ROLE is NONE).
 
 ```
 iai projects members [flags]
