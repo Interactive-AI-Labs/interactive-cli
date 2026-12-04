@@ -128,6 +128,18 @@ func TestDecodeMcpCatalog(t *testing.T) {
 			},
 		},
 		{
+			name: "entry the InteractiveAI app signs in to",
+			body: `{"success":true,"data":{"images":[],"images_available":true,"entries":[{"id":"googlecalendar","type":"remote","auth_methods":["oauth"],"platform_app_available":true}]}}`,
+			want: McpCatalogListData{
+				ImagesAvailable: true,
+				Images:          []McpCatalogImage{},
+				Entries: []McpCatalogEntry{{
+					ID: "googlecalendar", Type: "remote", AuthMethods: []string{"oauth"},
+					PlatformAppAvailable: true,
+				}},
+			},
+		},
+		{
 			name: "empty catalog",
 			body: `{"success":true,"data":{"images":[],"images_available":true,"entries":[]}}`,
 			want: McpCatalogListData{
@@ -343,6 +355,15 @@ func TestMcpCreateRequestJSON(t *testing.T) {
 				`"endpoint_url":"https://example.com/mcp","transport":"streamable_http",` +
 				`"auth":{"type":"custom","credential":"token",` +
 				`"header_name":"X-Token","header_prefix":"Token "}}`,
+		},
+		{
+			name: "oauth create names the app the sign-in runs under",
+			request: McpCreateRequest{
+				Name: "gcal", Backend: McpBackendExternal, Transport: "streamable_http",
+				Auth: McpAuth{Type: McpAuthOAuth, OAuthApp: McpOAuthAppInteractive},
+			},
+			want: `{"name":"gcal","backend":"external","transport":"streamable_http",` +
+				`"auth":{"type":"oauth","oauth_app":"interactive"}}`,
 		},
 	}
 	for _, tt := range tests {

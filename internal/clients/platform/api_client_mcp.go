@@ -47,6 +47,22 @@ const (
 	McpAuthClientCredentials McpAuthType = "client_credentials"
 )
 
+// App an OAuth sign-in runs under, as sent in auth.oauth_app.
+const (
+	McpOAuthAppInteractive = "interactive"
+	McpOAuthAppOwn         = "own"
+)
+
+// Values of describe's oauth_client; null on an OAuth MCP means it still needs the customer's app.
+const (
+	McpOAuthClientPlatformApp        = "platform_app"
+	McpOAuthClientCustomerSupplied   = "customer_supplied"
+	McpOAuthClientPlatformRegistered = "platform_registered"
+)
+
+// McpOAuthAppRequiredCode refuses a sign-in that has no app to run under.
+const McpOAuthAppRequiredCode = "MCP_OAUTH_APP_REQUIRED"
+
 type McpSchema struct {
 	Name             string      `json:"name"`
 	Backend          McpBackend  `json:"backend"`
@@ -58,6 +74,7 @@ type McpSchema struct {
 	AuthHeaderName   *string     `json:"auth_header_name,omitempty"`
 	AuthHeaderPrefix *string     `json:"auth_header_prefix,omitempty"`
 	HasCredential    bool        `json:"has_credential"`
+	OAuthClient      *string     `json:"oauth_client,omitempty"`
 	CatalogID        *string     `json:"catalog_id,omitempty"`
 	Status           *string     `json:"status,omitempty"`
 	VerifyStatus     *string     `json:"verify_status,omitempty"`
@@ -120,6 +137,7 @@ type McpAuth struct {
 	HeaderPrefix *string     `json:"header_prefix,omitempty"`
 	ClientID     *string     `json:"client_id,omitempty"`
 	ClientSecret *string     `json:"client_secret,omitempty"`
+	OAuthApp     string      `json:"oauth_app,omitempty"`
 }
 
 type McpEnvVar struct {
@@ -179,6 +197,8 @@ type McpCatalogEntry struct {
 	ScopesSelectable    *bool           `json:"scopes_selectable,omitempty"`
 	SelfRegisters       map[string]bool `json:"self_registers,omitempty"`
 	TokenRenewal        string          `json:"token_renewal,omitempty"`
+	// PlatformAppAvailable is true when the InteractiveAI app can run this entry's sign-in.
+	PlatformAppAvailable bool `json:"platform_app_available"`
 }
 
 type McpCatalogImage struct {

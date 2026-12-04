@@ -80,7 +80,7 @@ func mcpSignIn(e platform.McpCatalogEntry) string {
 	if len(e.AuthMethods) == 0 {
 		return "not available"
 	}
-	if len(e.GrantsAllowed) == 0 || !slices.Contains(e.AuthMethods, "oauth") {
+	if !slices.Contains(e.AuthMethods, "oauth") {
 		return TruncateList(e.AuthMethods, 3)
 	}
 	options := []string{"oauth"}
@@ -90,10 +90,23 @@ func mcpSignIn(e platform.McpCatalogEntry) string {
 		}
 	}
 	signIn := strings.Join(options, ", ")
-	if selfRegisters, known := e.SelfRegisters[e.GrantsAllowed[0]]; known && !selfRegisters {
-		signIn += " · needs admin setup"
+	switch {
+	case e.PlatformAppAvailable:
+		return signIn + " · InteractiveAI app"
+	case needsOwnApp(e.SelfRegisters):
+		return signIn + " · needs your own app"
 	}
-	return signIn
+	return signIn + " · registered automatically"
+}
+
+// needsOwnApp mirrors the platform: pkce is a legacy key for authorization_code, and unknown self-registers.
+func needsOwnApp(selfRegisters map[string]bool) bool {
+	for _, grant := range []string{"authorization_code", "pkce"} {
+		if registers, known := selfRegisters[grant]; known {
+			return !registers
+		}
+	}
+	return false
 }
 
 func mcpPermissions(e platform.McpCatalogEntry) string {
@@ -128,6 +141,9 @@ func PrintMcpDetail(out io.Writer, m *platform.McpSchema) error {
 	}
 	if m.AuthType != nil {
 		fmt.Fprintf(w, "Auth Type:\t%s\n", *m.AuthType)
+	}
+	if app := McpSignInApp(*m); app != "" {
+		fmt.Fprintf(w, "Sign-in app:\t%s\n", app)
 	}
 	if m.AuthHeaderName != nil {
 		fmt.Fprintf(w, "Auth Header:\t%s\n", *m.AuthHeaderName)
@@ -181,16 +197,79 @@ func PrintMcpDetail(out io.Writer, m *platform.McpSchema) error {
 	return w.Flush()
 }
 
+// McpSignInApp names the app a remote OAuth MCP signs in with, or "" when it has no sign-in.
+func McpSignInApp(m platform.McpSchema) string {
+	if m.Backend != platform.McpBackendExternal || !isOAuth(m) {
+		return ""
+	}
+	if m.OAuthClient == nil {
+		return "Needs your own app (add it with '" + ownAppCommand("iai mcps update "+m.Name) + "')"
+	}
+	switch *m.OAuthClient {
+	case platform.McpOAuthClientPlatformApp:
+		return "InteractiveAI app (no setup needed)"
+	case platform.McpOAuthClientCustomerSupplied:
+		return "Your own app"
+	case platform.McpOAuthClientPlatformRegistered:
+		return "Registered automatically"
+	}
+	return *m.OAuthClient
+}
+
+// McpOAuthAppHint follows a refusal for lack of a sign-in app with the command that adds the customer's own.
+func McpOAuthAppHint(err error, command string) error {
+	var apiErr *platform.APIError
+	if command == "" || !errors.As(err, &apiErr) ||
+		apiErr.Code != platform.McpOAuthAppRequiredCode {
+		return err
+	}
+	return fmt.Errorf(
+		"%s:\n  %s", strings.TrimRight(apiErr.Message, ". "), ownAppCommand(command),
+	)
+}
+
+func ownAppCommand(command string) string {
+	return command + ` --oauth-app own --client-id "$CLIENT_ID" --client-secret-stdin < secret.txt`
+}
+
+// McpUpdated reports an update, and the new sign-in a change of OAuth app requires.
+func McpUpdated(name, typeName, oauthApp string, previousClient *string) string {
+	done := fmt.Sprintf("Updated %s — %s", name, typeName)
+	previous := ""
+	if previousClient != nil {
+		previous = *previousClient
+	}
+	var now string
+	switch {
+	case oauthApp == platform.McpOAuthAppInteractive &&
+		previous == platform.McpOAuthClientPlatformApp:
+		return done + "; it already signs in with the InteractiveAI app.\n"
+	case oauthApp == platform.McpOAuthAppInteractive &&
+		previous == platform.McpOAuthClientCustomerSupplied:
+		now = "the InteractiveAI app, and your own app's client is removed"
+	case oauthApp == platform.McpOAuthAppInteractive:
+		now = "the InteractiveAI app"
+	case oauthApp == platform.McpOAuthAppOwn:
+		now = "your own app"
+	default:
+		return done + "\n"
+	}
+	return fmt.Sprintf(
+		"%s; it now signs in with %s.\nSign in again before it can be used:\n  iai mcps connect %s\n",
+		done,
+		now,
+		name,
+	)
+}
+
 // NeedsSignIn reports whether an MCP needs account sign-in.
 func NeedsSignIn(m platform.McpSchema) bool {
-	if m.AuthType == nil || m.HasCredential {
-		return false
-	}
-	switch *m.AuthType {
-	case "oauth", "oauth2", "oauth_delegate":
-		return true
-	}
-	return false
+	return isOAuth(m) && !m.HasCredential
+}
+
+func isOAuth(m platform.McpSchema) bool {
+	return m.AuthType != nil &&
+		slices.Contains([]string{"oauth", "oauth2", "oauth_delegate"}, *m.AuthType)
 }
 
 func PrintMcpTools(

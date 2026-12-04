@@ -69,10 +69,14 @@ func BuildMcpUpdatePatch(
 			"client-secret", "client_secret", in.Auth.ClientSecret,
 			in.Auth.ClientSecret != nil,
 		},
+		{"oauth-app", "oauth_app", in.Auth.OAuthApp, false},
 	} {
 		if changed(field.flag) || field.readStdin {
 			auth[field.key] = field.value
 		}
+	}
+	if changed("oauth-app") && !changed("auth-type") {
+		auth["type"] = platform.McpAuthOAuth
 	}
 	if len(auth) > 0 {
 		patch["auth"] = auth
