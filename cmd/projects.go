@@ -14,6 +14,10 @@ var (
 	projectsOrganization string
 	projectsListJSON     bool
 	projectsListYAML     bool
+
+	projectsMembersProject string
+	projectsMembersJSON    bool
+	projectsMembersYAML    bool
 )
 
 var projectsCmd = &cobra.Command{
@@ -150,6 +154,41 @@ var projectsSelectCmd = &cobra.Command{
 	},
 }
 
+var projectsMembersCmd = &cobra.Command{
+	Use:   "members",
+	Short: "List a project's members",
+	Long:  `List the members of a project with their user ids, names, emails and roles. The user ids are the ones on scores and traces.`,
+	Example: `  iai projects members
+  iai projects members -o my-org -p my-project
+  iai projects members --json`,
+	Args: cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		out := cmd.OutOrStdout()
+
+		pCtx, apiClient, _, err := resolveProject(
+			cmd.Context(),
+			projectsOrganization,
+			projectsMembersProject,
+		)
+		if err != nil {
+			return err
+		}
+
+		members, err := apiClient.ListProjectMembers(cmd.Context(), pCtx.projectId)
+		if err != nil {
+			return err
+		}
+
+		if projectsMembersJSON {
+			return output.PrintStructuredJSON(out, members)
+		}
+		if projectsMembersYAML {
+			return output.PrintStructuredYAML(out, members)
+		}
+		return output.PrintProjectMembers(out, members)
+	},
+}
+
 func init() {
 	rootCmd.AddCommand(projectsCmd)
 
@@ -164,5 +203,16 @@ func init() {
 		StringVarP(&projectsOrganization, "organization", "o", "", "Organization name that owns the project")
 
 	projectsCmd.AddCommand(projectsListCmd)
+	projectsMembersCmd.Flags().
+		StringVarP(&projectsOrganization, "organization", "o", "", "Organization name that owns the project")
+	projectsMembersCmd.Flags().
+		StringVarP(&projectsMembersProject, "project", "p", "", "Project name to list members of")
+	projectsMembersCmd.Flags().
+		BoolVar(&projectsMembersJSON, "json", false, "Output as JSON")
+	projectsMembersCmd.Flags().
+		BoolVar(&projectsMembersYAML, "yaml", false, "Output as YAML")
+	projectsMembersCmd.MarkFlagsMutuallyExclusive("json", "yaml")
+
 	projectsCmd.AddCommand(projectsSelectCmd)
+	projectsCmd.AddCommand(projectsMembersCmd)
 }
