@@ -23,3 +23,15 @@ func PrintProjectList(out io.Writer, projects []platform.Project, selectedProjec
 
 	return PrintTable(out, headers, rows)
 }
+
+func PrintProjectMembers(out io.Writer, members []platform.ProjectMember) error {
+	fmt.Fprintln(out)
+
+	headers := []string{"USER ID", "NAME", "EMAIL", "PROJECT ROLE", "ORG ROLE"}
+	rows := make([][]string, len(members))
+	for i, m := range members {
+		rows[i] = []string{m.UserID, m.Name, m.Email, m.ProjectRole, m.OrgRole}
+	}
+
+	return PrintTable(out, headers, rows)
+}

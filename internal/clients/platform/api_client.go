@@ -1708,3 +1708,80 @@ func (c *APIClient) GetAgentDraft(ctx context.Context, projectID, name string) (
 func agentDraftsPath(projectID string) string {
 	return "/api/platform/v1/projects/" + url.PathEscape(projectID) + "/build-agent-configs"
 }
+
+// ProjectMember is someone with access to a project; UserID matches the user ids on scores and traces.
+type ProjectMember struct {
+	UserID      string `json:"user_id"`
+	Name        string `json:"name"`
+	Email       string `json:"email"`
+	ProjectRole string `json:"project_role"`
+	OrgRole     string `json:"org_role"`
+}
+
+// ListProjectMembers returns the project's members; pending invitations are left out.
+func (c *APIClient) ListProjectMembers(
+	ctx context.Context,
+	projectID string,
+) ([]ProjectMember, error) {
+	req, err := c.newRequest(
+		ctx,
+		http.MethodGet,
+		"/api/v1/members/project/"+url.PathEscape(projectID),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create members request: %w", err)
+	}
+	resp, err := c.do(req)
+	if err != nil {
+		return nil, fmt.Errorf("members request failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(resp.Body)
+		if msg := clients.ExtractServerMessage(body); msg != "" {
+			return nil, fmt.Errorf("failed to list project members: %s", msg)
+		}
+		return nil, fmt.Errorf("failed to list project members: server returned %s", resp.Status)
+	}
+
+	var payload struct {
+		Members []struct {
+			RowType     string  `json:"row_type"`
+			UserID      *string `json:"user_id"`
+			Email       *string `json:"email"`
+			OrgRole     string  `json:"org_role"`
+			ProjectRole *string `json:"project_role"`
+			User        *struct {
+				Name *string `json:"name"`
+			} `json:"user"`
+		} `json:"members"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
+		return nil, fmt.Errorf("failed to decode members response: %w", err)
+	}
+
+	str := func(s *string) string {
+		if s == nil {
+			return ""
+		}
+		return *s
+	}
+	members := []ProjectMember{}
+	for _, m := range payload.Members {
+		if m.RowType != "member" {
+			continue
+		}
+		member := ProjectMember{
+			UserID:      str(m.UserID),
+			Email:       str(m.Email),
+			ProjectRole: str(m.ProjectRole),
+			OrgRole:     m.OrgRole,
+		}
+		if m.User != nil {
+			member.Name = str(m.User.Name)
+		}
+		members = append(members, member)
+	}
+	return members, nil
+}
