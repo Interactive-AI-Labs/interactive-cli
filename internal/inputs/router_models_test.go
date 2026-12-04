@@ -80,22 +80,32 @@ func TestPrepareRouterModelListOptions(t *testing.T) {
 }
 
 func TestValidateRouterModelID(t *testing.T) {
-	tests := []struct {
-		id      string
-		wantErr bool
-	}{
-		{"73de5649-b0cf-58eb-9ac6-ab6792398697", false},
-		{"73DE5649-B0CF-58EB-9AC6-AB6792398697", false},
-		{"73de5649b0cf58eb9ac6ab6792398697", false},
-		{"", true},
-		{"llm-connections", true},
-		{"claude-sonnet-4-5", true},
-		{"73de5649-b0cf-58eb-9ac6-ab6792398697/x", true},
-		{"73de5649-b0cf-58eb-9ac6-ab679239869", true},
+	const uuid = "73de5649-b0cf-58eb-9ac6-ab6792398697"
+	refused := func(id string) string {
+		return `model id "` + id + `" is not a UUID; pass the ID column from 'iai router models list'`
 	}
-	for _, tt := range tests {
-		if err := ValidateRouterModelID(tt.id); (err != nil) != tt.wantErr {
-			t.Errorf("ValidateRouterModelID(%q) error = %v, wantErr %v", tt.id, err, tt.wantErr)
-		}
+	for _, tt := range []struct {
+		name, id, wantErr string
+	}{
+		{"canonical", uuid, ""},
+		{"upper case", "73DE5649-B0CF-58EB-9AC6-AB6792398697", ""},
+		{"no hyphens", "73de5649b0cf58eb9ac6ab6792398697", ""},
+		// The platform's converter makes each hyphen optional, so it accepts this too.
+		{"some hyphens", "73de5649-b0cf58eb9ac6-ab6792398697", ""},
+		{"empty", "", refused("")},
+		{"sibling route", "llm-connections", refused("llm-connections")},
+		{"model name", "claude-sonnet-4-5", refused("claude-sonnet-4-5")},
+		{"extra segment", uuid + "/x", refused(uuid + "/x")},
+		{"short", uuid[:len(uuid)-1], refused(uuid[:len(uuid)-1])},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := ""
+			if err := ValidateRouterModelID(tt.id); err != nil {
+				got = err.Error()
+			}
+			if got != tt.wantErr {
+				t.Errorf("ValidateRouterModelID(%q) error = %q, want %q", tt.id, got, tt.wantErr)
+			}
+		})
 	}
 }
