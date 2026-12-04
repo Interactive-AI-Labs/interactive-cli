@@ -157,7 +157,13 @@ var projectsSelectCmd = &cobra.Command{
 var projectsMembersCmd = &cobra.Command{
 	Use:   "members",
 	Short: "List a project's members",
-	Long:  `List the members of a project with their user ids, names, emails and roles. The user ids are the ones on scores and traces.`,
+	Long: `List everyone in the project's organization with their user ids, names, emails and roles.
+
+To name a score's annotator, match author_user_id from 'iai scores list --json' to a member's user_id.
+A trace's user id can be the customer whose interaction was annotated, so it may not be a member.
+
+PROJECT ROLE is empty for org owners and admins, whose access comes from their org role, and for
+members whose only role is in another project.`,
 	Example: `  iai projects members
   iai projects members -o my-org -p my-project
   iai projects members --json`,
