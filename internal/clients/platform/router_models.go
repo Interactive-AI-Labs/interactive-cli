@@ -138,13 +138,16 @@ func decodeRouterModelList(
 	return *data.Data, meta, json.RawMessage(body), nil
 }
 
+func routerModelPath(modelID string) string {
+	return "/api/v1/models/" + url.PathEscape(modelID)
+}
+
 // GetRouterModelByID retrieves a single router model by its local UUID.
 func (c *APIClient) GetRouterModelByID(
 	ctx context.Context,
 	projectID, modelID string,
 ) (*RouterModelDetail, json.RawMessage, error) {
-	path := "/api/v1/models/" + url.PathEscape(modelID)
-	req, err := c.newRequest(ctx, http.MethodGet, path)
+	req, err := c.newRequest(ctx, http.MethodGet, routerModelPath(modelID))
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to create request: %w", err)
 	}
