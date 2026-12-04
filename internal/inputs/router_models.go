@@ -37,8 +37,7 @@ func PrepareRouterModelListOptions(
 	return opts, nil
 }
 
-// The platform's path converter: any case, dashes optional. Anything else would reach a sibling route
-// under /api/v1/models/ and print its body as a model.
+// Matches the platform's UUID path converter; anything else would reach a sibling route.
 var routerModelID = regexp.MustCompile(
 	`^[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}$`,
 )
@@ -46,7 +45,7 @@ var routerModelID = regexp.MustCompile(
 func ValidateRouterModelID(id string) error {
 	if !routerModelID.MatchString(id) {
 		return fmt.Errorf(
-			"model id %q is not a UUID; pass a model_uuid from 'iai router models list --json'",
+			"model id %q is not a UUID; pass the ID column from 'iai router models list'",
 			id,
 		)
 	}
