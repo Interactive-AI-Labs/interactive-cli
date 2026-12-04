@@ -80,3 +80,41 @@ func TestPrintProjectList(t *testing.T) {
 		})
 	}
 }
+
+func TestPrintProjectMembers(t *testing.T) {
+	tests := []struct {
+		name    string
+		members []platform.ProjectMember
+		want    string
+	}{
+		{
+			name: "empty list prints headers",
+			want: "\nUSER ID   NAME   EMAIL   PROJECT ROLE   ORG ROLE\n",
+		},
+		{
+			name: "org owner without project role",
+			members: []platform.ProjectMember{
+				{UserID: "u1", Name: "Ana", Email: "ana@x.io", OrgRole: "OWNER"},
+				{
+					UserID:      "u2",
+					Name:        "Bo",
+					Email:       "bo@x.io",
+					ProjectRole: "VIEWER",
+					OrgRole:     "MEMBER",
+				},
+			},
+			want: "\nUSER ID   NAME   EMAIL      PROJECT ROLE   ORG ROLE\n" +
+				"u1        Ana    ana@x.io                  OWNER\n" +
+				"u2        Bo     bo@x.io    VIEWER         MEMBER\n",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			if err := PrintProjectMembers(&buf, tt.members); err != nil || buf.String() != tt.want {
+				t.Fatalf("got %q, %v; want %q", buf.String(), err, tt.want)
+			}
+		})
+	}
+}

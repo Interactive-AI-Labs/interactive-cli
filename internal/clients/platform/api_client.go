@@ -1718,7 +1718,7 @@ type ProjectMember struct {
 	OrgRole     string `json:"org_role"`
 }
 
-// ListProjectMembers returns the project's members; pending invitations are left out.
+// ListProjectMembers returns the project's members, without pending invitations.
 func (c *APIClient) ListProjectMembers(
 	ctx context.Context,
 	projectID string,
@@ -1745,6 +1745,11 @@ func (c *APIClient) ListProjectMembers(
 		return nil, fmt.Errorf("failed to list project members: server returned %s", resp.Status)
 	}
 
+	return decodeProjectMembers(resp.Body)
+}
+
+// decodeProjectMembers drops pending invitations, which have no user id yet.
+func decodeProjectMembers(body io.Reader) ([]ProjectMember, error) {
 	var payload struct {
 		Members []struct {
 			RowType     string  `json:"row_type"`
@@ -1757,7 +1762,7 @@ func (c *APIClient) ListProjectMembers(
 			} `json:"user"`
 		} `json:"members"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
+	if err := json.NewDecoder(body).Decode(&payload); err != nil {
 		return nil, fmt.Errorf("failed to decode members response: %w", err)
 	}
 
