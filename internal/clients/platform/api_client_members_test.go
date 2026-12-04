@@ -32,6 +32,18 @@ func TestDecodeProjectMembers(t *testing.T) {
 			want: []ProjectMember{},
 		},
 		{
+			name: "org owner inherits access without a project role",
+			body: `{"members":[{"row_type":"member","user_id":"u3","email":"own@x.io","org_role":"OWNER","project_role":null,"user":{"name":"Own"}}]}`,
+			want: []ProjectMember{{UserID: "u3", Name: "Own", Email: "own@x.io", OrgRole: "OWNER"}},
+		},
+		{
+			name: "member whose only role is in another project",
+			body: `{"members":[{"row_type":"member","user_id":"u4","email":"oth@x.io","org_role":"MEMBER","project_role":null,"user":{"name":"Oth"}}]}`,
+			want: []ProjectMember{
+				{UserID: "u4", Name: "Oth", Email: "oth@x.io", OrgRole: "MEMBER"},
+			},
+		},
+		{
 			name: "nulls become empty",
 			body: `{"members":[{"row_type":"member","user_id":"u2","email":null,"org_role":"MEMBER","project_role":null,"user":{"name":null}}]}`,
 			want: []ProjectMember{{UserID: "u2", OrgRole: "MEMBER"}},
