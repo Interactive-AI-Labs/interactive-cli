@@ -147,6 +147,7 @@ func TestPrintRouterModelDetail(t *testing.T) {
 					{
 						Name: "Azure",
 						Tag:  &azure,
+						ZDR:  ptr(true),
 						Prices: map[string]float64{
 							"input":            1e-7,
 							"output":           5e-7,
@@ -161,6 +162,7 @@ func TestPrintRouterModelDetail(t *testing.T) {
 					{
 						Name:           "OpenAI",
 						Tag:            &openai,
+						ZDR:            ptr(false),
 						Prices:         map[string]float64{"input": 0},
 						UptimeLastDay:  floatPtr(0),
 						LatencyLast30m: &platform.RouterModelPercentiles{},
@@ -181,10 +183,10 @@ func TestPrintRouterModelDetail(t *testing.T) {
 				"  input:    $0.10\n" +
 				"  output:   $0.50\n" +
 				"\n" +
-				"PROVIDER         TAG      REGION   INPUT ($/1M)   OUTPUT ($/1M)   CACHE READ ($/1M)   CONTEXT   MAX OUTPUT   UPTIME (1D)   LATENCY (P50 30M)   TOK/S (P50 30M)\n" +
-				"Azure            azure    -        $0.10          $0.50           $0.01               1.1M      128k         99.73%        1.04s               45\n" +
-				"OpenAI           openai   -        $0.00          -               -                   -         -            0.00%         -                   -\n" +
-				"Amazon Bedrock   -        -        -              -               -                   -         -            -             -                   -\n",
+				"PROVIDER         TAG      REGION   ZDR   INPUT ($/1M)   OUTPUT ($/1M)   CACHE READ ($/1M)   CONTEXT   MAX OUTPUT   UPTIME (1D)   LATENCY (P50 30M)   TOK/S (P50 30M)\n" +
+				"Azure            azure    -        yes   $0.10          $0.50           $0.01               1.1M      128k         99.73%        1.04s               45\n" +
+				"OpenAI           openai   -        no    $0.00          -               -                   -         -            0.00%         -                   -\n" +
+				"Amazon Bedrock   -        -        -     -              -               -                   -         -            -             -                   -\n",
 		},
 		{
 			name: "empty recommendations, context and prices drop their lines; unknown directions print dashes; no rows says none",
@@ -355,7 +357,7 @@ func TestPrintRouterModelDetailOnDevBodies(t *testing.T) {
 				"input_cache_read: $0.001014",
 				"output: $0.2028",
 				"output_reasoning: $0.2028",
-				"Baidu baidu/fp8 - $0.0507 $0.2028 $0.001014 1.0M 393k 100.00% - -",
+				"Baidu baidu/fp8 - - $0.0507 $0.2028 $0.001014 1.0M 393k 100.00% - -",
 			},
 			absent: []string{"List price:"},
 		},
@@ -370,9 +372,9 @@ func TestPrintRouterModelDetailOnDevBodies(t *testing.T) {
 				"input_cache_read: $0.30",
 				"output: $15.00",
 				"output_reasoning: $15.00",
-				"PROVIDER TAG REGION INPUT ($/1M) OUTPUT ($/1M) CACHE READ ($/1M) CONTEXT MAX OUTPUT UPTIME (1D) LATENCY (P50 30M) TOK/S (P50 30M)",
-				"Anthropic anthropic - $3.00 $15.00 $0.30 1.0M 64k 100.00% 1.03s 46",
-				"Azure azure/global - $3.00 $15.00 $0.30 200k 64k - 1.57s 43",
+				"PROVIDER TAG REGION ZDR INPUT ($/1M) OUTPUT ($/1M) CACHE READ ($/1M) CONTEXT MAX OUTPUT UPTIME (1D) LATENCY (P50 30M) TOK/S (P50 30M)",
+				"Anthropic anthropic - - $3.00 $15.00 $0.30 1.0M 64k 100.00% 1.03s 46",
+				"Azure azure/global - - $3.00 $15.00 $0.30 200k 64k - 1.57s 43",
 			},
 			absent: []string{"List price:"},
 		},
@@ -382,7 +384,7 @@ func TestPrintRouterModelDetailOnDevBodies(t *testing.T) {
 			want: []string{
 				"List price:",
 				"input_characters: $80.00 per 1M characters",
-				"ElevenLabs elevenlabs - - - - - - 99.74% - -",
+				"ElevenLabs elevenlabs - - - - - - - 99.74% - -",
 			},
 			absent: []string{"List price (per 1M tokens):"},
 		},
@@ -444,32 +446,32 @@ func TestPrintRouterModelDetailEndpointFields(t *testing.T) {
 		{
 			name:    "endpoint regions on a global route",
 			fixture: "by_id_sonnet_5_read_dev.json",
-			want: `Anthropic anthropic -
+			want: `Anthropic anthropic - -
 input_cache_creation_1h: $4.00 per 1M tokens
-Azure azure/global Global
+Azure azure/global Global -
 input_cache_creation_1h: $4.00 per 1M tokens
-Azure azure/us US
+Azure azure/us US -
 input_cache_creation_1h: $4.40 per 1M tokens
-Claude Platform on AWS claude-on-aws -
+Claude Platform on AWS claude-on-aws - -
 input_cache_creation_1h: $4.00 per 1M tokens
-Google google-vertex/europe EU
+Google google-vertex/europe EU -
 input_cache_creation_1h: $4.40 per 1M tokens
-Google google-vertex/global Global
+Google google-vertex/global Global -
 input_cache_creation_1h: $4.00 per 1M tokens
-Google google-vertex/us US
+Google google-vertex/us US -
 input_cache_creation_1h: $4.40 per 1M tokens`,
 		},
 		{
 			name:    "each endpoint keeps its own audio prices and column alignment",
 			fixture: "by_id_gemini_2_5_pro_sync_own.json",
 			context: "1.0M",
-			want: `Google AI Studio google-ai-studio -
+			want: `Google AI Studio google-ai-studio - -
 input_audio: $1.25 per 1M tokens
 input_audio_cache_read: $0.125 per 1M tokens
-Google AI Studio google-ai-studio/flex -
+Google AI Studio google-ai-studio/flex - -
 input_audio: $0.625 per 1M tokens
 input_audio_cache_read: $0.0625 per 1M tokens
-Google AI Studio google-ai-studio/priority -
+Google AI Studio google-ai-studio/priority - -
 input_audio: $2.25 per 1M tokens
 input_audio_cache_read: $0.225 per 1M tokens`,
 		},
@@ -479,9 +481,9 @@ input_audio_cache_read: $0.225 per 1M tokens`,
 				{Name: "First", Prices: map[string]float64{"input_cache_creation_1h": 0}},
 				{Name: "Second"},
 			}},
-			want: `First - -
+			want: `First - - -
 input_cache_creation_1h: $0.00 per 1M tokens
-Second - -`,
+Second - - -`,
 		},
 	}
 	for _, tt := range tests {

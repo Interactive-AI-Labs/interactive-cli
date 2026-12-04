@@ -118,7 +118,7 @@ func PrintReportSummary(out io.Writer, r platform.Report, folder string) error {
 	fmt.Fprintf(w, "Updated At:\t%s\n", LocalTime(r.UpdatedAt))
 	fmt.Fprintf(w, "Updated By:\t%s\n", Printable(r.UpdatedBy))
 	fmt.Fprintf(w, "Updated Via:\t%s\n", r.UpdatedVia)
-	fmt.Fprintf(w, "Can Restore:\t%s\n", reportYesNo(r.CanUndo))
+	fmt.Fprintf(w, "Can Restore:\t%s\n", yesNo(r.CanUndo))
 	if r.DraftRevision != nil {
 		fmt.Fprintln(
 			w,
@@ -633,13 +633,6 @@ func ReportRestoreError(err error, ref string) error {
 	)
 }
 
-func reportYesNo(b bool) string {
-	if b {
-		return "yes"
-	}
-	return "no"
-}
-
 // PrintReportRules prints the widget rules: the sources, every legal selection and the limits.
 func PrintReportRules(out io.Writer, rules platform.ReportRules) error {
 	fmt.Fprintf(out, "Rules version: %s\n\nSources:\n", rules.Version)
@@ -648,8 +641,8 @@ func PrintReportRules(out io.Writer, rules platform.ReportRules) error {
 		rows[i] = []string{
 			s.ID,
 			Printable(s.Label),
-			reportYesNo(s.Combinable),
-			reportYesNo(s.AgentScope),
+			yesNo(s.Combinable),
+			yesNo(s.AgentScope),
 		}
 	}
 	if err := PrintTable(
@@ -682,7 +675,7 @@ func PrintReportRules(out io.Writer, rules platform.ReportRules) error {
 			s.Measure + "/" + s.Aggregation,
 			breakdown,
 			strings.Join(s.ChartTypes, ", "),
-			reportYesNo(s.AgentScope),
+			yesNo(s.AgentScope),
 		}
 	}
 	headers := []string{"VIEW", "SOURCES", "METRIC", "BREAKDOWN", "CHART TYPES", "AGENT SCOPE"}
