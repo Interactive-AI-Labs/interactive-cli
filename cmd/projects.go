@@ -165,6 +165,12 @@ var projectsMembersCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		out := cmd.OutOrStdout()
 
+		if apiKey != "" && token == "" {
+			return fmt.Errorf(
+				"projects members needs a session login: run 'iai login' and unset the API key",
+			)
+		}
+
 		pCtx, apiClient, _, err := resolveProject(
 			cmd.Context(),
 			projectsOrganization,
