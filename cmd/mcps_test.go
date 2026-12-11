@@ -381,6 +381,12 @@ func TestValidateMcpUpdateAuth(t *testing.T) {
 			wantErr: "--oauth-app own requires --client-id and --client-secret-stdin",
 		},
 		{
+			name:    "own app with an empty client id has no client",
+			backend: platform.McpBackendExternal,
+			flags:   []string{"oauth-app=own", "client-id=", "client-secret=s"},
+			wantErr: "--oauth-app own requires --client-id and --client-secret-stdin",
+		},
+		{
 			name:    "own app with a secret on the command line",
 			backend: platform.McpBackendExternal,
 			flags:   []string{"oauth-app=own", "client-id=id", "client-secret=s"},
@@ -479,6 +485,31 @@ func TestValidateMcpOAuthApp(t *testing.T) {
 			}
 			if got != tt.wantErr {
 				t.Errorf("validateMcpOAuthApp() error = %q, want %q", got, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestRequireOwnAppSecret(t *testing.T) {
+	tests := []struct {
+		name, app, secret, wantErr string
+	}{
+		{name: "own app with a secret", app: "own", secret: "s"},
+		{
+			name: "own app with an empty secret from stdin", app: "own",
+			wantErr: "--oauth-app own needs a client secret; the one given is empty",
+		},
+		{name: "InteractiveAI app needs no secret", app: "interactive"},
+		{name: "no app choice", secret: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := ""
+			if err := requireOwnAppSecret(tt.app, tt.secret); err != nil {
+				got = err.Error()
+			}
+			if got != tt.wantErr {
+				t.Errorf("requireOwnAppSecret() error = %q, want %q", got, tt.wantErr)
 			}
 		})
 	}
