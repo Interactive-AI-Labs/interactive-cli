@@ -8,6 +8,11 @@ Manage MCP servers for a project — self-hosted servers deployed in the
 platform, or remote servers hosted outside the platform: a custom URL or a
 catalog-backed provider whose URL and auth come from the curated catalog.
 
+An OAuth mcp signs in through an app at the provider: the InteractiveAI app,
+your own app, or one registered automatically. 'iai mcps catalog' shows which
+the provider supports, 'iai mcps describe' shows which an mcp uses, and
+--oauth-app on create and update picks it.
+
 Attach an mcp to an agent with '--mcp <name>' on 'iai agents create'/'update'.
 
 ### Options
