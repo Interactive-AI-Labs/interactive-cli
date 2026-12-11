@@ -341,6 +341,32 @@ func TestValidateMcpUpdateAuth(t *testing.T) {
 			flags:   []string{"auth-type=oauth", "client-id=new-id", "client-secret-stdin=true"},
 		},
 		{
+			name:    "external oauth rotation with an empty client id",
+			backend: platform.McpBackendExternal,
+			flags:   []string{"auth-type=oauth", "client-id=", "client-secret=s"},
+			wantErr: "rotating an oauth client needs --client-id and --client-secret " +
+				"(or --client-secret-stdin) together",
+		},
+		{
+			name:    "external oauth rotation with an empty secret",
+			backend: platform.McpBackendExternal,
+			flags:   []string{"auth-type=oauth", "client-id=new-id", "client-secret="},
+			wantErr: "rotating an oauth client needs --client-id and --client-secret " +
+				"(or --client-secret-stdin) together",
+		},
+		{
+			name:    "external oauth rotation with stdin turned off",
+			backend: platform.McpBackendExternal,
+			flags:   []string{"auth-type=oauth", "client-id=new-id", "client-secret-stdin=false"},
+			wantErr: "rotating an oauth client needs --client-id and --client-secret " +
+				"(or --client-secret-stdin) together",
+		},
+		{
+			name:    "external oauth with empty client flags rotates nothing",
+			backend: platform.McpBackendExternal,
+			flags:   []string{"auth-type=oauth", "client-id=", "client-secret="},
+		},
+		{
 			name:    "external client id still needs an auth type",
 			backend: platform.McpBackendExternal,
 			flags:   []string{"client-id=new-id"},
@@ -490,26 +516,25 @@ func TestValidateMcpOAuthApp(t *testing.T) {
 	}
 }
 
-func TestRequireOwnAppSecret(t *testing.T) {
+func TestRequireClientSecret(t *testing.T) {
 	tests := []struct {
-		name, app, secret, wantErr string
+		name, clientID, secret, wantErr string
 	}{
-		{name: "own app with a secret", app: "own", secret: "s"},
+		{name: "client with its secret", clientID: "id", secret: "s"},
 		{
-			name: "own app with an empty secret from stdin", app: "own",
-			wantErr: "--oauth-app own needs a client secret; the one given is empty",
+			name: "client with an empty secret from stdin", clientID: "id",
+			wantErr: "--client-id needs a client secret; the one given is empty",
 		},
-		{name: "InteractiveAI app needs no secret", app: "interactive"},
-		{name: "no app choice", secret: ""},
+		{name: "no client needs no secret"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := ""
-			if err := requireOwnAppSecret(tt.app, tt.secret); err != nil {
+			if err := requireClientSecret(tt.clientID, tt.secret); err != nil {
 				got = err.Error()
 			}
 			if got != tt.wantErr {
-				t.Errorf("requireOwnAppSecret() error = %q, want %q", got, tt.wantErr)
+				t.Errorf("requireClientSecret() error = %q, want %q", got, tt.wantErr)
 			}
 		})
 	}

@@ -346,7 +346,7 @@ Machine authentication (--auth-type client_credentials):
 		if err != nil {
 			return err
 		}
-		if err := requireOwnAppSecret(mcpOAuthApp, clientSecret); err != nil {
+		if err := requireClientSecret(mcpClientID, clientSecret); err != nil {
 			return err
 		}
 		if mcpClientID != "" {
@@ -488,13 +488,13 @@ it, so a self-hosted mcp's server reads the new value from MCP_API_KEY.`,
 		if err != nil {
 			return err
 		}
-		if err := requireOwnAppSecret(mcpOAuthApp, clientSecret); err != nil {
+		if err := requireClientSecret(mcpClientID, clientSecret); err != nil {
 			return err
 		}
-		if cmd.Flags().Changed("client-id") {
+		if mcpClientID != "" {
 			auth.ClientID = &mcpClientID
 		}
-		if cmd.Flags().Changed("client-secret") || mcpClientSecretStdin {
+		if clientSecret != "" {
 			auth.ClientSecret = &clientSecret
 		}
 
@@ -881,29 +881,28 @@ func validateMcpUpdateAuth(cmd *cobra.Command, backend platform.McpBackend) erro
 		return err
 	}
 	authType := platform.McpAuthType(raw)
+	clientID, err := cmd.Flags().GetString("client-id")
+	if err != nil {
+		return err
+	}
+	secret, err := cmd.Flags().GetString("client-secret")
+	if err != nil {
+		return err
+	}
+	secretStdin, err := cmd.Flags().GetBool("client-secret-stdin")
+	if err != nil {
+		return err
+	}
+	hasID, hasSecret := clientID != "", secret != "" || secretStdin
 	if cmd.Flags().Changed("oauth-app") {
 		app, err := cmd.Flags().GetString("oauth-app")
-		if err != nil {
-			return err
-		}
-		clientID, err := cmd.Flags().GetString("client-id")
-		if err != nil {
-			return err
-		}
-		secret, err := cmd.Flags().GetString("client-secret")
-		if err != nil {
-			return err
-		}
-		secretStdin, err := cmd.Flags().GetBool("client-secret-stdin")
 		if err != nil {
 			return err
 		}
 		if raw == "" {
 			authType = platform.McpAuthOAuth
 		}
-		if err := validateMcpOAuthApp(
-			app, authType, clientID != "", secret != "" || secretStdin,
-		); err != nil {
+		if err := validateMcpOAuthApp(app, authType, hasID, hasSecret); err != nil {
 			return err
 		}
 	}
@@ -914,24 +913,19 @@ func validateMcpUpdateAuth(cmd *cobra.Command, backend platform.McpBackend) erro
 		)
 	}
 	// Rotation drops the old app's token, so half a pair signs the mcp out for nothing.
-	if authType == platform.McpAuthOAuth {
-		hasID := cmd.Flags().Changed("client-id")
-		hasSecret := cmd.Flags().Changed("client-secret") ||
-			cmd.Flags().Changed("client-secret-stdin")
-		if hasID != hasSecret {
-			return errors.New(
-				"rotating an oauth client needs --client-id and --client-secret " +
-					"(or --client-secret-stdin) together",
-			)
-		}
+	if authType == platform.McpAuthOAuth && hasID != hasSecret {
+		return errors.New(
+			"rotating an oauth client needs --client-id and --client-secret " +
+				"(or --client-secret-stdin) together",
+		)
 	}
 	return validateMcpCreateAuth(cmd, authType)
 }
 
-// requireOwnAppSecret refuses --oauth-app own when the secret, once read from stdin, is empty.
-func requireOwnAppSecret(app, secret string) error {
-	if app == platform.McpOAuthAppOwn && secret == "" {
-		return errors.New("--oauth-app own needs a client secret; the one given is empty")
+// requireClientSecret refuses a client id whose secret, once read from stdin, is empty.
+func requireClientSecret(clientID, secret string) error {
+	if clientID != "" && secret == "" {
+		return errors.New("--client-id needs a client secret; the one given is empty")
 	}
 	return nil
 }
