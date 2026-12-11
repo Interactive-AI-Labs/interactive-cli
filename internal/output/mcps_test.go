@@ -418,6 +418,37 @@ func TestPrintMcpDetail(t *testing.T) {
 				"Tools:            0 (needs a sign-in first — run 'iai mcps connect asana')\n",
 		},
 		{
+			name: "withdrawn oauth mcp is not told to connect",
+			mcp: platform.McpSchema{
+				Name:        "asana",
+				Backend:     "external",
+				AuthType:    utils.ToPtr("oauth"),
+				OAuthClient: utils.ToPtr(platform.McpOAuthClientCatalogWithdrawn),
+			},
+			want: "Name:             asana\n" +
+				"Type:             remote\n" +
+				"Auth Type:        oauth\n" +
+				"Sign-in app:      Unavailable: this provider was withdrawn from the catalog\n" +
+				"Credential Set:   false\n" +
+				"Tools:            0 (can't be signed in to again)\n",
+		},
+		{
+			name: "withdrawn oauth mcp keeps its tool count",
+			mcp: platform.McpSchema{
+				Name:        "asana",
+				Backend:     "external",
+				AuthType:    utils.ToPtr("oauth"),
+				OAuthClient: utils.ToPtr(platform.McpOAuthClientCatalogWithdrawn),
+				ToolCount:   46,
+			},
+			want: "Name:             asana\n" +
+				"Type:             remote\n" +
+				"Auth Type:        oauth\n" +
+				"Sign-in app:      Unavailable: this provider was withdrawn from the catalog\n" +
+				"Credential Set:   false\n" +
+				"Tools:            46 (can't be signed in to again)\n",
+		},
+		{
 			name: "connected oauth mcp is told where the tools are",
 			mcp: platform.McpSchema{
 				Name:          "asana",

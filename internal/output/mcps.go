@@ -170,14 +170,18 @@ func PrintMcpDetail(out io.Writer, m *platform.McpSchema) error {
 		fmt.Fprintf(w, "Verify Status:\t%s\n", *m.VerifyStatus)
 	}
 	fmt.Fprintf(w, "Credential Set:\t%t\n", m.HasCredential)
-	if NeedsSignIn(*m) {
+	switch {
+	case NeedsSignIn(*m) && m.OAuthClient != nil &&
+		*m.OAuthClient == platform.McpOAuthClientCatalogWithdrawn:
+		fmt.Fprintf(w, "Tools:\t%d (can't be signed in to again)\n", m.ToolCount)
+	case NeedsSignIn(*m):
 		fmt.Fprintf(
 			w,
 			"Tools:\t%d (needs a sign-in first — run 'iai mcps connect %s')\n",
 			m.ToolCount,
 			m.Name,
 		)
-	} else {
+	default:
 		fmt.Fprintf(w, "Tools:\t%d (see 'iai mcps tools %s')\n", m.ToolCount, m.Name)
 	}
 	if len(m.AttachedAgents) > 0 {
