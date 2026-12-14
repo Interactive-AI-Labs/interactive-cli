@@ -266,7 +266,7 @@ func init() {
 	agentObservationsCmd.MarkFlagsMutuallyExclusive("json", "yaml")
 
 	// ponytail: catches the old `agents sessions list|create`; drop once callers use `conversations`.
-	for _, verb := range []string{"list", "create"} {
+	for _, verb := range []string{"list", "ls", "create"} {
 		agentSessionsCmd.AddCommand(&cobra.Command{
 			Use:                verb,
 			Hidden:             true,

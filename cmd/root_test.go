@@ -178,6 +178,7 @@ func TestAgentSessionsRefusesConversationVerbs(t *testing.T) {
 	t.Setenv("INTERACTIVE_NO_UPDATE_NOTIFIER", "1")
 	for _, args := range [][]string{
 		{"agents", "sessions", "list"},
+		{"agents", "sessions", "ls"},
 		{"agents", "sessions", "list", "bot", "--limit", "5"},
 		{"agents", "session", "create", "bot", "--title", "x"},
 	} {
