@@ -19,7 +19,7 @@ var (
 var agentOverviewCmd = &cobra.Command{
 	Use:     "overview [agent_name]",
 	Short:   "Show an agent's performance, cost, usage and errors",
-	GroupID: groupAgentObservability,
+	GroupID: groupAgentGovernance,
 	Long: "Show an agent's Overview: performance, cost, tokens, usage and errors for a window, " +
 		"with the previous window of the same length.\n\n" + selectedAgentHelp,
 	Example: `  iai agents overview my-agent

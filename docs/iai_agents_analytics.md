@@ -1,6 +1,6 @@
 ## iai agents analytics
 
-Show an agent's CPU, memory, requests, status codes and latency
+Show CPU, memory, requests, status codes and latency
 
 ### Synopsis
 
@@ -43,5 +43,5 @@ iai agents analytics [agent_name] [flags]
 
 ### SEE ALSO
 
-* [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and tools
+* [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and connectors
 

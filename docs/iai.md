@@ -85,7 +85,7 @@ Prompt resources (`prompts`, `routines`, `policies`, `variables`, `glossaries`, 
 
 ### SEE ALSO
 
-* [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and tools
+* [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and connectors
 * [iai api-keys](iai_api-keys.md)	 - Project API keys
 * [iai collections](iai_collections.md)	 - Knowledge bases (searchable tables of chunks) inside a pgvector database
 * [iai comments](iai_comments.md)	 - Annotate traces, observations, and sessions

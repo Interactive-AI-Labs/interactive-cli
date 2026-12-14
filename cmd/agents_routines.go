@@ -23,8 +23,8 @@ var (
 var agentRoutinesCmd = &cobra.Command{
 	Use:     "routines",
 	Aliases: []string{"routine"},
-	Short:   "Execute autonomous routines on a deployed agent",
-	GroupID: groupAgentConversations,
+	Short:   "Run a routine on a deployed agent",
+	GroupID: groupAgentActions,
 	Long: `Execute autonomous routines already loaded by a deployed agent.
 
 Use 'iai routines' to manage routine definitions and 'iai agents events' to
@@ -33,7 +33,7 @@ inspect execution events.`,
 
 var agentRoutineRunCmd = &cobra.Command{
 	Use:   "run [agent_name] <routine_id>",
-	Short: "Launch an existing autonomous routine",
+	Short: "Run a routine",
 	Long: `Launch an existing autonomous routine and return its receipt without waiting
 for completion. Inspect tool activity and output with 'iai agents events list'.
 Requests are not automatically retried.` + "\n\n" + selectedAgentHelp,

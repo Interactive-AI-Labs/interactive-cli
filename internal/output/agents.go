@@ -10,6 +10,47 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// agentStatuses maps the operator's statuses to the platform's labels (AgentStatus.tsx).
+var agentStatuses = map[string]string{
+	"draft":              "Draft",
+	"pending":            "Provisioning",
+	"deploying":          "Provisioning",
+	"updating":           "Provisioning",
+	"progressing":        "Provisioning",
+	"ready":              "Running",
+	"deployed":           "Running",
+	"healthy":            "Running",
+	"active":             "Running",
+	"deactivated":        "Stopped",
+	"suspended":          "Stopped",
+	"stopped":            "Stopped",
+	"inactive":           "Stopped",
+	"rolloutfailed":      "Failed",
+	"degraded":           "Failed",
+	"missing":            "Failed",
+	"failed":             "Failed",
+	"error":              "Failed",
+	"rollbackfailed":     "Rollback Failed",
+	"rollbackinprogress": "Rolling back",
+	"rolledback":         "Rolled back",
+	"paused":             "Paused",
+	"terminating":        "Stopping",
+	"unhealthy":          "Unhealthy",
+	"disabled":           "Disabled",
+	"unknown":            "Unknown",
+}
+
+// AgentStatus is raw's platform label; unknown statuses are capitalized.
+func AgentStatus(raw string) string {
+	if label, ok := agentStatuses[strings.ToLower(raw)]; ok {
+		return label
+	}
+	if raw == "" {
+		return raw
+	}
+	return strings.ToUpper(raw[:1]) + raw[1:]
+}
+
 func PrintAgentList(out io.Writer, agents []deployment.AgentOutput, selectedAgent string) error {
 	if len(agents) == 0 {
 		fmt.Fprintln(out, "No agents found.")
@@ -26,7 +67,7 @@ func PrintAgentList(out io.Writer, agents []deployment.AgentOutput, selectedAgen
 		rows[i] = []string{
 			displayName,
 			fmt.Sprintf("%d", a.Revision),
-			a.Status,
+			AgentStatus(a.Status),
 			LocalTime(a.Updated),
 		}
 	}
@@ -44,7 +85,11 @@ func PrintAgentDescribe(out io.Writer, agent *deployment.DescribeAgentResponse) 
 	fmt.Fprintf(w, "Id:\t%s\n", agent.Id)
 	fmt.Fprintf(w, "Version:\t%s\n", agent.Version)
 	fmt.Fprintf(w, "Revision:\t%d\n", agent.Revision)
-	fmt.Fprintf(w, "Status:\t%s\n", agent.Status)
+	status := AgentStatus(agent.Status)
+	if !strings.EqualFold(status, agent.Status) {
+		status += " (" + agent.Status + ")"
+	}
+	fmt.Fprintf(w, "Status:\t%s\n", status)
 	if agent.Message != "" {
 		fmt.Fprintf(w, "Message:\t%s\n", agent.Message)
 	}

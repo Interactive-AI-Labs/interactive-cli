@@ -1,19 +1,39 @@
 ## iai agents sessions
 
-Conversation sessions on an agent
+List an agent's trace sessions
 
 ### Synopsis
 
-Manage conversation sessions on a deployed agent.
+List an agent's trace sessions.
 
-A session holds one conversation. Create one, send it messages with
-'iai agents events create' and read the agent's replies with
-'iai agents events list', or talk to it from the terminal with 'iai agents chat'.
+Without agent_name, the selected agent is used (see 'iai agents select').
+
+```
+iai agents sessions [agent_name] [flags]
+```
+
+### Examples
+
+```
+  iai agents sessions my-agent
+  iai agents sessions my-agent --limit 20 --json
+```
 
 ### Options
 
 ```
-  -h, --help   help for sessions
+      --columns strings         Columns to display for table output only (comma-separated, default: id,created_at,environment,trace_count,duration_seconds,total_cost,total_tokens). Cannot be used with --json or --yaml.
+                                Available: id,created_at,updated_at,environment,user_id,trace_count,duration_seconds,total_cost,input_tokens,output_tokens,total_tokens
+      --environment string      Filter by environment
+      --from-timestamp string   Filter sessions from this timestamp (ISO 8601, default: 7 days ago)
+  -h, --help                    help for sessions
+      --json                    Output raw API response as JSON
+      --limit int               Items per page (max 100)
+  -o, --organization string     Organization name that owns the project
+      --page int                Page number (starts at 1) (default 1)
+  -p, --project string          Project name
+      --to-timestamp string     Filter sessions to this timestamp (ISO 8601)
+      --yaml                    Output raw API response as YAML
 ```
 
 ### Options inherited from parent commands
@@ -27,7 +47,5 @@ A session holds one conversation. Create one, send it messages with
 
 ### SEE ALSO
 
-* [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and tools
-* [iai agents sessions create](iai_agents_sessions_create.md)	 - Create a conversation session on an agent
-* [iai agents sessions list](iai_agents_sessions_list.md)	 - List conversation sessions on an agent
+* [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and connectors
 

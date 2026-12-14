@@ -27,7 +27,7 @@ Each event has an offset that orders it in the conversation.
 
 ### SEE ALSO
 
-* [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and tools
+* [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and connectors
 * [iai agents events create](iai_agents_events_create.md)	 - Send an event to a conversation session
 * [iai agents events get](iai_agents_events_get.md)	 - Get one event of a conversation session
 * [iai agents events list](iai_agents_events_list.md)	 - List the events of a conversation session

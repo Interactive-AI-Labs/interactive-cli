@@ -18,7 +18,7 @@ var (
 var agentActivityCmd = &cobra.Command{
 	Use:     "activity [agent_name]",
 	Short:   "List an agent's deploys, context changes and secret edits",
-	GroupID: groupAgentObservability,
+	GroupID: groupAgentGovernance,
 	Long: "List an agent's activity: deploys, context changes and secret edits, " +
 		"most recent first.\n\n" + selectedAgentHelp,
 	Example: `  iai agents activity my-agent

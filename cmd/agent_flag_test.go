@@ -73,7 +73,7 @@ func TestAgentObservabilityFlags(t *testing.T) {
 		dropped []string
 	}{
 		{"traces", tracesListCmd, []string{"agent"}},
-		{"trace-sessions", sessionsListCmd, []string{"agent"}},
+		{"sessions", sessionsListCmd, []string{"agent"}},
 		{"observations", obsListCmd, []string{"agent", "include-io", "trace-id"}},
 	}
 	for _, tt := range tests {

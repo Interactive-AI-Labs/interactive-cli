@@ -28,7 +28,7 @@ func TestPrintAgentDescribe(t *testing.T) {
 				"Id:         interactive-agent\n" +
 				"Version:    0.1.0\n" +
 				"Revision:   1\n" +
-				"Status:     deployed\n",
+				"Status:     Running (deployed)\n",
 		},
 		{
 			name: "agent with identity",
@@ -47,7 +47,7 @@ func TestPrintAgentDescribe(t *testing.T) {
 				"Id:            interactive-agent\n" +
 				"Version:       0.1.0\n" +
 				"Revision:      1\n" +
-				"Status:        deployed\n",
+				"Status:        Running (deployed)\n",
 		},
 		{
 			name: "private endpoint only",
@@ -63,7 +63,7 @@ func TestPrintAgentDescribe(t *testing.T) {
 				"Id:         interactive-agent\n" +
 				"Version:    0.1.0\n" +
 				"Revision:   1\n" +
-				"Status:     deployed\n" +
+				"Status:     Running (deployed)\n" +
 				"Endpoint:\n" +
 				"  Private:   minimal-agent:8080\n",
 		},
@@ -94,7 +94,7 @@ func TestPrintAgentDescribe(t *testing.T) {
 				"Id:         interactive-agent\n" +
 				"Version:    0.1.0\n" +
 				"Revision:   2\n" +
-				"Status:     deployed\n" +
+				"Status:     Running (deployed)\n" +
 				"Message:    rollout in progress\n" +
 				"\nEnvironment:\n" +
 				"  LOG_LEVEL=debug\n" +
@@ -139,8 +139,8 @@ func TestPrintAgentList(t *testing.T) {
 			agents: []deployment.AgentOutput{
 				{Name: "my-agent", Revision: 3, Status: "deployed", Updated: "2024-06-01"},
 			},
-			want: "NAME       REVISION   STATUS     UPDATED\n" +
-				"my-agent   3          deployed   2024-06-01\n",
+			want: "NAME       REVISION   STATUS    UPDATED\n" +
+				"my-agent   3          Running   2024-06-01\n",
 		},
 		{
 			name: "multiple agents",
@@ -148,9 +148,9 @@ func TestPrintAgentList(t *testing.T) {
 				{Name: "agent-a", Revision: 1, Status: "deployed"},
 				{Name: "agent-b", Revision: 5, Status: "deploying"},
 			},
-			want: "NAME      REVISION   STATUS      UPDATED\n" +
-				"agent-a   1          deployed    \n" +
-				"agent-b   5          deploying   \n",
+			want: "NAME      REVISION   STATUS         UPDATED\n" +
+				"agent-a   1          Running        \n" +
+				"agent-b   5          Provisioning   \n",
 		},
 		{
 			name: "selected agent is marked",
@@ -159,9 +159,9 @@ func TestPrintAgentList(t *testing.T) {
 				{Name: "agent-b", Revision: 5, Status: "deploying"},
 			},
 			selected: "agent-b",
-			want: "NAME        REVISION   STATUS      UPDATED\n" +
-				"agent-a     1          deployed    \n" +
-				"agent-b *   5          deploying   \n",
+			want: "NAME        REVISION   STATUS         UPDATED\n" +
+				"agent-a     1          Running        \n" +
+				"agent-b *   5          Provisioning   \n",
 		},
 	}
 

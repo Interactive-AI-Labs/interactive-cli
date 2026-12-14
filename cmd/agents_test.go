@@ -73,7 +73,7 @@ func TestAgentUpdateMcpOverlayShowDiff(t *testing.T) {
 		t.Fatalf("agents update: %v", err)
 	}
 
-	wantStdout := "\nSubmitting agent update request...\nUpdate submitted\n"
+	wantStdout := "\nSubmitting update request for agent \"chat-agent\"...\nUpdate submitted\n"
 	if got := stdout.String(); got != wantStdout {
 		t.Errorf("stdout = %q, want %q", got, wantStdout)
 	}

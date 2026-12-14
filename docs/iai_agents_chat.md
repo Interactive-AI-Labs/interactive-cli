@@ -46,5 +46,5 @@ iai agents chat [agent_name] [flags]
 
 ### SEE ALSO
 
-* [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and tools
+* [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and connectors
 

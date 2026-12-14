@@ -5,20 +5,10 @@ Select an agent for subsequent commands
 ### Synopsis
 
 Select an agent by name and store it in the local CLI configuration so other
-commands can use it without specifying the agent each time. Commands that create,
-change or remove an agent still take the name. Selecting another organization or
+commands can use it without specifying the agent each time. Agents commands that
+take an agent name default to it, except create, update, activate, restart,
+deactivate and delete, as do list commands that take --agent. Selecting another organization or
 project clears the selected agent.
-
-The platform's agent pages, in order, and the commands that default to the selected agent:
-  Overview     agents overview, agents activity, metrics
-  Config       agents describe, agents revisions, agents diff
-  Context      policies, routines, macros, prompts, glossaries, collections
-  Tools        mcps
-  Sessions     sessions
-  Traces       traces, observations
-  Logs         agents logs, agents log-fields
-  Improvement  queues, queue-items, dataset-runs, scores
-  Reports      reports
 
 ```
 iai agents select [agent_name] [flags]
@@ -51,5 +41,5 @@ iai agents select [agent_name] [flags]
 
 ### SEE ALSO
 
-* [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and tools
+* [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and connectors
 

@@ -1,6 +1,6 @@
-## iai agents sessions list
+## iai agents conversations list
 
-List conversation sessions on an agent
+List an agent's conversations
 
 ### Synopsis
 
@@ -9,16 +9,16 @@ List conversation sessions on a deployed agent.
 Without agent_name, the selected agent is used (see 'iai agents select').
 
 ```
-iai agents sessions list [agent_name] [flags]
+iai agents conversations list [agent_name] [flags]
 ```
 
 ### Examples
 
 ```
-  iai agents sessions list my-agent
-  iai agents sessions list my-agent --customer-id cust_42
-  iai agents sessions list my-agent --labels test --limit 10
-  iai agents sessions list my-agent --json
+  iai agents conversations list my-agent
+  iai agents conversations list my-agent --customer-id cust_42
+  iai agents conversations list my-agent --labels test --limit 10
+  iai agents conversations list my-agent --json
 ```
 
 ### Options
@@ -47,5 +47,5 @@ iai agents sessions list [agent_name] [flags]
 
 ### SEE ALSO
 
-* [iai agents sessions](iai_agents_sessions.md)	 - Conversation sessions on an agent
+* [iai agents conversations](iai_agents_conversations.md)	 - Chat conversations with an agent
 

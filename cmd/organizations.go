@@ -78,7 +78,7 @@ var organizationsListCmd = &cobra.Command{
 }
 
 var organizationsSelectCmd = &cobra.Command{
-	Use:     "select [organization_name]",
+	Use:     "select <organization_name>",
 	Aliases: []string{"set"},
 	Short:   "Select an organization for subsequent commands",
 	Long:    `Select an organization by name and store it in the local CLI configuration so other commands can use it without specifying the organization each time.`,

@@ -66,7 +66,7 @@ func agentFlag(cmd *cobra.Command, agent, org, project string) (string, error) {
 var agentTracesCmd = &cobra.Command{
 	Use:     "traces [agent_name]",
 	Short:   "List an agent's traces",
-	GroupID: groupAgentObservability,
+	GroupID: groupAgentGovernance,
 	Long:    "List an agent's traces.\n\n" + selectedAgentHelp,
 	Example: `  iai agents traces my-agent
   iai agents traces my-agent --limit 20 --json`,
@@ -82,13 +82,14 @@ var agentTracesCmd = &cobra.Command{
 	},
 }
 
-var agentTraceSessionsCmd = &cobra.Command{
-	Use:     "trace-sessions [agent_name]",
+var agentSessionsCmd = &cobra.Command{
+	Use:     "sessions [agent_name]",
+	Aliases: []string{"session", "trace-sessions"},
 	Short:   "List an agent's trace sessions",
-	GroupID: groupAgentObservability,
+	GroupID: groupAgentGovernance,
 	Long:    "List an agent's trace sessions.\n\n" + selectedAgentHelp,
-	Example: `  iai agents trace-sessions my-agent
-  iai agents trace-sessions my-agent --limit 20 --json`,
+	Example: `  iai agents sessions my-agent
+  iai agents sessions my-agent --limit 20 --json`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) (err error) {
 		if sessionsAgent, _, err = agentArg(
@@ -109,7 +110,7 @@ var agentTraceSessionsCmd = &cobra.Command{
 var agentObservationsCmd = &cobra.Command{
 	Use:     "observations [agent_name]",
 	Short:   "List an agent's observations",
-	GroupID: groupAgentObservability,
+	GroupID: groupAgentGovernance,
 	Long:    "List an agent's observations.\n\n" + selectedAgentHelp,
 	Example: `  iai agents observations my-agent
   iai agents observations my-agent --limit 20 --json`,
@@ -193,10 +194,10 @@ func init() {
 	agentTracesCmd.MarkFlagsMutuallyExclusive("summary", "columns")
 	agentTracesCmd.MarkFlagsMutuallyExclusive("summary", "fields")
 
-	f = agentTraceSessionsCmd.Flags()
+	f = agentSessionsCmd.Flags()
 	f.StringVar(&sessionsFromTimestamp, "from-timestamp", "",
 		"Filter sessions from this timestamp (ISO 8601, default: 7 days ago)")
-	indexFlag(agentTraceSessionsCmd, "from-timestamp", "default: 7 days ago")
+	indexFlag(agentSessionsCmd, "from-timestamp", "default: 7 days ago")
 	f.StringVar(
 		&sessionsToTimestamp,
 		"to-timestamp",
@@ -205,7 +206,7 @@ func init() {
 	)
 	f.IntVar(&sessionsPage, "page", 1, "Page number (starts at 1)")
 	f.IntVar(&sessionsLimit, "limit", 0, "Items per page (max 100)")
-	indexFlag(agentTraceSessionsCmd, "limit", "max 100")
+	indexFlag(agentSessionsCmd, "limit", "max 100")
 	f.StringVar(&sessionsEnvironment, "environment", "", "Filter by environment")
 	f.StringSliceVar(
 		&sessionsColumns,
@@ -223,7 +224,7 @@ func init() {
 		"Organization name that owns the project",
 	)
 	f.StringVarP(&sessionsListProject, "project", "p", "", "Project name")
-	agentTraceSessionsCmd.MarkFlagsMutuallyExclusive("json", "yaml")
+	agentSessionsCmd.MarkFlagsMutuallyExclusive("json", "yaml")
 
 	f = agentObservationsCmd.Flags()
 	f.BoolVar(&obsListJSON, "json", false, "Output raw API response as JSON")
@@ -264,5 +265,19 @@ func init() {
 	f.StringVar(&obsListUserID, "user-id", "", "Filter by user ID")
 	agentObservationsCmd.MarkFlagsMutuallyExclusive("json", "yaml")
 
-	agentsCmd.AddCommand(agentTracesCmd, agentTraceSessionsCmd, agentObservationsCmd)
+	// ponytail: catches the old `agents sessions list|create`; drop once callers use `conversations`.
+	for _, verb := range []string{"list", "create"} {
+		agentSessionsCmd.AddCommand(&cobra.Command{
+			Use:                verb,
+			Hidden:             true,
+			DisableFlagParsing: true,
+			RunE: func(*cobra.Command, []string) error {
+				return fmt.Errorf(
+					"conversation sessions moved: run 'iai agents conversations %s'",
+					verb,
+				)
+			},
+		})
+	}
+	agentsCmd.AddCommand(agentTracesCmd, agentSessionsCmd, agentObservationsCmd)
 }
