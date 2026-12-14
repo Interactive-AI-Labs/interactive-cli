@@ -175,10 +175,7 @@ func init() {
 		&cobra.Group{ID: groupContext, Title: "Context:"},
 		&cobra.Group{ID: groupConnectors, Title: "Connectors:"},
 		&cobra.Group{ID: groupInfra, Title: "Infrastructure:"},
-		&cobra.Group{
-			ID:    groupGovernance,
-			Title: "Governance:",
-		},
+		&cobra.Group{ID: groupGovernance, Title: "Governance:"},
 		&cobra.Group{ID: groupImprovement, Title: "Improvement:"},
 	)
 
