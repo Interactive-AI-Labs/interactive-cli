@@ -301,7 +301,7 @@ func TestPrintAgentCatalog(t *testing.T) {
 			agents: []deployment.CatalogAgent{
 				{Id: "interactive-agent"},
 			},
-			want: "AGENT ID\n" +
+			want: "AGENT TYPE\n" +
 				"interactive-agent\n",
 		},
 		{
@@ -310,7 +310,7 @@ func TestPrintAgentCatalog(t *testing.T) {
 				{Id: "interactive-agent"},
 				{Id: "other-agent"},
 			},
-			want: "AGENT ID\n" +
+			want: "AGENT TYPE\n" +
 				"interactive-agent\n" +
 				"other-agent\n",
 		},
@@ -388,13 +388,13 @@ func TestPrintAgentVersions(t *testing.T) {
 			name:     "empty versions prints message",
 			agentId:  "interactive-agent",
 			versions: []string{},
-			want:     "No versions found for agent \"interactive-agent\".\n",
+			want:     "No versions found for agent type \"interactive-agent\".\n",
 		},
 		{
 			name:     "nil versions prints message",
 			agentId:  "interactive-agent",
 			versions: nil,
-			want:     "No versions found for agent \"interactive-agent\".\n",
+			want:     "No versions found for agent type \"interactive-agent\".\n",
 		},
 		{
 			name:     "single version",

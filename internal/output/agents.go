@@ -234,7 +234,7 @@ func PrintAgentCatalog(out io.Writer, agents []deployment.CatalogAgent) error {
 		return nil
 	}
 
-	headers := []string{"AGENT ID"}
+	headers := []string{"AGENT TYPE"}
 	rows := make([][]string, len(agents))
 	for i, a := range agents {
 		rows[i] = []string{a.Id}
@@ -245,7 +245,7 @@ func PrintAgentCatalog(out io.Writer, agents []deployment.CatalogAgent) error {
 
 func PrintAgentVersions(out io.Writer, agentId string, versions []string) error {
 	if len(versions) == 0 {
-		fmt.Fprintf(out, "No versions found for agent %q.\n", agentId)
+		fmt.Fprintf(out, "No versions found for agent type %q.\n", agentId)
 		return nil
 	}
 

@@ -185,7 +185,7 @@ Env names starting with IAI_MCP_ are reserved.`,
 		}
 
 		fmt.Fprintln(out)
-		fmt.Fprintln(out, "Submitting agent creation request...")
+		fmt.Fprintf(out, "Submitting create request for agent %q...\n", agentName)
 
 		serverMessage, err := deployClient.CreateAgent(
 			cmd.Context(),
@@ -459,10 +459,10 @@ var agentSelectCmd = &cobra.Command{
 	Short:   "Select an agent for subsequent commands",
 	GroupID: groupAgentProject,
 	Long: `Select an agent by name and store it in the local CLI configuration so other
-commands can use it without specifying the agent each time. Agents commands that
-take an agent name default to it, except create, update, activate, restart,
-deactivate and delete, as do list commands that take --agent. Selecting another organization or
-project clears the selected agent.`,
+commands can use it without specifying the agent each time. Commands that operate
+on a single agent default to it, except create, update, activate, restart,
+deactivate and delete, as do list commands that take --agent. Selecting another
+organization or project clears the selected agent.`,
 	Example: `  iai agents select my-agent
   iai agents select --clear`,
 	Args: cobra.MaximumNArgs(1),
@@ -621,7 +621,7 @@ var agentDeleteCmd = &cobra.Command{
 		}
 
 		fmt.Fprintln(out)
-		fmt.Fprintln(out, "Submitting agent deletion request...")
+		fmt.Fprintf(out, "Submitting delete request for agent %q...\n", agentName)
 
 		serverMessage, err := deployClient.DeleteAgent(
 			cmd.Context(),
