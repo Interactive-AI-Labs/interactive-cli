@@ -44,13 +44,7 @@ var (
 Use the subcommands below to manage your organizations, projects, agents, services, secrets, prompts, routines, policies, variables, glossaries, macros, and other components.`,
 		SilenceUsage: true,
 		PersistentPreRun: func(cmd *cobra.Command, args []string) {
-			if !strings.HasPrefix(hostname, "http://") && !strings.HasPrefix(hostname, "https://") {
-				hostname = "https://" + hostname
-			}
-			if !strings.HasPrefix(deploymentHostname, "http://") &&
-				!strings.HasPrefix(deploymentHostname, "https://") {
-				deploymentHostname = "https://" + deploymentHostname
-			}
+			normalizeHostnames()
 			if apiKey != "" && token != "" {
 				fmt.Fprintln(
 					cmd.ErrOrStderr(),
@@ -88,6 +82,17 @@ func notifyUpdate() {
 		"\nA new version of iai is available: v%s → v%s\nRun \"iai update\" to upgrade.",
 		version, latest,
 	)
+}
+
+func normalizeHostnames() {
+	hostname, deploymentHostname = withScheme(hostname), withScheme(deploymentHostname)
+}
+
+func withScheme(host string) string {
+	if strings.HasPrefix(host, "http://") || strings.HasPrefix(host, "https://") {
+		return host
+	}
+	return "https://" + host
 }
 
 // chainRootPersistentPreRun calls the root command's PersistentPreRun manually.

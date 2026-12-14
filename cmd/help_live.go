@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -43,12 +42,13 @@ var agentPages = []struct {
 // helpVerbs picks the subcommand an `iai agents` group's help row shows.
 var helpVerbs = map[string]string{"routines": "run", "conversations": "list", "events": "list"}
 
+// ponytail: pipes, scripts and the copilot get static help instead of an API call.
+var isTerminal = func() bool { return term.IsTerminal(int(os.Stdout.Fd())) }
+
 // projectAgents names the selected project and lists its agents; root help shows them.
 var projectAgents = func(ctx context.Context) (string, []deployment.AgentOutput, error) {
-	// ponytail: pipes, scripts and the copilot get static help instead of an API call.
-	if !term.IsTerminal(int(os.Stdout.Fd())) {
-		return "", nil, errors.New("not a terminal")
-	}
+	// Help skips PersistentPreRun.
+	normalizeHostnames()
 	pCtx, apiClient, deployClient, err := resolveProject(
 		ctx, "", "", resolveOpts{deployTimeout: 3 * time.Second, apiTimeout: 3 * time.Second},
 	)
@@ -98,6 +98,8 @@ func liveHelp(help func(*cobra.Command, []string)) func(*cobra.Command, []string
 // rootAgentsHelp returns rows for the top of root help's Agents group.
 func rootAgentsHelp() string {
 	switch org, project := selectedProject(); {
+	case !isTerminal():
+		return ""
 	case org == "":
 		return "\n  Select an organization and project to list the agents: iai organizations select <organization_name>"
 	case project == "":

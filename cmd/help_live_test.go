@@ -22,10 +22,10 @@ func TestRootAgentsHelp(t *testing.T) {
 		}
 		return out
 	}
-	oldAgents, oldCurrent, oldProject := projectAgents, currentAgent, selectedProject
-	t.Cleanup(
-		func() { projectAgents, currentAgent, selectedProject = oldAgents, oldCurrent, oldProject },
-	)
+	oldAgents, oldCurrent, oldProject, oldTerm := projectAgents, currentAgent, selectedProject, isTerminal
+	t.Cleanup(func() {
+		projectAgents, currentAgent, selectedProject, isTerminal = oldAgents, oldCurrent, oldProject, oldTerm
+	})
 	for _, tc := range []struct {
 		name, org, selected string
 		agents              []deployment.AgentOutput
@@ -35,6 +35,7 @@ func TestRootAgentsHelp(t *testing.T) {
 		{"no org", "", "bot-0", agents(1), nil, "Select an organization and project to list the agents: iai organizations select <organization_name>"},
 		{"no project", "acme", "bot-0", agents(1), nil, "Select a project to list the agents: iai projects select <project_name>"},
 		{"offline", "acme/prod", "bot-0", nil, errors.New("offline"), "Couldn't list the agents: iai agents list"},
+		{"piped", "acme/prod", "bot-0", nil, errors.New("offline"), ""},
 		{"no agents", "acme/prod", "bot-0", nil, nil, "No agents yet in acme / prod."},
 		{"selected", "acme/prod", "bot-0", agents(2), nil, "Agents in acme / prod:|bot-0 Running (selected)|bot-1 Running"},
 		{"labels", "acme/prod", "", []deployment.AgentOutput{{Name: "bot-0", Status: "RolloutFailed"}, {Name: "bot-1", Status: "draft"}, {Name: "bot-2", Status: "weird"}}, nil, "Agents in acme / prod:|bot-0 Failed|bot-1 Draft|bot-2 Weird"},
@@ -45,6 +46,7 @@ func TestRootAgentsHelp(t *testing.T) {
 				return "acme / prod", tc.agents, tc.err
 			}
 			currentAgent = func() string { return tc.selected }
+			isTerminal = func() bool { return tc.name != "piped" }
 			selectedProject = func() (string, string) {
 				org, project, _ := strings.Cut(tc.org, "/")
 				return org, project

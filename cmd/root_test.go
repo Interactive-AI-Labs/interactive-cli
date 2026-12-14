@@ -190,3 +190,19 @@ func TestAgentSessionsRefusesConversationVerbs(t *testing.T) {
 		}
 	}
 }
+
+func TestNormalizeHostnames(t *testing.T) {
+	oldHost, oldDeploy := hostname, deploymentHostname
+	t.Cleanup(func() { hostname, deploymentHostname = oldHost, oldDeploy })
+	for in, want := range map[[2]string][2]string{
+		{"dev.interactive.ai", "deploy.dev.interactive.ai"}:            {"https://dev.interactive.ai", "https://deploy.dev.interactive.ai"},
+		{"http://localhost:8000", "https://deploy.dev.interactive.ai"}: {"http://localhost:8000", "https://deploy.dev.interactive.ai"},
+		{"https://dev.interactive.ai", "localhost:8080"}:               {"https://dev.interactive.ai", "https://localhost:8080"},
+	} {
+		hostname, deploymentHostname = in[0], in[1]
+		normalizeHostnames()
+		if got := [2]string{hostname, deploymentHostname}; got != want {
+			t.Errorf("normalizeHostnames(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
