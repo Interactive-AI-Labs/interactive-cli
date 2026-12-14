@@ -1,6 +1,6 @@
 package buildinfo
 
 const (
-	Version   = "0.74.1"
+	Version   = "0.75.0"
 	UserAgent = "iai/" + Version
 )
