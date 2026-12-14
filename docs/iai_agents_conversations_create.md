@@ -1,4 +1,4 @@
-## iai agents sessions create
+## iai agents conversations create
 
 Create a conversation session on an agent
 
@@ -9,15 +9,15 @@ Create a conversation session on a deployed agent and print its ID.
 Without agent_name, the selected agent is used (see 'iai agents select').
 
 ```
-iai agents sessions create [agent_name] [flags]
+iai agents conversations create [agent_name] [flags]
 ```
 
 ### Examples
 
 ```
-  iai agents sessions create my-agent
-  iai agents sessions create my-agent --customer-id cust_42 --title "Order 123"
-  iai agents sessions create my-agent --labels test --json
+  iai agents conversations create my-agent
+  iai agents conversations create my-agent --customer-id cust_42 --title "Order 123"
+  iai agents conversations create my-agent --labels test --json
 ```
 
 ### Options
@@ -45,5 +45,5 @@ iai agents sessions create [agent_name] [flags]
 
 ### SEE ALSO
 
-* [iai agents sessions](iai_agents_sessions.md)	 - Conversation sessions on an agent
+* [iai agents conversations](iai_agents_conversations.md)	 - Chat conversations with an agent
 

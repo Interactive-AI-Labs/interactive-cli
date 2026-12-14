@@ -96,7 +96,7 @@ var projectsListCmd = &cobra.Command{
 }
 
 var projectsSelectCmd = &cobra.Command{
-	Use:     "select [project_name]",
+	Use:     "select <project_name>",
 	Aliases: []string{"set"},
 	Short:   "Select a project for subsequent commands",
 	Long:    `Select a project by name and store it in the local CLI configuration so other commands can use it without specifying the project each time.`,

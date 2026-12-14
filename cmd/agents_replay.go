@@ -39,8 +39,8 @@ const replayAgentAPIKeyEnv = "INTERACTIVE_AGENT_API_KEY"
 
 var agentReplayCmd = &cobra.Command{
 	Use:     "replay [agent_name]",
-	Short:   "Test an agent by replaying recorded scenarios and report the verdict",
-	GroupID: groupAgentConversations,
+	Short:   "Replay test scenarios",
+	GroupID: groupAgentActions,
 	Long: `Test a deployed agent by replaying recorded scenarios and report the verdict.
 
 A scenario is a dataset item: a recorded conversation's customer messages,

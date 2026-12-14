@@ -7,7 +7,7 @@ Select an organization for subsequent commands
 Select an organization by name and store it in the local CLI configuration so other commands can use it without specifying the organization each time.
 
 ```
-iai organizations select [organization_name] [flags]
+iai organizations select <organization_name> [flags]
 ```
 
 ### Examples

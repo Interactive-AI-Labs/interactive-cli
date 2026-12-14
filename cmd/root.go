@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 	"time"
 
@@ -102,6 +103,12 @@ var updateMessage = make(chan string, 1)
 
 func Execute() {
 	refuseBlankArgs(rootCmd)
+	// Cobra adds it at Execute; adding it first sorts it with the rest.
+	rootCmd.InitDefaultCompletionCmd()
+	orderCommands(rootCmd, rootHelpOrder)
+	orderCommands(agentsCmd, agentHelpOrder)
+	rootCmd.Annotations = map[string]string{}
+	rootCmd.SetHelpFunc(liveHelp(rootCmd.HelpFunc()))
 	err := rootCmd.Execute()
 
 	select {
@@ -160,13 +167,18 @@ func init() {
 	// The Copilot sandbox sets INTERACTIVE_CLIENT_ORIGIN=copilot, so report writes record where they came from.
 	clientOrigin = os.Getenv("INTERACTIVE_CLIENT_ORIGIN")
 
+	cobra.EnableCommandSorting = false
+	rootCmd.SetUsageTemplate(usageTemplate)
 	rootCmd.AddGroup(
 		&cobra.Group{ID: groupAuth, Title: "Auth:"},
 		&cobra.Group{ID: groupAgents, Title: "Agents:"},
 		&cobra.Group{ID: groupContext, Title: "Context:"},
 		&cobra.Group{ID: groupConnectors, Title: "Connectors:"},
 		&cobra.Group{ID: groupInfra, Title: "Infrastructure:"},
-		&cobra.Group{ID: groupGovernance, Title: "Governance:"},
+		&cobra.Group{
+			ID:    groupGovernance,
+			Title: "Governance:",
+		},
 		&cobra.Group{ID: groupImprovement, Title: "Improvement:"},
 	)
 
@@ -176,4 +188,99 @@ func init() {
 	rootCmd.PersistentFlags().StringVar(&apiKey, "api-key", apiKey, "API key for authentication")
 	rootCmd.PersistentFlags().
 		StringVar(&cfgFilePath, "cfg-file", "", "Path to YAML config file with organization, project, and optional service definitions")
+}
+
+// usageTemplate is Cobra's, plus live help (help_live.go).
+const usageTemplate = `Usage:{{if .Runnable}}
+  {{.UseLine}}{{end}}{{if .HasAvailableSubCommands}}
+  {{.CommandPath}} [command]{{end}}{{if gt (len .Aliases) 0}}
+
+Aliases:
+  {{.NameAndAliases}}{{end}}{{if .HasExample}}
+
+Examples:
+{{.Example}}{{end}}{{with index .Annotations "help_agent_pages"}}
+
+{{.}}{{else}}{{if .HasAvailableSubCommands}}{{$cmds := .Commands}}{{if eq (len .Groups) 0}}
+
+Available Commands:{{range $cmds}}{{if (or .IsAvailableCommand (eq .Name "help"))}}
+  {{rpad .Name .NamePadding }} {{.Short}}{{end}}{{end}}{{else}}{{range $group := .Groups}}
+
+{{.Title}}{{if eq $group.ID "agents"}}{{index $.Annotations "help_agents"}}{{end}}{{range $cmds}}{{if (and (eq .GroupID $group.ID) (or .IsAvailableCommand (eq .Name "help")))}}
+  {{rpad .Name .NamePadding }} {{.Short}}{{end}}{{end}}{{end}}{{if not .AllChildCommandsHaveGroup}}
+
+Additional Commands:{{range $cmds}}{{if (and (eq .GroupID "") (or .IsAvailableCommand (eq .Name "help")))}}
+  {{rpad .Name .NamePadding }} {{.Short}}{{end}}{{end}}{{end}}{{end}}{{end}}{{end}}{{if .HasAvailableLocalFlags}}
+
+Flags:
+{{.LocalFlags.FlagUsages | trimTrailingWhitespaces}}{{end}}{{if .HasAvailableInheritedFlags}}
+
+Global Flags:
+{{.InheritedFlags.FlagUsages | trimTrailingWhitespaces}}{{end}}{{if .HasHelpSubCommands}}
+
+Additional help topics:{{range .Commands}}{{if .IsAdditionalHelpTopicCommand}}
+  {{rpad .CommandPath .CommandPathPadding}} {{.Short}}{{end}}{{end}}{{end}}{{if .HasAvailableSubCommands}}
+
+Use "{{.CommandPath}} [command] --help" for more information about a command.{{end}}
+`
+
+// rootHelpOrder follows the platform's project sidebar.
+var rootHelpOrder = []string{
+	"login",
+	"logout",
+	"organizations",
+	"projects",
+	"api-keys",
+	"agents",
+	"skills",
+	"policies",
+	"routines",
+	"macros",
+	"prompts",
+	"glossaries",
+	"collections",
+	"variables",
+	"router",
+	"mcps",
+	"secrets",
+	"services",
+	"databases",
+	"jobs",
+	"files",
+	"images",
+	"replicas",
+	"stacks",
+	"sessions",
+	"traces",
+	"observations",
+	"comments",
+	"metrics",
+	"reports",
+	"queues",
+	"queue-items",
+	"datasets",
+	"dataset-items",
+	"dataset-runs",
+	"run-items",
+	"scores",
+	"score-configs",
+}
+
+// orderCommands puts first's commands first, in that order, and the rest A–Z, recursively.
+func orderCommands(c *cobra.Command, first []string) {
+	rank := map[string]int{}
+	for i, name := range first {
+		rank[name] = i - len(first)
+	}
+	cmds := c.Commands()
+	sort.SliceStable(cmds, func(i, j int) bool {
+		a, b := cmds[i], cmds[j]
+		if rank[a.Name()] != rank[b.Name()] {
+			return rank[a.Name()] < rank[b.Name()]
+		}
+		return a.Name() < b.Name()
+	})
+	for _, sub := range cmds {
+		orderCommands(sub, nil)
+	}
 }

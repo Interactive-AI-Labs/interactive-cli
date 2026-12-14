@@ -76,25 +76,55 @@ var (
 )
 
 const (
-	groupAgentCreate        = "agent-create"
-	groupAgentManage        = "agent-manage"
-	groupAgentConversations = "agent-conversations"
-	groupAgentObservability = "agent-observability"
-	groupAgentReference     = "agent-reference"
+	groupAgentProject    = "agent-project"
+	groupAgentConfig     = "agent-config"
+	groupAgentManage     = "agent-manage"
+	groupAgentActions    = "agent-actions"
+	groupAgentGovernance = "agent-governance"
 )
 
+// agentHelpOrder follows agentPages' sidebar-style sections.
+var agentHelpOrder = []string{
+	"describe", "update", "revisions", "diff", "schema", "catalog", "compatibility-matrix",
+	"activate", "deactivate", "restart", "delete", "port-forward",
+	"chat", "replay", "routines", "conversations", "events",
+	"overview", "activity", "analytics", "sessions", "traces", "observations", "logs", "log-fields",
+}
+
 var agentsCmd = &cobra.Command{
-	Use:     "agents",
-	Aliases: []string{"agent"},
-	Short:   "Deploy AI agents with policies, routines, and tools",
-	GroupID: groupAgents,
-	Long:    `Manage deployment of agents to InteractiveAI projects.`,
+	Use:         "agents",
+	Aliases:     []string{"agent"},
+	Short:       "Deploy AI agents with policies, routines, and connectors",
+	GroupID:     groupAgents,
+	Long:        `Manage deployment of agents to InteractiveAI projects.`,
+	Annotations: map[string]string{},
+	Args: func(cmd *cobra.Command, args []string) error {
+		if len(args) == 0 || args[0] == "help" {
+			return nil
+		}
+		for _, p := range agentPages {
+			if slices.Contains(p.top, args[0]) {
+				return fmt.Errorf(
+					"%q is not an agents command: run 'iai %s list --agent <agent_name>'",
+					args[0],
+					args[0],
+				)
+			}
+		}
+		msg := fmt.Sprintf("unknown command %q for \"iai agents\"", args[0])
+		cmd.SuggestionsMinimumDistance = 2 // cobra's default, set only on its own lookup path
+		if hints := cmd.SuggestionsFor(args[0]); len(hints) > 0 {
+			msg += "\n\nDid you mean this?\n\t" + strings.Join(hints, "\n\t")
+		}
+		return fmt.Errorf("%s\n\nSee 'iai agents --help'", msg)
+	},
+	RunE: func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
 }
 
 var agentCreateCmd = &cobra.Command{
 	Use:     "create <agent_name>",
 	Short:   "Create an agent in a project",
-	GroupID: groupAgentCreate,
+	GroupID: groupAgentProject,
 	Long: `Create an agent in a specific project.
 
 The --file flag takes a YAML file matching the agent_config schema. Pass the
@@ -179,7 +209,7 @@ Env names starting with IAI_MCP_ are reserved.`,
 var agentUpdateCmd = &cobra.Command{
 	Use:     "update <agent_name>",
 	Short:   "Update an agent in a project",
-	GroupID: groupAgentManage,
+	GroupID: groupAgentConfig,
 	Long: `Update an agent in a specific project.
 
 Only the flags you pass are applied; everything else is left at its current
@@ -348,7 +378,7 @@ config diff.`,
 		}
 
 		fmt.Fprintln(out)
-		fmt.Fprintln(out, "Submitting agent update request...")
+		fmt.Fprintf(out, "Submitting update request for agent %q...\n", agentName)
 
 		serverMessage, err := deployClient.PatchAgent(
 			cmd.Context(),
@@ -373,7 +403,7 @@ var agentListCmd = &cobra.Command{
 	Use:     "list",
 	Aliases: []string{"ls"},
 	Short:   "List agents in a project",
-	GroupID: groupAgentManage,
+	GroupID: groupAgentProject,
 	Long: `List agents in a specific project, including drafts saved in the platform's
 Build wizard (status draft). A draft named like a deployed agent is not listed.
 The selected agent is marked with *.`,
@@ -427,22 +457,12 @@ var agentSelectCmd = &cobra.Command{
 	Use:     "select [agent_name]",
 	Aliases: []string{"set"},
 	Short:   "Select an agent for subsequent commands",
-	GroupID: groupAgentManage,
+	GroupID: groupAgentProject,
 	Long: `Select an agent by name and store it in the local CLI configuration so other
-commands can use it without specifying the agent each time. Commands that create,
-change or remove an agent still take the name. Selecting another organization or
-project clears the selected agent.
-
-The platform's agent pages, in order, and the commands that default to the selected agent:
-  Overview     agents overview, agents activity, metrics
-  Config       agents describe, agents revisions, agents diff
-  Context      policies, routines, macros, prompts, glossaries, collections
-  Tools        mcps
-  Sessions     sessions
-  Traces       traces, observations
-  Logs         agents logs, agents log-fields
-  Improvement  queues, queue-items, dataset-runs, scores
-  Reports      reports`,
+commands can use it without specifying the agent each time. Agents commands that
+take an agent name default to it, except create, update, activate, restart,
+deactivate and delete, as do list commands that take --agent. Selecting another organization or
+project clears the selected agent.`,
 	Example: `  iai agents select my-agent
   iai agents select --clear`,
 	Args: cobra.MaximumNArgs(1),
@@ -507,7 +527,7 @@ var agentDescribeCmd = &cobra.Command{
 	Use:     "describe [agent_name]",
 	Aliases: []string{"desc"},
 	Short:   "Describe an agent in detail",
-	GroupID: groupAgentManage,
+	GroupID: groupAgentConfig,
 	Long: `Show detailed information about a specific agent including its configuration.
 
 Endpoint shows Private (name:port), reachable only within the project, and
@@ -638,7 +658,7 @@ var agentRestartCmd = &cobra.Command{
 		}
 
 		fmt.Fprintln(out)
-		fmt.Fprintln(out, "Submitting agent restart request...")
+		fmt.Fprintf(out, "Submitting restart request for agent %q...\n", agentName)
 
 		serverMessage, err := deployClient.RestartAgent(
 			cmd.Context(),
@@ -681,7 +701,7 @@ is preserved and will be restored when the agent is activated again.`,
 		}
 
 		fmt.Fprintln(out)
-		fmt.Fprintln(out, "Submitting agent deactivate request...")
+		fmt.Fprintf(out, "Submitting deactivate request for agent %q...\n", agentName)
 
 		serverMessage, err := deployClient.DeactivateAgent(
 			cmd.Context(),
@@ -723,7 +743,7 @@ var agentActivateCmd = &cobra.Command{
 		}
 
 		fmt.Fprintln(out)
-		fmt.Fprintln(out, "Submitting agent activate request...")
+		fmt.Fprintf(out, "Submitting activate request for agent %q...\n", agentName)
 
 		serverMessage, err := deployClient.ActivateAgent(
 			cmd.Context(),
@@ -762,7 +782,7 @@ var (
 var agentLogsCmd = &cobra.Command{
 	Use:     "logs [agent_name]",
 	Short:   "Show logs for an agent",
-	GroupID: groupAgentManage,
+	GroupID: groupAgentGovernance,
 	Long: `Show logs for an agent in a project.
 
 Returns up to 1000 log entries in chronological order by default; use
@@ -860,13 +880,13 @@ nested JSON values.` + "\n\n" + selectedAgentHelp,
 }
 
 var agentCatalogCmd = &cobra.Command{
-	Use:     "catalog [agent_id]",
+	Use:     "catalog [agent_type]",
 	Short:   "List available agent types and versions",
-	GroupID: groupAgentReference,
+	GroupID: groupAgentConfig,
 	Long: `List agent types available in the catalog.
 
-Without arguments, lists all available agent IDs.
-With an agent ID argument, lists available versions for that agent.`,
+Without arguments, lists all available agent types.
+With an agent type, lists its versions.`,
 	Example: `  iai agents catalog
   iai agents catalog interactive-agent`,
 	Args: cobra.MaximumNArgs(1),
@@ -909,7 +929,7 @@ With an agent ID argument, lists available versions for that agent.`,
 var agentSchemaCmd = &cobra.Command{
 	Use:     "schema",
 	Short:   "Display the JSON Schema for agent configuration",
-	GroupID: groupAgentReference,
+	GroupID: groupAgentConfig,
 	Long: `Fetch and display the JSON Schema for the agent_config block.
 
 Defaults to the latest schema version. Use --schema-version to fetch a specific
@@ -963,7 +983,7 @@ var (
 var agentCompatibilityMatrixCmd = &cobra.Command{
 	Use:     "compatibility-matrix",
 	Short:   "Show agent version to schema version compatibility",
-	GroupID: groupAgentReference,
+	GroupID: groupAgentConfig,
 	Long: `Display the compatibility matrix between agent versions and schema versions.
 
 Each agent version requires a specific config schema. Use this command to find
@@ -1002,7 +1022,7 @@ var agentRevisionsCmd = &cobra.Command{
 	Use:     "revisions [agent_name]",
 	Aliases: []string{"revs"},
 	Short:   "List revisions of an agent",
-	GroupID: groupAgentManage,
+	GroupID: groupAgentConfig,
 	Long: `Show past revisions of an agent, sorted newest-first.
 Up to 50 revisions are retained per agent. Server-recorded actor and source
 metadata is shown when available.` + "\n\n" + selectedAgentHelp,
@@ -1037,7 +1057,7 @@ metadata is shown when available.` + "\n\n" + selectedAgentHelp,
 var agentDiffCmd = &cobra.Command{
 	Use:     "diff [agent_name] <revision_a> <revision_b>",
 	Short:   "Compare two revisions of an agent",
-	GroupID: groupAgentManage,
+	GroupID: groupAgentConfig,
 	Long:    `Show the differences between two revisions of an agent.` + "\n\n" + selectedAgentHelp,
 	Example: `  iai agents diff my-agent 1 3`,
 	Args:    cobra.RangeArgs(2, 3),
@@ -1133,7 +1153,7 @@ var agentLogFieldsSince string
 var agentLogFieldsCmd = &cobra.Command{
 	Use:     "log-fields [agent_name]",
 	Short:   "List available fields in structured logs",
-	GroupID: groupAgentManage,
+	GroupID: groupAgentGovernance,
 	Long: `Scan recent logs and list the extra top-level fields present in structured (JSON) log entries.
 
 Use the reported field names with 'iai agents logs --fields' to include them in output.` + "\n\n" + selectedAgentHelp,
@@ -1470,15 +1490,15 @@ func init() {
 	// Register commands
 	rootCmd.AddCommand(agentsCmd)
 	agentsCmd.AddGroup(
-		&cobra.Group{ID: groupAgentCreate, Title: "Create:"},
+		&cobra.Group{ID: groupAgentProject, Title: "Available Commands:"},
+		&cobra.Group{ID: groupAgentConfig, Title: "Config:"},
 		&cobra.Group{ID: groupAgentManage, Title: "Manage:"},
-		&cobra.Group{ID: groupAgentConversations, Title: "Conversations:"},
-		&cobra.Group{ID: groupAgentObservability, Title: "Observability:"},
-		&cobra.Group{ID: groupAgentReference, Title: "Reference:"},
+		&cobra.Group{ID: groupAgentActions, Title: "Actions:"},
+		&cobra.Group{ID: groupAgentGovernance, Title: "Governance:"},
 	)
 	indexJSONShape(
 		agentsCmd,
-		"bare; activity, observations, traces and trace-sessions are env; traces --summary is bare",
+		"bare; activity, observations, traces and sessions are env; traces --summary is bare",
 	)
 	agentsCmd.AddCommand(agentCreateCmd)
 	agentsCmd.AddCommand(agentUpdateCmd)

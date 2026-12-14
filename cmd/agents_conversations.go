@@ -23,11 +23,11 @@ var (
 	agentSessionListYAML       bool
 )
 
-var agentSessionsCmd = &cobra.Command{
-	Use:     "sessions",
-	Aliases: []string{"session"},
-	Short:   "Conversation sessions on an agent",
-	GroupID: groupAgentConversations,
+var agentConversationsCmd = &cobra.Command{
+	Use:     "conversations",
+	Aliases: []string{"conversation"},
+	Short:   "Chat conversations with an agent",
+	GroupID: groupAgentActions,
 	Long: `Manage conversation sessions on a deployed agent.
 
 A session holds one conversation. Create one, send it messages with
@@ -39,9 +39,9 @@ var agentSessionCreateCmd = &cobra.Command{
 	Use:   "create [agent_name]",
 	Short: "Create a conversation session on an agent",
 	Long:  `Create a conversation session on a deployed agent and print its ID.` + "\n\n" + selectedAgentHelp,
-	Example: `  iai agents sessions create my-agent
-  iai agents sessions create my-agent --customer-id cust_42 --title "Order 123"
-  iai agents sessions create my-agent --labels test --json`,
+	Example: `  iai agents conversations create my-agent
+  iai agents conversations create my-agent --customer-id cust_42 --title "Order 123"
+  iai agents conversations create my-agent --labels test --json`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		out := cmd.OutOrStdout()
@@ -79,12 +79,12 @@ var agentSessionCreateCmd = &cobra.Command{
 var agentSessionListCmd = &cobra.Command{
 	Use:     "list [agent_name]",
 	Aliases: []string{"ls"},
-	Short:   "List conversation sessions on an agent",
+	Short:   "List an agent's conversations",
 	Long:    `List conversation sessions on a deployed agent.` + "\n\n" + selectedAgentHelp,
-	Example: `  iai agents sessions list my-agent
-  iai agents sessions list my-agent --customer-id cust_42
-  iai agents sessions list my-agent --labels test --limit 10
-  iai agents sessions list my-agent --json`,
+	Example: `  iai agents conversations list my-agent
+  iai agents conversations list my-agent --customer-id cust_42
+  iai agents conversations list my-agent --labels test --limit 10
+  iai agents conversations list my-agent --json`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		out := cmd.OutOrStdout()
@@ -152,6 +152,6 @@ func init() {
 	f.BoolVar(&agentSessionListYAML, "yaml", false, "Output raw API response as YAML")
 	agentSessionListCmd.MarkFlagsMutuallyExclusive("json", "yaml")
 
-	agentSessionsCmd.AddCommand(agentSessionCreateCmd, agentSessionListCmd)
-	agentsCmd.AddCommand(agentSessionsCmd)
+	agentConversationsCmd.AddCommand(agentSessionCreateCmd, agentSessionListCmd)
+	agentsCmd.AddCommand(agentConversationsCmd)
 }

@@ -1,6 +1,6 @@
 ## iai agents routines
 
-Execute autonomous routines on a deployed agent
+Run a routine on a deployed agent
 
 ### Synopsis
 
@@ -26,6 +26,6 @@ inspect execution events.
 
 ### SEE ALSO
 
-* [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and tools
-* [iai agents routines run](iai_agents_routines_run.md)	 - Launch an existing autonomous routine
+* [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and connectors
+* [iai agents routines run](iai_agents_routines_run.md)	 - Run a routine
 

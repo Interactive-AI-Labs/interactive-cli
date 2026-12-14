@@ -1,6 +1,6 @@
 ## iai agents routines run
 
-Launch an existing autonomous routine
+Run a routine
 
 ### Synopsis
 
@@ -47,5 +47,5 @@ iai agents routines run [agent_name] <routine_id> [flags]
 
 ### SEE ALSO
 
-* [iai agents routines](iai_agents_routines.md)	 - Execute autonomous routines on a deployed agent
+* [iai agents routines](iai_agents_routines.md)	 - Run a routine on a deployed agent
 

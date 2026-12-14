@@ -6,11 +6,11 @@ List available agent types and versions
 
 List agent types available in the catalog.
 
-Without arguments, lists all available agent IDs.
-With an agent ID argument, lists available versions for that agent.
+Without arguments, lists all available agent types.
+With an agent type, lists its versions.
 
 ```
-iai agents catalog [agent_id] [flags]
+iai agents catalog [agent_type] [flags]
 ```
 
 ### Examples
@@ -37,5 +37,5 @@ iai agents catalog [agent_id] [flags]
 
 ### SEE ALSO
 
-* [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and tools
+* [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and connectors
 

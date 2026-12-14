@@ -7,7 +7,7 @@ Select a project for subsequent commands
 Select a project by name and store it in the local CLI configuration so other commands can use it without specifying the project each time.
 
 ```
-iai projects select [project_name] [flags]
+iai projects select <project_name> [flags]
 ```
 
 ### Examples
