@@ -1,4 +1,4 @@
-# Copy of Interactive-AI-Labs/github-workflows/.github/actions/pi/action.yml@a93b18cd62589a6c839d41993cf97c1bddbd930d.
+# Copy of Interactive-AI-Labs/github-workflows/.github/actions/pi/action.yml@165dd652f2ae19401b8e073d925044ddb461b7c4.
 # This public repository cannot use actions from the private github-workflows repository; keep in sync by re-copying.
 name: Pi
 description: Run a Pi prompt through the Interactive router and return its final answer.
@@ -12,6 +12,11 @@ inputs:
   thinking:
     description: 'Pi thinking level: off, minimal, low, medium, high, xhigh, or max; empty keeps provider defaults'
     default: ""
+  provider:
+    description: "OpenRouter provider routing preferences as a JSON object; empty keeps the router's routing"
+    default: >-
+      {"quantizations": ["int4", "int8", "fp6", "fp8", "mxfp8", "fp16", "bf16", "fp32", "unknown"],
+      "preferred_min_throughput": 150}
   max-length:
     description: Fail when the trimmed reply is longer than this many characters; empty allows any length
     default: ""
@@ -33,11 +38,12 @@ runs:
         SECRETS_PROJECT: common-secrets-c3bd0161
         ROUTER_KEY_SECRET: pr-review-router-key
         ROUTER_KEY_VERSION: "1"
-        # pi-iai 0.0.10; keep in sync with workflows/pi-iai.yml
-        PI_IMAGE: europe-west4-docker.pkg.dev/packages-3317e3ad/tools/pi-iai@sha256:25292dcf0cdf78007befc1f9f04b51f337d952023a82a19de4d4a3de7f55a2c9
+        # pi-iai 0.0.11; keep in sync with workflows/pi-iai.yml
+        PI_IMAGE: europe-west4-docker.pkg.dev/packages-3317e3ad/tools/pi-iai@sha256:c0a1b1ed7c7b730a3447aa22ec79448b59aa4eb2cd85d6550ccd1b5d8e664e34
         PI_PROMPT: ${{ inputs.prompt }}
         ROUTER_MODEL: ${{ inputs.model }}
         ROUTER_THINKING: ${{ inputs.thinking }}
+        ROUTER_PROVIDER: ${{ inputs.provider }}
         MAX_LENGTH: ${{ inputs.max-length }}
       run: |
         set -euo pipefail
@@ -60,7 +66,7 @@ runs:
         trap 'docker rm -f "$container" >/dev/null 2>&1 || true; rm -f "$events"' EXIT
         echo "Running Pi"
         docker run --rm --init --name "$container" \
-          -e INTERACTIVE_ROUTER_KEY -e ROUTER_MODEL -e ROUTER_THINKING "$PI_IMAGE" \
+          -e INTERACTIVE_ROUTER_KEY -e ROUTER_MODEL -e ROUTER_THINKING -e ROUTER_PROVIDER "$PI_IMAGE" \
           timeout --kill-after=30s 20m pi --mode json -p --no-session --no-approve --no-tools \
           -- "$PI_PROMPT" | tee "$events" | jq --unbuffered -r '
             select($ENV.RUNNER_DEBUG == "1")

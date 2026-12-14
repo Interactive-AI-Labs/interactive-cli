@@ -1,4 +1,4 @@
-# Copy of Interactive-AI-Labs/github-workflows/.github/workflows/pi-iai.yml@aed40c7a1da45c8b540b38c40733e5ec82f7c1af.
+# Copy of Interactive-AI-Labs/github-workflows/.github/workflows/pi-iai.yml@165dd652f2ae19401b8e073d925044ddb461b7c4.
 # This public repository cannot call workflows from the private github-workflows repository; keep in sync by re-copying.
 name: Pi reviews and replies
 
@@ -13,6 +13,12 @@ on:
         description: 'Pi thinking level: off, minimal, low, medium, high, xhigh, or max; empty keeps provider defaults'
         default: max
         type: string
+      provider:
+        description: "OpenRouter provider routing preferences as a JSON object; empty keeps the router's routing"
+        default: >-
+          {"quantizations": ["int4", "int8", "fp6", "fp8", "mxfp8", "fp16", "bf16", "fp32", "unknown"],
+          "preferred_min_throughput": 150}
+        type: string
       review_prompt:
         description: Review guidance; PR context and publication instructions are always supplied
         type: string
@@ -26,8 +32,8 @@ env:
   SECRETS_PROJECT: common-secrets-c3bd0161
   ROUTER_KEY_SECRET: pr-review-router-key
   ROUTER_KEY_VERSION: "1"
-  # pi-iai 0.0.10
-  PI_IMAGE: europe-west4-docker.pkg.dev/packages-3317e3ad/tools/pi-iai@sha256:25292dcf0cdf78007befc1f9f04b51f337d952023a82a19de4d4a3de7f55a2c9
+  # pi-iai 0.0.11
+  PI_IMAGE: europe-west4-docker.pkg.dev/packages-3317e3ad/tools/pi-iai@sha256:c0a1b1ed7c7b730a3447aa22ec79448b59aa4eb2cd85d6550ccd1b5d8e664e34
 
 jobs:
   review:
@@ -64,6 +70,7 @@ jobs:
           REVIEW_MARKER: '<!-- pi-review:${{ github.run_id }} -->'
           REVIEW_MODEL: ${{ inputs.model }}
           REVIEW_THINKING: ${{ inputs.thinking }}
+          REVIEW_PROVIDER: ${{ inputs.provider }}
           REVIEW_PROMPT: ${{ inputs.review_prompt }}
         run: |
           set -euo pipefail
@@ -91,6 +98,7 @@ jobs:
             -e REVIEW_MARKER -e REVIEW_PROMPT \
             -e INTERACTIVE_ROUTER_KEY -e ROUTER_MODEL="$REVIEW_MODEL" \
             -e ROUTER_THINKING="$REVIEW_THINKING" \
+            -e ROUTER_PROVIDER="$REVIEW_PROVIDER" \
             -v "$GITHUB_WORKSPACE:/workspace" \
             -w /workspace \
             "$PI_IMAGE" bash -seuo pipefail <<'SCRIPT' || status=$?
@@ -182,6 +190,7 @@ jobs:
           RESPONSE_MARKER: '<!-- pi-response:${{ github.run_id }} -->'
           REVIEW_MODEL: ${{ inputs.model }}
           REVIEW_THINKING: ${{ inputs.thinking }}
+          REVIEW_PROVIDER: ${{ inputs.provider }}
         run: |
           set -euo pipefail
           : "${REVIEW_MODEL:?The model input must not be empty}"
@@ -204,6 +213,7 @@ jobs:
             -e GH_TOKEN -e GH_REPO -e RESPONSE_MARKER -e GITHUB_EVENT_NAME \
             -e INTERACTIVE_ROUTER_KEY -e ROUTER_MODEL="$REVIEW_MODEL" \
             -e ROUTER_THINKING="$REVIEW_THINKING" \
+            -e ROUTER_PROVIDER="$REVIEW_PROVIDER" \
             -v "$GITHUB_EVENT_PATH:/tmp/github-event.json:ro" \
             "$PI_IMAGE" bash -seuo pipefail <<'SCRIPT' || status=$?
           jq --arg repo "$GH_REPO" --arg event "$GITHUB_EVENT_NAME" '
