@@ -82,7 +82,10 @@ func TestAgentPagesHelp(t *testing.T) {
 			"agents catalog [agent_type] List available agent types and versions",
 		},
 		"bot": {
-			titles,
+			"Agents: " + titles,
+			"agents create <agent_name> Create an agent in a project",
+			"agents list List agents in a project",
+			"agents select <agent_name> Select an agent for subsequent commands",
 			"agents diff <revision_a> <revision_b> Compare two revisions of an agent",
 			"agents delete <agent_name> Delete an agent from a project",
 			"agents routines run <routine_id> Run a routine",

@@ -134,10 +134,16 @@ func rootAgentsHelp() string {
 	return b.String()
 }
 
-// agentPagesHelp lists the agent's commands; create, list and select only while no agent is selected.
+// agentPagesHelp lists the agent's commands, starting with create, list and select.
 func agentPagesHelp(agent string) string {
 	type line struct{ name, short string }
-	agentOpt, agentArg := "", strings.NewReplacer(" [agent_name]", "")
+	// select never defaults to the selected agent.
+	agentOpt, agentArg := "", strings.NewReplacer(
+		"select [agent_name]",
+		"select <agent_name>",
+		" [agent_name]",
+		"",
+	)
 	lines := func(group string, top []string) []line {
 		var out []line
 		for _, c := range agentsCmd.Commands() {
@@ -163,16 +169,14 @@ func agentPagesHelp(agent string) string {
 		return out
 	}
 	head := "Agent: " + agent
-	var first []line
 	if agent == "" {
-		head = "No agent selected.\n\nAgents:"
+		head = "No agent selected."
 		agentOpt, agentArg = " --agent <agent_name>", strings.NewReplacer(
 			"[agent_name]",
 			"<agent_name>",
 		)
-		first = lines(groupAgentProject, nil)
 	}
-	sections := [][]line{first}
+	sections := [][]line{lines(groupAgentProject, nil)}
 	width := 0
 	for _, p := range agentPages {
 		sections = append(sections, lines(p.group, p.top))
@@ -183,7 +187,7 @@ func agentPagesHelp(agent string) string {
 		}
 	}
 	var b strings.Builder
-	b.WriteString(head)
+	b.WriteString(head + "\n\nAgents:")
 	for i, s := range sections {
 		if i > 0 {
 			fmt.Fprintf(&b, "\n\n%s:", agentPages[i-1].title)
