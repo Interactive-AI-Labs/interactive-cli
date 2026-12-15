@@ -58,6 +58,13 @@ func joinHeader(parts ...string) string {
 
 // LocalTime converts a timestamp to the user's local timezone.
 func LocalTime(s string) string {
+	if t, ok := parseTimestamp(s); ok {
+		return t.Local().Format("2006-01-02 15:04:05 MST")
+	}
+	return s
+}
+
+func parseTimestamp(s string) (time.Time, bool) {
 	for _, layout := range []string{
 		time.RFC3339,
 		time.RFC3339Nano,
@@ -65,10 +72,10 @@ func LocalTime(s string) string {
 		"2006-01-02T15:04:05",
 	} {
 		if t, err := time.Parse(layout, s); err == nil {
-			return t.Local().Format("2006-01-02 15:04:05 MST")
+			return t, true
 		}
 	}
-	return s
+	return time.Time{}, false
 }
 
 // PrintPageMeta prints the standard "Page X of Y (Z total items)" footer.

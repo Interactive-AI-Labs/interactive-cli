@@ -2,9 +2,19 @@ package inputs
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
+	"time"
 )
+
+// SecretKeyWrite is one key update; a nil ExpiresAt keeps the stored expiry.
+type SecretKeyWrite struct {
+	Key       string
+	Value     string
+	ExpiresAt *string
+}
 
 func ValidateSecretValue(key, value string) error {
 	if strings.TrimSpace(value) == "" {
@@ -45,4 +55,86 @@ func isQuoted(s string, quote byte) bool {
 		return false
 	}
 	return s[0] == quote && s[len(s)-1] == quote
+}
+
+// ParseSecretExpiries parses KEY=TIME pairs into UTC RFC 3339 times; an empty TIME clears the expiry if allowClear.
+func ParseSecretExpiries(pairs []string, allowClear bool) (map[string]string, error) {
+	expiries := make(map[string]string, len(pairs))
+	for _, p := range pairs {
+		key, text, ok := strings.Cut(p, "=")
+		if !ok {
+			return nil, fmt.Errorf("invalid --expires-at value %q; expected KEY=TIME", p)
+		}
+		key = strings.TrimSpace(key)
+		if err := ValidateSecretKey(key); err != nil {
+			return nil, err
+		}
+		text = strings.TrimSpace(text)
+		if text == "" {
+			if !allowClear {
+				return nil, fmt.Errorf(
+					"--expires-at time for key %q is empty; give a time or leave the key out",
+					key,
+				)
+			}
+			expiries[key] = ""
+			continue
+		}
+		at, err := time.Parse(time.RFC3339, text)
+		if err != nil {
+			// A bare date is midnight UTC, like the platform's date picker.
+			at, err = time.Parse(time.DateOnly, text)
+		}
+		if err != nil {
+			return nil, fmt.Errorf(
+				"invalid --expires-at time %q for key %q; use RFC 3339 (2027-01-31T00:00:00Z) or a date (2027-01-31)",
+				text,
+				key,
+			)
+		}
+		expiries[key] = at.UTC().Format(time.RFC3339)
+	}
+	return expiries, nil
+}
+
+func ValidateExpiryKeys(data, expiries map[string]string) error {
+	if keys := ExpiryOnlyKeys(data, expiries); len(keys) > 0 {
+		return fmt.Errorf(
+			"--expires-at key %q is not in the secret data; add it with --data",
+			keys[0],
+		)
+	}
+	return nil
+}
+
+// ExpiryOnlyKeys returns the keys given an expiry but no value, sorted.
+func ExpiryOnlyKeys(data, expiries map[string]string) []string {
+	var keys []string
+	for _, key := range slices.Sorted(maps.Keys(expiries)) {
+		if _, ok := data[key]; !ok {
+			keys = append(keys, key)
+		}
+	}
+	return keys
+}
+
+// PlanSecretKeyWrites returns one write per key in data or expiries, sorted, taking missing values from stored.
+func PlanSecretKeyWrites(data, stored, expiries map[string]string) []SecretKeyWrite {
+	keys := slices.Sorted(maps.Keys(data))
+	keys = append(keys, ExpiryOnlyKeys(data, expiries)...)
+	slices.Sort(keys)
+
+	writes := make([]SecretKeyWrite, 0, len(keys))
+	for _, key := range keys {
+		value, ok := data[key]
+		if !ok {
+			value = stored[key]
+		}
+		write := SecretKeyWrite{Key: key, Value: value}
+		if at, ok := expiries[key]; ok {
+			write.ExpiresAt = &at
+		}
+		writes = append(writes, write)
+	}
+	return writes
 }

@@ -48,6 +48,7 @@ type SecretInfo struct {
 	CreatedAt string            `json:"createdAt"`
 	Keys      []string          `json:"keys"`
 	Data      map[string]string `json:"data,omitempty"`
+	ExpiresAt map[string]string `json:"expiresAt,omitempty"`
 }
 
 type ImageInfo struct {
@@ -714,12 +715,14 @@ func (c *DeploymentClient) CreateSecret(
 	orgId,
 	projectId,
 	secretName string,
-	data map[string]string,
+	data, expiresAt map[string]string,
 ) (string, error) {
 	reqBody := struct {
-		Data map[string]string `json:"data"`
+		Data      map[string]string `json:"data"`
+		ExpiresAt map[string]string `json:"expiresAt,omitempty"`
 	}{
-		Data: data,
+		Data:      data,
+		ExpiresAt: expiresAt,
 	}
 
 	bodyBytes, err := json.Marshal(reqBody)
@@ -768,12 +771,14 @@ func (c *DeploymentClient) ReplaceSecret(
 	orgId,
 	projectId,
 	secretName string,
-	data map[string]string,
+	data, expiresAt map[string]string,
 ) (string, error) {
 	reqBody := struct {
-		Data map[string]string `json:"data"`
+		Data      map[string]string `json:"data"`
+		ExpiresAt map[string]string `json:"expiresAt,omitempty"`
 	}{
-		Data: data,
+		Data:      data,
+		ExpiresAt: expiresAt,
 	}
 
 	bodyBytes, err := json.Marshal(reqBody)
@@ -908,11 +913,14 @@ func (c *DeploymentClient) UpdateSecretKey(
 	secretName,
 	keyName,
 	value string,
+	expiresAt *string,
 ) (string, error) {
 	reqBody := struct {
-		Value string `json:"value"`
+		Value     string  `json:"value"`
+		ExpiresAt *string `json:"expiresAt,omitempty"`
 	}{
-		Value: value,
+		Value:     value,
+		ExpiresAt: expiresAt,
 	}
 
 	bodyBytes, err := json.Marshal(reqBody)
@@ -965,6 +973,63 @@ func (c *DeploymentClient) GetSecret(
 	projectId,
 	secretName string,
 ) (*SecretInfo, error) {
+	secret, err := c.getEncodedSecret(ctx, orgId, projectId, secretName)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(secret.Keys) == 0 && len(secret.Data) > 0 {
+		for k := range secret.Data {
+			secret.Keys = append(secret.Keys, k)
+		}
+		sort.Strings(secret.Keys)
+	}
+
+	decodeSecretData(secret.Data)
+
+	return secret, nil
+}
+
+// SecretKeyValues reads the secret once and returns the stored values of keys, all of them or none.
+func (c *DeploymentClient) SecretKeyValues(
+	ctx context.Context,
+	orgId,
+	projectId,
+	secretName string,
+	keys []string,
+) (map[string]string, error) {
+	secret, err := c.getEncodedSecret(ctx, orgId, projectId, secretName)
+	if err != nil {
+		return nil, err
+	}
+	return storedSecretValues(secret.Data, keys)
+}
+
+func storedSecretValues(encoded map[string]string, keys []string) (map[string]string, error) {
+	values := make(map[string]string, len(keys))
+	for _, key := range keys {
+		raw, ok := encoded[key]
+		if !ok {
+			return nil, fmt.Errorf("key %q not found", key)
+		}
+		value, ok := decodeSecretValue(raw)
+		if !ok {
+			return nil, fmt.Errorf(
+				"the value of key %q is not text; pass it with --data KEY=VALUE",
+				key,
+			)
+		}
+		values[key] = value
+	}
+	return values, nil
+}
+
+func (c *DeploymentClient) getEncodedSecret(
+	ctx context.Context,
+	orgId,
+	projectId,
+	secretName string,
+) (*SecretInfo, error) {
 	path := fmt.Sprintf(
 		"/v1/organizations/%s/projects/%s/secrets/%s",
 		url.PathEscape(orgId),
@@ -1011,15 +1076,6 @@ func (c *DeploymentClient) GetSecret(
 		}
 	}
 
-	if len(secret.Keys) == 0 && len(secret.Data) > 0 {
-		for k := range secret.Data {
-			secret.Keys = append(secret.Keys, k)
-		}
-		sort.Strings(secret.Keys)
-	}
-
-	decodeSecretData(secret.Data)
-
 	return &secret, nil
 }
 
@@ -1027,11 +1083,18 @@ func (c *DeploymentClient) GetSecret(
 // is not valid encoded UTF-8 is left as sent rather than replaced with mojibake.
 func decodeSecretData(data map[string]string) {
 	for key, value := range data {
-		decoded, err := base64.StdEncoding.DecodeString(value)
-		if err == nil && utf8.Valid(decoded) {
-			data[key] = string(decoded)
+		if decoded, ok := decodeSecretValue(value); ok {
+			data[key] = decoded
 		}
 	}
+}
+
+func decodeSecretValue(value string) (string, bool) {
+	decoded, err := base64.StdEncoding.DecodeString(value)
+	if err != nil || !utf8.Valid(decoded) {
+		return "", false
+	}
+	return string(decoded), true
 }
 
 func (c *DeploymentClient) ListSecrets(
