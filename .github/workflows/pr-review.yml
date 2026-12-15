@@ -23,3 +23,5 @@ jobs:
       pull-requests: write
       issues: write
     uses: ./.github/workflows/pi-iai.yml
+    with:
+      model: interactive/deepseek/deepseek-v4.1-flash-1214
