@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -76,6 +77,61 @@ func indexFlag(c *cobra.Command, name, note string) {
 	if quoted(where, f.Usage, note) {
 		_ = c.Flags().SetAnnotation(name, flagNoteAnnotation, []string{note})
 	}
+}
+
+// What a command does, by its name: the copilot runs reads without asking and asks before writes.
+var indexKinds = map[string][]string{
+	"read": {
+		"activity", "analytics", "backups", "batch", "by-id", "catalog",
+		"compatibility-matrix", "count", "describe", "diff", "download", "get", "hybrid", "info",
+		"list", "log-fields", "logs", "members", "observations", "overview", "progress",
+		"revisions", "schema", "search", "sessions", "stats", "tools", "traces", "versions",
+	},
+	"local": {"port-forward", "select"},
+	"write": {
+		"activate", "add", "assign", "backup", "build", "bulk-delete", "chat", "connect", "create",
+		"deactivate", "delete", "disconnect", "login", "logout", "patch", "push", "reindex",
+		"replay", "restart", "restore", "run", "run-tool", "stop", "sync", "test", "unassign",
+		"update", "upload", "upsert", "vacuum", "verify",
+	},
+}
+
+type commandTable struct {
+	Commands map[string]string `json:"commands"`
+	Aliases  map[string]string `json:"aliases"`
+}
+
+// commandKinds maps each indexed command path to its kind, and each alias spelling to its path.
+func commandKinds(root *cobra.Command) (commandTable, error) {
+	kinds := map[string]string{}
+	for kind, names := range indexKinds {
+		for _, name := range names {
+			kinds[name] = kind
+		}
+	}
+	table := commandTable{Commands: map[string]string{}, Aliases: map[string]string{}}
+	var errs []error
+	var walk func(c *cobra.Command)
+	walk = func(c *cobra.Command) {
+		parent := strings.TrimPrefix(c.CommandPath(), root.Name())
+		for _, child := range indexableChildren(c) {
+			path := strings.TrimSpace(parent + " " + child.Name())
+			for _, alias := range child.Aliases {
+				table.Aliases[strings.TrimSpace(parent+" "+alias)] = path
+			}
+			// A group that runs with no arguments only prints help.
+			if child.Runnable() && (useArgs(child) != "" || !child.HasAvailableSubCommands()) {
+				if kind, ok := kinds[child.Name()]; ok {
+					table.Commands[path] = kind
+				} else {
+					errs = append(errs, fmt.Errorf("%s: add %q to indexKinds", path, child.Name()))
+				}
+			}
+			walk(child)
+		}
+	}
+	walk(root)
+	return table, errors.Join(errs...)
 }
 
 func commandIndex(root *cobra.Command, version string) string {

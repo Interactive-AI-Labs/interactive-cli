@@ -202,6 +202,10 @@ The exception is `indexJSONShape(group, shape)` for a group's `--json` payload:
 new `--json` group needs one or a `bareJSONGroups` entry, confirmed against a
 real `--json` call.
 
+`iai gen-index --kinds` prints each command's kind (read, write or local) for
+the copilot's approval gate. A command named by a new word fails generation
+until the word is in `indexKinds`.
+
 **Pagination (pick one per command, never both):**
 - Page-based: `--page` (default 1), `--limit`
 - Cursor-based: `--cursor`, `--limit`

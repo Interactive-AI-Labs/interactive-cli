@@ -2,6 +2,7 @@ package cmd
 
 import (
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -138,10 +139,16 @@ var genIndexCmd = &cobra.Command{
 	Short:  "Print the command index the copilot reads",
 	Hidden: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		if err := errors.Join(flagSetupErrs...); err != nil {
+		table, err := commandKinds(rootCmd)
+		if err := errors.Join(errors.Join(flagSetupErrs...), err); err != nil {
 			return err
 		}
-		_, err := fmt.Fprint(cmd.OutOrStdout(), commandIndex(rootCmd, version))
+		if kinds, _ := cmd.Flags().GetBool("kinds"); kinds {
+			enc := json.NewEncoder(cmd.OutOrStdout())
+			enc.SetIndent("", "  ")
+			return enc.Encode(table)
+		}
+		_, err = fmt.Fprint(cmd.OutOrStdout(), commandIndex(rootCmd, version))
 		return err
 	},
 }
@@ -201,5 +208,7 @@ func injectSchemaDoc(outDir, filename, schemaDoc string) error {
 func init() {
 	genDocsCmd.Flags().
 		String("out-dir", defaultDocsOutDir, "Output directory for generated Markdown docs")
+	genIndexCmd.Flags().
+		Bool("kinds", false, "Print each command's kind (read, write or local) and each alias as JSON")
 	rootCmd.AddCommand(genDocsCmd, genIndexCmd)
 }

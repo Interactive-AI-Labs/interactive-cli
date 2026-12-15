@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -302,4 +303,73 @@ func TestIndexHeaderKeyValueFlagsHold(t *testing.T) {
 		}
 	}
 	walk(rootCmd)
+}
+
+func TestCommandKinds(t *testing.T) {
+	empty := map[string]string{}
+	tests := []struct {
+		name, group, use string
+		aliases          []string
+		want             commandTable
+		wantErr          bool
+	}{
+		{
+			"alias",
+			"",
+			"list",
+			[]string{"ls"},
+			commandTable{
+				map[string]string{"things list": "read"},
+				map[string]string{"things ls": "things list"},
+			},
+			false,
+		},
+		{
+			"local", "", "port-forward", nil,
+			commandTable{map[string]string{"things port-forward": "local"}, empty},
+			false,
+		},
+		{"unknown word", "", "frobnicate", nil, commandTable{empty, empty}, true},
+		{
+			"help-only group", "things", "list", nil,
+			commandTable{map[string]string{"things list": "read"}, empty},
+			false,
+		},
+		{
+			"group with arguments",
+			"list <name>",
+			"list",
+			nil,
+			commandTable{map[string]string{"list": "read", "list list": "read"}, empty},
+			false,
+		},
+		{
+			"group with arguments, unknown word",
+			"things <name>",
+			"list",
+			nil,
+			commandTable{map[string]string{"things list": "read"}, empty},
+			true,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root, leaf := indexFixture(tc.use)
+			leaf.Aliases = tc.aliases
+			if tc.group != "" {
+				leaf.Parent().Use = tc.group
+				leaf.Parent().Run = func(*cobra.Command, []string) {}
+			}
+			got, err := commandKinds(root)
+			if !reflect.DeepEqual(got, tc.want) || (err != nil) != tc.wantErr {
+				t.Fatalf("got %v, %v; want %v, error %v", got, err, tc.want, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestCommandKindsCoverEveryCommand(t *testing.T) {
+	if _, err := commandKinds(rootCmd); err != nil {
+		t.Fatal(err)
+	}
 }
