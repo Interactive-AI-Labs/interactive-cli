@@ -23,6 +23,7 @@ iai secrets create [secret_name] [flags]
 ```
   iai secrets create my-secret -d API_KEY=abc123
   iai secrets create my-secret -d API_KEY=abc123 -d DB_PASS=secret
+  iai secrets create my-secret -d API_KEY=abc123 --expires-at API_KEY=2027-01-31
   iai secrets create my-secret --from-env-file .env
   iai secrets create my-secret --from-env-file .env -d API_KEY=override -p my-project
 ```
@@ -30,12 +31,13 @@ iai secrets create [secret_name] [flags]
 ### Options
 
 ```
-  -d, --data stringArray       Secret data in KEY=VALUE form (repeatable)
-      --from-env-file string   Path to env file with KEY=VALUE pairs (one per line)
-  -h, --help                   help for create
-  -o, --organization string    Organization name that owns the project
-  -p, --project string         Project name that owns the secrets
-  -s, --secret-name string     Name of the secret
+  -d, --data stringArray         Secret data in KEY=VALUE form (repeatable)
+      --expires-at stringArray   When a key expires, in KEY=TIME form (repeatable); TIME is RFC 3339 or YYYY-MM-DD (midnight UTC)
+      --from-env-file string     Path to env file with KEY=VALUE pairs (one per line)
+  -h, --help                     help for create
+  -o, --organization string      Organization name that owns the project
+  -p, --project string           Project name that owns the secrets
+  -s, --secret-name string       Name of the secret
 ```
 
 ### Options inherited from parent commands

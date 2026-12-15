@@ -380,6 +380,78 @@ func TestDecodeSecretData(t *testing.T) {
 	}
 }
 
+func TestDecodeSecretValue(t *testing.T) {
+	tests := []struct {
+		name   string
+		give   string
+		want   string
+		wantOK bool
+	}{
+		{name: "encoded text", give: "cGxhaW50ZXh0", want: "plaintext", wantOK: true},
+		{name: "empty", give: "", want: "", wantOK: true},
+		{name: "malformed base64", give: "not-base64!!!", wantOK: false},
+		{name: "non-UTF-8 bytes", give: "//4A", wantOK: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := decodeSecretValue(tt.give)
+			if got != tt.want || ok != tt.wantOK {
+				t.Errorf(
+					"decodeSecretValue(%q) = (%q, %v), want (%q, %v)",
+					tt.give,
+					got,
+					ok,
+					tt.want,
+					tt.wantOK,
+				)
+			}
+		})
+	}
+}
+
+func TestStoredSecretValues(t *testing.T) {
+	encoded := map[string]string{"A": "b25l", "B": "dHdv", "BINARY": "//4A"}
+
+	tests := []struct {
+		name    string
+		keys    []string
+		want    map[string]string
+		wantErr string
+	}{
+		{name: "no keys", want: map[string]string{}},
+		{
+			name: "keys are decoded",
+			keys: []string{"A", "B"},
+			want: map[string]string{"A": "one", "B": "two"},
+		},
+		{name: "a missing key fails", keys: []string{"A", "NOPE"}, wantErr: `key "NOPE" not found`},
+		{
+			name:    "a value that is not text fails",
+			keys:    []string{"BINARY"},
+			wantErr: `the value of key "BINARY" is not text; pass it with --data KEY=VALUE`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := storedSecretValues(encoded, tt.keys)
+			if tt.wantErr != "" {
+				if err == nil || err.Error() != tt.wantErr {
+					t.Fatalf("storedSecretValues() error = %v, want %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("storedSecretValues() unexpected error: %v", err)
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("storedSecretValues() mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
 func TestDescribeServiceResponseEndpoint(t *testing.T) {
 	tests := []struct {
 		name    string

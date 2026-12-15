@@ -20,6 +20,7 @@ var (
 	secretEnvFile       string
 	secretReplaceFlag   bool
 	secretRemoveKeys    []string
+	secretExpiresAt     []string
 	secretsListJSON     bool
 	secretsListYAML     bool
 	secretsGetJSON      bool
@@ -87,6 +88,7 @@ When both are provided, --data values take precedence.
 Names starting with iai-mcp- and keys starting with IAI_MCP_ are reserved.`,
 	Example: `  iai secrets create my-secret -d API_KEY=abc123
   iai secrets create my-secret -d API_KEY=abc123 -d DB_PASS=secret
+  iai secrets create my-secret -d API_KEY=abc123 --expires-at API_KEY=2027-01-31
   iai secrets create my-secret --from-env-file .env
   iai secrets create my-secret --from-env-file .env -d API_KEY=override -p my-project`,
 	Args: cobra.RangeArgs(0, 1),
@@ -119,6 +121,13 @@ Names starting with iai-mcp- and keys starting with IAI_MCP_ are reserved.`,
 		if err != nil {
 			return err
 		}
+		expiresAt, err := inputs.ParseSecretExpiries(secretExpiresAt, false)
+		if err != nil {
+			return err
+		}
+		if err := inputs.ValidateExpiryKeys(data, expiresAt); err != nil {
+			return err
+		}
 
 		fmt.Fprintln(out)
 		fmt.Fprintln(out, "Submitting secret creation request...")
@@ -129,6 +138,7 @@ Names starting with iai-mcp- and keys starting with IAI_MCP_ are reserved.`,
 			pCtx.projectId,
 			secretName,
 			data,
+			expiresAt,
 		)
 		if err != nil {
 			return err
@@ -154,7 +164,7 @@ With --replace, ALL secret data is replaced. Any keys not included in the new
 data will be permanently deleted.
 
 With --remove, the specified keys are deleted from the secret. Cannot be
-combined with --data, --from-env-file, or --replace.
+combined with --data, --from-env-file, --replace, or --expires-at.
 
 Secret data can be provided via:
   --data KEY=VALUE         (can be repeated)
@@ -168,6 +178,12 @@ Keys starting with IAI_MCP_ are reserved.`,
 
   # Update multiple keys (other keys preserved)
   iai secrets update my-secret -d API_KEY=val1 -d DB_PASS=val2
+
+  # Set or change when a key expires, keeping its value
+  iai secrets update my-secret --expires-at API_KEY=2027-01-31T00:00:00Z
+
+  # Remove a key's expiry
+  iai secrets update my-secret --expires-at API_KEY=
 
   # Replace all keys (keys not provided will be deleted)
   iai secrets update my-secret -d API_KEY=val1 --replace
@@ -232,8 +248,16 @@ Keys starting with IAI_MCP_ are reserved.`,
 		if err != nil {
 			return err
 		}
+		expiresAt, err := inputs.ParseSecretExpiries(secretExpiresAt, true)
+		if err != nil {
+			return err
+		}
 
 		if secretReplaceFlag {
+			if err := inputs.ValidateExpiryKeys(data, expiresAt); err != nil {
+				return err
+			}
+
 			fmt.Fprintln(out, "Submitting secret replace request...")
 
 			serverMessage, err := deployClient.ReplaceSecret(
@@ -242,6 +266,7 @@ Keys starting with IAI_MCP_ are reserved.`,
 				pCtx.projectId,
 				secretName,
 				data,
+				expiresAt,
 			)
 			if err != nil {
 				return err
@@ -253,23 +278,33 @@ Keys starting with IAI_MCP_ are reserved.`,
 			return nil
 		}
 
+		var stored map[string]string
+		if keys := inputs.ExpiryOnlyKeys(data, expiresAt); len(keys) > 0 {
+			stored, err = deployClient.SecretKeyValues(
+				cmd.Context(),
+				pCtx.orgId,
+				pCtx.projectId,
+				secretName,
+				keys,
+			)
+			if err != nil {
+				return fmt.Errorf("failed to read secret %q: %w", secretName, err)
+			}
+		}
+
 		fmt.Fprintln(out, "Submitting secret update request...")
 
-		keys := make([]string, 0, len(data))
-		for k := range data {
-			keys = append(keys, k)
-		}
-		sort.Strings(keys)
-
 		var updatedKeys []string
-		for _, keyName := range keys {
+		for _, write := range inputs.PlanSecretKeyWrites(data, stored, expiresAt) {
+			keyName := write.Key
 			serverMessage, err := deployClient.UpdateSecretKey(
 				cmd.Context(),
 				pCtx.orgId,
 				pCtx.projectId,
 				secretName,
 				keyName,
-				data[keyName],
+				write.Value,
+				write.ExpiresAt,
 			)
 			if err != nil && len(updatedKeys) > 0 {
 				fmt.Fprintf(
@@ -375,7 +410,7 @@ var secretsGetCmd = &cobra.Command{
 			return output.PrintStructuredYAML(out, secret)
 		}
 
-		return output.PrintSecretData(out, secret.Data)
+		return output.PrintSecretData(out, secret.Data, secret.ExpiresAt)
 	},
 }
 
@@ -453,6 +488,8 @@ func init() {
 		StringArrayVarP(&secretDataKVs, "data", "d", nil, "Secret data in KEY=VALUE form (repeatable)")
 	secretsCreateCmd.Flags().
 		StringVar(&secretEnvFile, "from-env-file", "", "Path to env file with KEY=VALUE pairs (one per line)")
+	secretsCreateCmd.Flags().
+		StringArrayVar(&secretExpiresAt, "expires-at", nil, "When a key expires, in KEY=TIME form (repeatable); TIME is RFC 3339 or YYYY-MM-DD (midnight UTC)")
 	secretsCreateCmd.MarkFlagsOneRequired("data", "from-env-file")
 
 	// secrets update
@@ -468,10 +505,13 @@ func init() {
 		BoolVar(&secretReplaceFlag, "replace", false, "Replace all secret data (keys not provided will be deleted)")
 	secretsUpdateCmd.Flags().
 		StringArrayVar(&secretRemoveKeys, "remove", nil, "Key name to remove from the secret (repeatable)")
-	secretsUpdateCmd.MarkFlagsOneRequired("data", "from-env-file", "remove")
+	secretsUpdateCmd.Flags().
+		StringArrayVar(&secretExpiresAt, "expires-at", nil, "When a key expires, in KEY=TIME form (repeatable); TIME is RFC 3339 or YYYY-MM-DD (midnight UTC), empty removes it. A key without a value keeps its stored value, read just before the write, so a change made in between is overwritten (merge only); with --replace every --expires-at key must be in the data; keys left out keep their stored expiry")
+	secretsUpdateCmd.MarkFlagsOneRequired("data", "from-env-file", "remove", "expires-at")
 	secretsUpdateCmd.MarkFlagsMutuallyExclusive("remove", "data")
 	secretsUpdateCmd.MarkFlagsMutuallyExclusive("remove", "from-env-file")
 	secretsUpdateCmd.MarkFlagsMutuallyExclusive("remove", "replace")
+	secretsUpdateCmd.MarkFlagsMutuallyExclusive("remove", "expires-at")
 
 	// secrets delete
 	secretsDeleteCmd.Flags().
