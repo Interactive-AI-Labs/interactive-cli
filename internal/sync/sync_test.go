@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -989,43 +990,61 @@ func TestSyncDeletesWithAllowDelete(t *testing.T) {
 }
 
 func TestAgentsPrintsUpdateBanner(t *testing.T) {
-	client := newTestDeployClient(t, func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.Method == http.MethodGet && r.URL.Path == "/v1/organizations/o1/projects/p1/agents":
-			fmt.Fprint(
-				w,
-				`{"agents":[{"name":"agent-a","projectId":"p1","revision":13,"status":"ready","updated":"2026-07-24T11:20:00Z"}]}`,
+	banner := "Live: agent agent-a revision 13, last updated 2026-07-24 11:20 UTC — this update creates revision 14\n"
+	tests := []struct {
+		name        string
+		put         string
+		wantWarn    string
+		wantUpdated []string
+	}{
+		{name: "no warning", put: `{}`, wantWarn: banner, wantUpdated: []string{"agent-a"}},
+		{
+			name:        "warning on a changed agent",
+			put:         `{"changed":true,"warning":"take care"}`,
+			wantWarn:    banner + "Warning: agent \"agent-a\": take care\n",
+			wantUpdated: []string{"agent-a"},
+		},
+		{name: "no warning on an unchanged agent", put: `{"changed":false,"warning":"take care"}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client := newTestDeployClient(t, func(w http.ResponseWriter, r *http.Request) {
+				switch {
+				case r.Method == http.MethodGet && r.URL.Path == "/v1/organizations/o1/projects/p1/agents":
+					fmt.Fprint(
+						w,
+						`{"agents":[{"name":"agent-a","projectId":"p1","revision":13,"status":"ready","updated":"2026-07-24T11:20:00Z"}]}`,
+					)
+				case r.Method == http.MethodPut && r.URL.Path == "/v1/organizations/o1/projects/p1/agents/agent-a":
+					fmt.Fprint(w, tt.put)
+				default:
+					t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+					w.WriteHeader(http.StatusNotFound)
+				}
+			})
+
+			var warn bytes.Buffer
+			desired := map[string]deployment.CreateAgentBody{"agent-a": {}}
+			result, err := Agents(
+				context.Background(),
+				&warn,
+				client,
+				"o1",
+				"p1",
+				"stack-1",
+				desired,
+				Options{},
 			)
-		case r.Method == http.MethodPut && r.URL.Path == "/v1/organizations/o1/projects/p1/agents/agent-a":
-			fmt.Fprint(w, `{}`)
-		default:
-			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
-			w.WriteHeader(http.StatusNotFound)
-		}
-	})
-
-	var warn bytes.Buffer
-	desired := map[string]deployment.CreateAgentBody{"agent-a": {}}
-	result, err := Agents(
-		context.Background(),
-		&warn,
-		client,
-		"o1",
-		"p1",
-		"stack-1",
-		desired,
-		Options{},
-	)
-	if err != nil {
-		t.Fatalf("Agents() error = %v", err)
-	}
-
-	wantWarn := "Live: agent agent-a revision 13, last updated 2026-07-24 11:20 UTC — this update creates revision 14\n"
-	if got := warn.String(); got != wantWarn {
-		t.Errorf("banner = %q, want %q", got, wantWarn)
-	}
-	if len(result.Updated) != 1 || result.Updated[0] != "agent-a" {
-		t.Errorf("Updated = %v, want [agent-a]", result.Updated)
+			if err != nil {
+				t.Fatalf("Agents() error = %v", err)
+			}
+			if got := warn.String(); got != tt.wantWarn {
+				t.Errorf("warnings = %q, want %q", got, tt.wantWarn)
+			}
+			if !slices.Equal(result.Updated, tt.wantUpdated) {
+				t.Errorf("Updated = %v, want %v", result.Updated, tt.wantUpdated)
+			}
+		})
 	}
 }
 

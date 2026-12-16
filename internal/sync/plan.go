@@ -125,6 +125,9 @@ func PlanStack(
 					err,
 				)
 			}
+			if p.Changed && p.Warning != "" {
+				fmt.Fprintf(warnW, "Warning: agent %q: %s\n", name, p.Warning)
+			}
 			return files.AgentConfigFromDescribe(&p.Config), p.Changed, nil
 		})
 	if err != nil {

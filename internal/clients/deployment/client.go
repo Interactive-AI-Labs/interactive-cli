@@ -382,10 +382,22 @@ func decodeChanged(respBody []byte) bool {
 	return *result.Changed
 }
 
+// decodeWarning reads the optional `warning` a successful change or dry run returns.
+func decodeWarning(respBody []byte) string {
+	var result struct {
+		Warning string `json:"warning"`
+	}
+	if err := json.Unmarshal(respBody, &result); err != nil {
+		return ""
+	}
+	return result.Warning
+}
+
 // Plan is what replacing a resource would do: whether anything changes and the configuration the server would store.
 type Plan[T any] struct {
 	Changed bool
 	Config  T
+	Warning string
 }
 
 // decodePlan reads a dry-run response: the `changed` flag with the configuration beside it.
@@ -394,7 +406,11 @@ func decodePlan[T any](respBody []byte) (*Plan[T], error) {
 	if err := json.Unmarshal(respBody, &config); err != nil {
 		return nil, fmt.Errorf("failed to decode dry-run response: %w", err)
 	}
-	return &Plan[T]{Changed: decodeChanged(respBody), Config: config}, nil
+	return &Plan[T]{
+		Changed: decodeChanged(respBody),
+		Config:  config,
+		Warning: decodeWarning(respBody),
+	}, nil
 }
 
 // PutService PUTs the full service spec; the server resets omitted fields and reports whether anything changed.
@@ -1607,10 +1623,10 @@ func (c *DeploymentClient) CreateAgent(
 	projectId string,
 	agentName string,
 	req CreateAgentBody,
-) (string, error) {
+) (message, warning string, err error) {
 	bodyBytes, err := json.Marshal(req)
 	if err != nil {
-		return "", fmt.Errorf("failed to encode request body: %w", err)
+		return "", "", fmt.Errorf("failed to encode request body: %w", err)
 	}
 
 	path := fmt.Sprintf(
@@ -1621,36 +1637,36 @@ func (c *DeploymentClient) CreateAgent(
 	)
 	reqHTTP, err := c.newRequest(ctx, http.MethodPost, path)
 	if err != nil {
-		return "", fmt.Errorf("failed to create request: %w", err)
+		return "", "", fmt.Errorf("failed to create request: %w", err)
 	}
 
 	clients.SetJSONBody(reqHTTP, bodyBytes)
 
 	resp, err := c.do(reqHTTP)
 	if err != nil {
-		return "", fmt.Errorf("agent creation request failed: %w", err)
+		return "", "", fmt.Errorf("agent creation request failed: %w", err)
 	}
 	defer resp.Body.Close()
 
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return "", fmt.Errorf("failed to read response body: %w", err)
+		return "", "", fmt.Errorf("failed to read response body: %w", err)
 	}
 
 	if resp.StatusCode == http.StatusUnprocessableEntity {
-		return "", fmt.Errorf("%s", fmtAgentValErr(respBody))
+		return "", "", fmt.Errorf("%s", fmtAgentValErr(respBody))
 	}
 
 	serverMessage := clients.ExtractServerMessage(respBody)
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		if serverMessage != "" {
-			return "", fmt.Errorf("%s", serverMessage)
+			return "", "", fmt.Errorf("%s", serverMessage)
 		}
-		return "", fmt.Errorf("agent creation failed with status %s", resp.Status)
+		return "", "", fmt.Errorf("agent creation failed with status %s", resp.Status)
 	}
 
-	return serverMessage, nil
+	return serverMessage, decodeWarning(respBody), nil
 }
 
 // PutAgent PUTs the full agent spec; the server resets omitted fields and reports whether anything changed.
@@ -1660,13 +1676,13 @@ func (c *DeploymentClient) PutAgent(
 	projectId string,
 	agentName string,
 	body CreateAgentBody,
-) (bool, error) {
+) (changed bool, warning string, err error) {
 	path := agentPath(orgId, projectId, agentName)
 	respBody, err := c.sendAgentUpdate(ctx, http.MethodPut, path, body)
 	if err != nil {
-		return false, err
+		return false, "", err
 	}
-	return decodeChanged(respBody), nil
+	return decodeChanged(respBody), decodeWarning(respBody), nil
 }
 
 // PlanAgent asks what PutAgent would do without applying it.
@@ -1692,13 +1708,13 @@ func (c *DeploymentClient) PatchAgent(
 	projectId string,
 	agentName string,
 	patch UpdatePatch,
-) (string, error) {
+) (message, warning string, err error) {
 	path := agentPath(orgId, projectId, agentName)
 	respBody, err := c.sendAgentUpdate(ctx, http.MethodPatch, path, patch)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
-	return clients.ExtractServerMessage(respBody), nil
+	return clients.ExtractServerMessage(respBody), decodeWarning(respBody), nil
 }
 
 func agentPath(orgId, projectId, agentName string) string {
