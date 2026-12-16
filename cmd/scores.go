@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"strconv"
 	"strings"
 	"time"
 
@@ -56,13 +55,14 @@ var (
 	scoreCreateOrg          string
 	scoreCreateProject      string
 
-	scoreUpdateValue   string
-	scoreUpdateComment string
-	scoreUpdateQueueID string
-	scoreUpdateJSON    bool
-	scoreUpdateYAML    bool
-	scoreUpdateOrg     string
-	scoreUpdateProject string
+	scoreUpdateValue    string
+	scoreUpdateComment  string
+	scoreUpdateDataType string
+	scoreUpdateQueueID  string
+	scoreUpdateJSON     bool
+	scoreUpdateYAML     bool
+	scoreUpdateOrg      string
+	scoreUpdateProject  string
 
 	scoreDeleteOrg     string
 	scoreDeleteProject string
@@ -252,7 +252,7 @@ With an API key, it is an API score.`,
 			return output.PrintRawYAML(out, rawJSON)
 		}
 
-		return output.PrintScoreCreateResult(out, score)
+		return output.PrintScoreResult(out, "Created", score)
 	},
 }
 
@@ -261,9 +261,11 @@ var scoresUpdateCmd = &cobra.Command{
 	Short: "Update an annotation",
 	Long: `Change the value or comment of an annotation, whoever wrote it.
 
-Signed in only. --value is a number for NUMERIC, a category label for CATEGORICAL, True or False for BOOLEAN.`,
+Signed in only. Pass --data-type to read --value as that type; without it, a number is the value and anything else a category label.
+Omitted --comment and --queue-id keep the stored ones; --comment "" clears the comment.`,
 	Example: `  iai scores update score-abc123 --value 0.8
-  iai scores update score-abc123 --value False --comment "missed the refund policy"`,
+  iai scores update score-abc123 --value no --data-type BOOLEAN --comment "missed the refund policy"
+  iai scores update score-abc123 --value 1 --data-type CATEGORICAL`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		out := cmd.OutOrStdout()
@@ -273,14 +275,18 @@ Signed in only. --value is a number for NUMERIC, a category label for CATEGORICA
 			return err
 		}
 
-		body := platform.AnnotationUpdateBody{
-			Comment: scoreUpdateComment,
-			QueueID: scoreUpdateQueueID,
+		var comment, queueID *string
+		if cmd.Flags().Changed("comment") {
+			comment = &scoreUpdateComment
 		}
-		if number, err := strconv.ParseFloat(scoreUpdateValue, 64); err == nil {
-			body.Value = &number
-		} else {
-			body.StringValue = scoreUpdateValue
+		if cmd.Flags().Changed("queue-id") {
+			queueID = &scoreUpdateQueueID
+		}
+		body, err := inputs.BuildAnnotationUpdateBody(
+			scoreUpdateValue, scoreUpdateDataType, comment, queueID,
+		)
+		if err != nil {
+			return err
 		}
 
 		score, rawJSON, err := apiClient.UpdateAnnotation(
@@ -298,7 +304,7 @@ Signed in only. --value is a number for NUMERIC, a category label for CATEGORICA
 			return output.PrintRawYAML(out, rawJSON)
 		}
 
-		return output.PrintScoreCreateResult(out, score)
+		return output.PrintScoreResult(out, "Updated", score)
 	},
 }
 
@@ -423,6 +429,10 @@ func init() {
 
 	scoresUpdateCmd.Flags().StringVar(&scoreUpdateValue, "value", "", "New score value")
 	scoresUpdateCmd.Flags().StringVar(&scoreUpdateComment, "comment", "", "New comment")
+	addChoiceFlag(
+		scoresUpdateCmd, &scoreUpdateDataType, "data-type", "", "How to read --value",
+		scoreDataTypes,
+	)
 	scoresUpdateCmd.Flags().
 		StringVar(&scoreUpdateQueueID, "queue-id", "", "Queue the edit comes from")
 	scoresUpdateCmd.Flags().

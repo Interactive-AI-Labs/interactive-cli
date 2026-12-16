@@ -913,7 +913,10 @@ func (c *APIClient) UpdateQueueItem(
 	body QueueItemUpdateBody,
 ) (*QueueItemInfo, json.RawMessage, error) {
 	if !c.isApiKeyMode && body.Status == "COMPLETED" {
-		// The reviewer route: completing as yourself needs no queue-admin rights.
+		// The reviewer route takes no queue, so check the item is in this one first.
+		if _, _, err := c.GetQueueItem(ctx, orgID, projectID, queueID, itemID); err != nil {
+			return nil, nil, err
+		}
 		path := evalBasePath(orgID, projectID) + "/annotation-queue-items/" +
 			url.PathEscape(itemID) + "/complete"
 		data, raw, err := doCreate[queueItemWrapper](c, ctx, path, nil, "complete queue item")

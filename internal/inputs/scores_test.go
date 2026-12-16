@@ -1,6 +1,7 @@
 package inputs
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/platform"
@@ -146,6 +147,80 @@ func TestBuildScoreCreateBody(t *testing.T) {
 			}
 			if body.Value != tt.wantValue {
 				t.Errorf("BuildScoreCreateBody() value = %#v, want %#v", body.Value, tt.wantValue)
+			}
+		})
+	}
+}
+
+func TestBuildAnnotationUpdateBody(t *testing.T) {
+	half, one := 0.5, 1.0
+	note := "kept"
+	tests := []struct {
+		name     string
+		value    string
+		dataType string
+		comment  *string
+		want     platform.AnnotationUpdateBody
+		wantErr  bool
+	}{
+		{
+			"number without a type is the value",
+			"0.5",
+			"",
+			nil,
+			platform.AnnotationUpdateBody{Value: &half},
+			false,
+		},
+		{
+			"text without a type is a label",
+			"good",
+			"",
+			nil,
+			platform.AnnotationUpdateBody{StringValue: "good"},
+			false,
+		},
+		{
+			"numeric-looking label",
+			"1",
+			"CATEGORICAL",
+			nil,
+			platform.AnnotationUpdateBody{StringValue: "1"},
+			false,
+		},
+		{
+			"boolean yes is True",
+			"yes",
+			"BOOLEAN",
+			nil,
+			platform.AnnotationUpdateBody{StringValue: "True"},
+			false,
+		},
+		{
+			"boolean 0 is False",
+			"0",
+			"boolean",
+			nil,
+			platform.AnnotationUpdateBody{StringValue: "False"},
+			false,
+		},
+		{
+			"numeric type",
+			"1",
+			"NUMERIC",
+			&note,
+			platform.AnnotationUpdateBody{Value: &one, Comment: &note},
+			false,
+		},
+		{"bad boolean", "maybe", "BOOLEAN", nil, platform.AnnotationUpdateBody{}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := BuildAnnotationUpdateBody(tt.value, tt.dataType, tt.comment, nil)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("BuildAnnotationUpdateBody() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("BuildAnnotationUpdateBody() = %+v, want %+v", got, tt.want)
 			}
 		})
 	}

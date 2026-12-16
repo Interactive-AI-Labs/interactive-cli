@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Interactive-AI-Labs/interactive-cli/internal/auth"
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients"
 )
 
@@ -938,12 +939,12 @@ type AnnotationBody struct {
 	QueueID       string   `json:"queue_id,omitempty"`
 }
 
-// AnnotationUpdateBody edits the value or comment of an annotation.
+// AnnotationUpdateBody edits the value or comment of an annotation; a nil Comment or QueueID keeps the stored one.
 type AnnotationUpdateBody struct {
 	Value       *float64 `json:"value"`
 	StringValue string   `json:"string_value,omitempty"`
-	Comment     string   `json:"comment,omitempty"`
-	QueueID     string   `json:"queue_id,omitempty"`
+	Comment     *string  `json:"comment,omitempty"`
+	QueueID     *string  `json:"queue_id,omitempty"`
 }
 
 // AnnotationFromScore maps a parsed score onto the annotation route: labels for BOOLEAN, CATEGORICAL and TEXT.
@@ -983,6 +984,16 @@ func (c *APIClient) CreateScore(
 	body ScoreCreateBody,
 ) (*ScoreInfo, json.RawMessage, error) {
 	if !c.isApiKeyMode {
+		if body.ID != "" {
+			return nil, nil, errors.New(
+				"--id needs a project API key; signed in, Platform derives the score ID",
+			)
+		}
+		if body.ConfigID == "" {
+			return nil, nil, errors.New(
+				"signed in, a score needs --config-id; iai score-configs list shows them",
+			)
+		}
 		path := evalBasePath(orgID, projectID) + "/annotations"
 		data, raw, err := doCreate[ScoreInfo](
 			c,
@@ -1010,6 +1021,9 @@ func (c *APIClient) UpdateAnnotation(
 	orgID, projectID, scoreID string,
 	body AnnotationUpdateBody,
 ) (*ScoreInfo, json.RawMessage, error) {
+	if c.isApiKeyMode {
+		return nil, nil, auth.LoginRequiredError("updating scores")
+	}
 	path := evalBasePath(orgID, projectID) + "/annotations/" + url.PathEscape(scoreID)
 	data, raw, err := doUpdate[ScoreInfo](c, ctx, path, body, "update score")
 	if err != nil {
