@@ -114,6 +114,34 @@ func BuildScoreCreateBody(input ScoreCreateInput) (platform.ScoreCreateBody, err
 	return body, nil
 }
 
+// BuildAnnotationUpdateBody reads --value by --data-type; without one, a number is the value and anything else a label.
+func BuildAnnotationUpdateBody(
+	value, dataType string,
+	comment, queueID *string,
+) (platform.AnnotationUpdateBody, error) {
+	dataType = strings.ToUpper(strings.TrimSpace(dataType))
+	if dataType == "" {
+		if _, err := strconv.ParseFloat(value, 64); err == nil {
+			dataType = "NUMERIC"
+		} else {
+			dataType = "CATEGORICAL"
+		}
+	}
+	parsed, err := parseScoreValue(dataType, strings.TrimSpace(value))
+	if err != nil {
+		return platform.AnnotationUpdateBody{}, err
+	}
+	annotation := platform.AnnotationFromScore(
+		platform.ScoreCreateBody{DataType: dataType, Value: parsed},
+	)
+	return platform.AnnotationUpdateBody{
+		Value:       annotation.Value,
+		StringValue: annotation.StringValue,
+		Comment:     comment,
+		QueueID:     queueID,
+	}, nil
+}
+
 func parseScoreValue(dataType, raw string) (any, error) {
 	switch dataType {
 	case "BOOLEAN":

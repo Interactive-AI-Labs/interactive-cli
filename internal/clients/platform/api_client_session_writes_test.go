@@ -56,7 +56,7 @@ func TestSessionWrites(t *testing.T) {
 			return err
 		}, sent},
 		{"create score", func(ctx context.Context, c *APIClient) error {
-			_, _, err := c.CreateScore(ctx, "o", "p", ScoreCreateBody{})
+			_, _, err := c.CreateScore(ctx, "o", "p", ScoreCreateBody{ConfigID: "c"})
 			return err
 		}, sent},
 		{"update score", func(ctx context.Context, c *APIClient) error {

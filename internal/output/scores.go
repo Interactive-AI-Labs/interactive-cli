@@ -78,9 +78,10 @@ func PrintScoreList(
 	return nil
 }
 
-func PrintScoreCreateResult(out io.Writer, score *platform.ScoreInfo) error {
+// PrintScoreResult describes a score after a write; verb is "Created" or "Updated".
+func PrintScoreResult(out io.Writer, verb string, score *platform.ScoreInfo) error {
 	w := NewDescribeWriter(out)
-	fmt.Fprintf(w, "Created score %q.\n", score.ID)
+	fmt.Fprintf(w, "%s score %q.\n", verb, score.ID)
 	fmt.Fprintf(w, "Name:\t%s\n", score.Name)
 	fmt.Fprintf(w, "Data Type:\t%s\n", score.DataType)
 	fmt.Fprintf(w, "Value:\t%s\n", formatScoreValue(score.Value))

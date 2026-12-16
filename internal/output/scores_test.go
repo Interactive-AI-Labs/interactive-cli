@@ -65,8 +65,8 @@ func TestPrintScoreCreateResultAndDeleteSuccess(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	if err := PrintScoreCreateResult(&buf, score); err != nil {
-		t.Fatalf("PrintScoreCreateResult() error = %v", err)
+	if err := PrintScoreResult(&buf, "Created", score); err != nil {
+		t.Fatalf("PrintScoreResult() error = %v", err)
 	}
 
 	wantCreate := "Created score \"score-1\".\n" +
