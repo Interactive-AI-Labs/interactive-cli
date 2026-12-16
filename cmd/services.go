@@ -585,16 +585,12 @@ var servActivateCmd = &cobra.Command{
 }
 
 var (
-	servLogsFollow     bool
-	servLogsSince      string
-	servLogsStartTime  string
-	servLogsEndTime    string
+	servLogsOptions    deployment.LogsOptions
 	servLogsRaw        bool
 	servLogsDecode     bool
 	servLogsFields     []string
 	servLogsAllFields  bool
 	servLogsTimestamps bool
-	servLogsLimit      int
 )
 
 var servLogsCmd = &cobra.Command{
@@ -611,6 +607,7 @@ fields are extracted and displayed as "LEVEL message". Use --fields or
 --raw for exact server JSON, or --decode to decode embedded JSON strings into
 nested JSON values.`,
 	Example: `  iai services logs my-svc
+  iai services logs my-svc --message error
   iai services logs my-svc --follow
   iai services logs my-svc --since 3h
   iai services logs my-svc --timestamps
@@ -625,14 +622,14 @@ nested JSON values.`,
 		}
 
 		ctx := cmd.Context()
-		if servLogsFollow {
+		if servLogsOptions.Follow {
 			var stop func()
 			ctx, stop = signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 			defer stop()
 		}
 
 		timeout := 1 * time.Minute
-		if servLogsFollow {
+		if servLogsOptions.Follow {
 			timeout = 0
 		}
 
@@ -644,20 +641,12 @@ nested JSON values.`,
 			return err
 		}
 
-		opts := deployment.LogsOptions{
-			Follow:    servLogsFollow,
-			Since:     servLogsSince,
-			StartTime: servLogsStartTime,
-			EndTime:   servLogsEndTime,
-			Limit:     servLogsLimit,
-		}
-
 		logsResp, err := deployClient.GetServiceLogs(
 			ctx,
 			pCtx.orgId,
 			pCtx.projectId,
 			serviceName,
-			opts,
+			servLogsOptions,
 		)
 		if err != nil {
 			return err
@@ -679,7 +668,7 @@ nested JSON values.`,
 			Timestamps: servLogsTimestamps,
 		}
 		err = output.PrintLogStream(out, logsResp.Body, true, meta, fmtOpts)
-		if servLogsFollow && ctx.Err() != nil {
+		if servLogsOptions.Follow && ctx.Err() != nil {
 			return nil
 		}
 		return err
@@ -1187,13 +1176,13 @@ func init() {
 	servLogsCmd.Flags().
 		StringVarP(&serviceOrganization, "organization", "o", "", "Organization name that owns the project")
 	servLogsCmd.Flags().
-		BoolVarP(&servLogsFollow, "follow", "f", false, "Stream new log entries as they arrive; mutually exclusive with --end-time")
+		BoolVarP(&servLogsOptions.Follow, "follow", "f", false, "Stream new log entries as they arrive; mutually exclusive with --end-time")
 	servLogsCmd.Flags().
-		StringVar(&servLogsSince, "since", "", logsSinceUsage)
+		StringVar(&servLogsOptions.Since, "since", "", logsSinceUsage)
 	servLogsCmd.Flags().
-		StringVar(&servLogsStartTime, "start-time", "", logsStartTimeUsage)
+		StringVar(&servLogsOptions.StartTime, "start-time", "", logsStartTimeUsage)
 	servLogsCmd.Flags().
-		StringVar(&servLogsEndTime, "end-time", "", "Absolute RFC3339 end timestamp (e.g. 2026-02-24T12:00:00Z); requires --start-time; mutually exclusive with --since and --follow")
+		StringVar(&servLogsOptions.EndTime, "end-time", "", "Absolute RFC3339 end timestamp (e.g. 2026-02-24T12:00:00Z); requires --start-time; mutually exclusive with --since and --follow")
 	servLogsCmd.Flags().
 		BoolVar(&servLogsRaw, "raw", false, "Output exact server JSON lines without formatting")
 	servLogsCmd.Flags().
@@ -1205,8 +1194,14 @@ func init() {
 	servLogsCmd.Flags().
 		BoolVar(&servLogsTimestamps, "timestamps", false, "Include platform log timestamps")
 	servLogsCmd.Flags().
-		IntVar(&servLogsLimit, "limit", 0, logsLimitUsage)
+		IntVar(&servLogsOptions.Limit, "limit", 0, logsLimitUsage)
 	indexLogsLimits(servLogsCmd)
+	servLogsCmd.Flags().
+		StringVar(&servLogsOptions.Message, "message", "", "Case-insensitive RE2 regular expression matched against the log line")
+	addChoiceFlag(
+		servLogsCmd, &servLogsOptions.Level, "level", "", "JSON log severity", mcpLogLevels,
+	)
+	indexFlag(servLogsCmd, "message", "regular expression")
 	servLogsCmd.MarkFlagsMutuallyExclusive("raw", "fields")
 	servLogsCmd.MarkFlagsMutuallyExclusive("raw", "all-fields")
 	servLogsCmd.MarkFlagsMutuallyExclusive("decode", "fields")
