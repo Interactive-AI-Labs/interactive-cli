@@ -366,30 +366,6 @@ func TestAPIClientListScores(t *testing.T) {
 	}
 }
 
-func TestAPIClientCreateScoreRequiresAPIKey(t *testing.T) {
-	client, err := NewAPIClient(
-		"https://api.example.com",
-		5*time.Second,
-		"",
-		"",
-		[]*http.Cookie{{Name: "session", Value: "abc"}},
-	)
-	if err != nil {
-		t.Fatalf("NewAPIClient() error = %v", err)
-	}
-
-	_, _, err = client.CreateScore(context.Background(), "org-1", "proj-1", ScoreCreateBody{
-		Name:  "quality",
-		Value: 1,
-	})
-	if err == nil {
-		t.Fatal("expected error, got nil")
-	}
-	if !strings.Contains(err.Error(), "--api-key") {
-		t.Fatalf("error = %v, want api key guidance", err)
-	}
-}
-
 func TestAPIClientCreateScoreAndDeleteTraces(t *testing.T) {
 	var capturedCreateBody ScoreCreateBody
 	var capturedDeleteBody string
@@ -1043,6 +1019,28 @@ func TestPromptListQuery(t *testing.T) {
 			}
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("query (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestAnnotationFromScore(t *testing.T) {
+	half := 0.5
+	tests := []struct {
+		name  string
+		value any
+		want  AnnotationBody
+	}{
+		{"numeric is the value", 0.5, AnnotationBody{Value: &half}},
+		{"boolean 1 is the True label", 1, AnnotationBody{StringValue: "True"}},
+		{"boolean 0 is the False label", 0, AnnotationBody{StringValue: "False"}},
+		{"categorical is the label", "good", AnnotationBody{StringValue: "good"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := AnnotationFromScore(ScoreCreateBody{Value: tt.value})
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("AnnotationFromScore() = %+v, want %+v", got, tt.want)
 			}
 		})
 	}

@@ -74,22 +74,6 @@ func PrepareScoreListOptions(opts platform.ScoreListOptions) (platform.ScoreList
 }
 
 func BuildScoreCreateBody(input ScoreCreateInput) (platform.ScoreCreateBody, error) {
-	targetCount := 0
-	if strings.TrimSpace(input.TraceID) != "" {
-		targetCount++
-	}
-	if strings.TrimSpace(input.ObservationID) != "" {
-		targetCount++
-	}
-	if strings.TrimSpace(input.SessionID) != "" {
-		targetCount++
-	}
-	if targetCount != 1 {
-		return platform.ScoreCreateBody{}, fmt.Errorf(
-			"exactly one of --trace-id, --observation-id, or --session-id is required",
-		)
-	}
-
 	valueRaw := strings.TrimSpace(input.Value)
 
 	dataType := strings.ToUpper(strings.TrimSpace(input.DataType))

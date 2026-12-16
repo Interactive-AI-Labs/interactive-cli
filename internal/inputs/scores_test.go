@@ -113,14 +113,15 @@ func TestBuildScoreCreateBody(t *testing.T) {
 			wantValue: "good",
 		},
 		{
-			name: "rejects multiple targets",
+			name: "observation with its trace",
 			input: ScoreCreateInput{
 				Name:          "quality",
 				TraceID:       "trace-1",
 				ObservationID: "obs-1",
 				Value:         "1",
 			},
-			wantErr: true,
+			wantErr:   false,
+			wantValue: 1.0,
 		},
 		{
 			name: "rejects invalid metadata",

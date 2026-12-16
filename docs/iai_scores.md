@@ -4,7 +4,7 @@ Read and write evaluation scores
 
 ### Synopsis
 
-Manage observability scores. Read commands work with API key or session login; write commands are API key only.
+Manage observability scores. Signed in, create and update write annotations by you; delete needs an API key.
 
 ### Options
 
@@ -27,4 +27,5 @@ Manage observability scores. Read commands work with API key or session login; w
 * [iai scores create](iai_scores_create.md)	 - Create a score
 * [iai scores delete](iai_scores_delete.md)	 - Delete a score
 * [iai scores list](iai_scores_list.md)	 - List scores
+* [iai scores update](iai_scores_update.md)	 - Update an annotation
 
