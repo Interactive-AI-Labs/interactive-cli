@@ -6,8 +6,7 @@ Update an annotation
 
 Change the value or comment of an annotation, whoever wrote it.
 
-Signed in only. Pass --data-type to read --value as that type; without it, a number is the value and anything else a category label.
-Omitted --comment and --queue-id keep the stored ones; --comment "" clears the comment.
+Signed in only.
 
 ```
 iai scores update <score-id> [flags]
@@ -24,13 +23,13 @@ iai scores update <score-id> [flags]
 ### Options
 
 ```
-      --comment string        New comment
-      --data-type string      How to read --value (NUMERIC|CATEGORICAL|BOOLEAN|TEXT)
+      --comment string        New comment; omitted keeps it, "" clears it
+      --data-type string      How to read --value; omitted, a number is the value and anything else a label (NUMERIC|CATEGORICAL|BOOLEAN|CORRECTION|TEXT)
   -h, --help                  help for update
       --json                  Output raw API response as JSON
   -o, --organization string   Organization name that owns the project
   -p, --project string        Project name
-      --queue-id string       Queue the edit comes from
+      --queue-id string       Queue the edit comes from; omitted keeps the stored one
       --value string          New score value
       --yaml                  Output raw API response as YAML
 ```

@@ -1,6 +1,7 @@
 package inputs
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -119,6 +120,7 @@ func BuildAnnotationUpdateBody(
 	value, dataType string,
 	comment, queueID *string,
 ) (platform.AnnotationUpdateBody, error) {
+	value = strings.TrimSpace(value)
 	dataType = strings.ToUpper(strings.TrimSpace(dataType))
 	if dataType == "" {
 		if _, err := strconv.ParseFloat(value, 64); err == nil {
@@ -127,7 +129,7 @@ func BuildAnnotationUpdateBody(
 			dataType = "CATEGORICAL"
 		}
 	}
-	parsed, err := parseScoreValue(dataType, strings.TrimSpace(value))
+	parsed, err := parseScoreValue(dataType, value)
 	if err != nil {
 		return platform.AnnotationUpdateBody{}, err
 	}
@@ -140,6 +142,17 @@ func BuildAnnotationUpdateBody(
 		Comment:     comment,
 		QueueID:     queueID,
 	}, nil
+}
+
+// CheckAnnotationCreate refuses a signed-in create the annotation route can't take.
+func CheckAnnotationCreate(id, configID string) error {
+	if strings.TrimSpace(id) != "" {
+		return errors.New("--id needs a project API key; signed in, Platform derives the score ID")
+	}
+	if strings.TrimSpace(configID) == "" {
+		return errors.New("signed in, a score needs --config-id; iai score-configs list shows them")
+	}
+	return nil
 }
 
 func parseScoreValue(dataType, raw string) (any, error) {
