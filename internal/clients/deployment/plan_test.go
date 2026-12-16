@@ -54,6 +54,27 @@ func TestDecodeChanged(t *testing.T) {
 	}
 }
 
+func TestDecodeWarning(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want string
+	}{
+		{name: "warning", body: `{"message":"ok","warning":"take care"}`, want: "take care"},
+		{name: "no warning", body: `{"message":"ok"}`},
+		{name: "unexpected type", body: `{"message":"ok","warning":{"text":"x"}}`},
+		{name: "empty body", body: ``},
+		{name: "not json", body: `replaced`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := decodeWarning([]byte(tt.body)); got != tt.want {
+				t.Fatalf("decodeWarning(%q) = %q, want %q", tt.body, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestDecodePlan(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -73,6 +94,15 @@ func TestDecodePlan(t *testing.T) {
 			name: "unchanged",
 			body: `{"changed":false,"type":"image"}`,
 			want: &Plan[CreateJobBody]{Config: CreateJobBody{Type: "image"}},
+		},
+		{
+			name: "changed with a warning",
+			body: `{"changed":true,"type":"image","warning":"take care"}`,
+			want: &Plan[CreateJobBody]{
+				Changed: true,
+				Config:  CreateJobBody{Type: "image"},
+				Warning: "take care",
+			},
 		},
 		{
 			name:    "not json",

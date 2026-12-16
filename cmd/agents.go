@@ -187,7 +187,7 @@ Env names starting with IAI_MCP_ are reserved.`,
 		fmt.Fprintln(out)
 		fmt.Fprintf(out, "Submitting create request for agent %q...\n", agentName)
 
-		serverMessage, err := deployClient.CreateAgent(
+		serverMessage, warning, err := deployClient.CreateAgent(
 			cmd.Context(),
 			pCtx.orgId,
 			pCtx.projectId,
@@ -200,6 +200,9 @@ Env names starting with IAI_MCP_ are reserved.`,
 
 		if serverMessage != "" {
 			fmt.Fprintln(out, serverMessage)
+		}
+		if warning != "" {
+			fmt.Fprintf(cmd.ErrOrStderr(), "Warning: %s\n", warning)
 		}
 
 		return nil
@@ -380,7 +383,7 @@ config diff.`,
 		fmt.Fprintln(out)
 		fmt.Fprintf(out, "Submitting update request for agent %q...\n", agentName)
 
-		serverMessage, err := deployClient.PatchAgent(
+		serverMessage, warning, err := deployClient.PatchAgent(
 			cmd.Context(),
 			pCtx.orgId,
 			pCtx.projectId,
@@ -393,6 +396,9 @@ config diff.`,
 
 		if serverMessage != "" {
 			fmt.Fprintln(out, serverMessage)
+		}
+		if warning != "" {
+			fmt.Fprintf(cmd.ErrOrStderr(), "Warning: %s\n", warning)
 		}
 
 		return nil

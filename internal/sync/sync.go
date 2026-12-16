@@ -265,7 +265,14 @@ func Agents(
 		existingByName[a.Name] = a
 	}
 
-	return syncResources(
+	var warnings []string
+	warn := func(name, warning string) {
+		if warning != "" {
+			warnings = append(warnings, fmt.Sprintf("Warning: agent %q: %s\n", name, warning))
+		}
+	}
+
+	result, err := syncResources(
 		warnW,
 		existingByName,
 		desired,
@@ -274,11 +281,16 @@ func Agents(
 			resource:  "agent",
 			allowFlag: "agents",
 			create: func(name string, body deployment.CreateAgentBody) error {
-				_, err := deployClient.CreateAgent(ctx, orgId, projectId, name, body)
+				_, warning, err := deployClient.CreateAgent(ctx, orgId, projectId, name, body)
+				warn(name, warning)
 				return err
 			},
 			update: func(name string, body deployment.CreateAgentBody) (bool, error) {
-				return deployClient.PutAgent(ctx, orgId, projectId, name, body)
+				changed, warning, err := deployClient.PutAgent(ctx, orgId, projectId, name, body)
+				if changed {
+					warn(name, warning)
+				}
+				return changed, err
 			},
 			delete: func(name string) error {
 				_, err := deployClient.DeleteAgent(ctx, orgId, projectId, name)
@@ -289,6 +301,10 @@ func Agents(
 			},
 		},
 	)
+	for _, warning := range warnings {
+		fmt.Fprint(warnW, warning)
+	}
+	return result, err
 }
 
 func Databases(
