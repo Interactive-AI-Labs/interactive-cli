@@ -119,17 +119,16 @@ func rootAgentsHelp() string {
 		width = max(width, len(a.Name))
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "\n  Agents in %s:", where)
 	for i, a := range agents {
 		if i == helpAgentLimit {
-			fmt.Fprintf(&b, "\n    … %d more: iai agents list", len(agents)-i)
+			fmt.Fprintf(&b, "\n  … %d more: iai agents list", len(agents)-i)
 			break
 		}
 		status := output.AgentStatus(a.Status)
 		if strings.EqualFold(a.Name, selected) {
 			status += " (selected)"
 		}
-		fmt.Fprintf(&b, "\n    %-*s  %s", width, a.Name, status)
+		fmt.Fprintf(&b, "\n  %-*s  %s", width, a.Name, status)
 	}
 	return b.String()
 }

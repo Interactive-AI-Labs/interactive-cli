@@ -37,9 +37,9 @@ func TestRootAgentsHelp(t *testing.T) {
 		{"offline", "acme/prod", "bot-0", nil, errors.New("offline"), "Couldn't list the agents: iai agents list"},
 		{"piped", "acme/prod", "bot-0", nil, errors.New("offline"), ""},
 		{"no agents", "acme/prod", "bot-0", nil, nil, "No agents yet in acme / prod."},
-		{"selected", "acme/prod", "bot-0", agents(2), nil, "Agents in acme / prod:|bot-0 Running (selected)|bot-1 Running"},
-		{"labels", "acme/prod", "", []deployment.AgentOutput{{Name: "bot-0", Status: "RolloutFailed"}, {Name: "bot-1", Status: "draft"}, {Name: "bot-2", Status: "weird"}}, nil, "Agents in acme / prod:|bot-0 Failed|bot-1 Draft|bot-2 Weird"},
-		{"capped", "acme/prod", "bot-0", agents(12), nil, "Agents in acme / prod:|bot-0 Running (selected)|bot-1 Running|bot-2 Running|bot-3 Running|bot-4 Running|bot-5 Running|bot-6 Running|bot-7 Running|bot-8 Running|bot-9 Running|… 2 more: iai agents list"},
+		{"selected", "acme/prod", "bot-0", agents(2), nil, "bot-0 Running (selected)|bot-1 Running"},
+		{"labels", "acme/prod", "", []deployment.AgentOutput{{Name: "bot-0", Status: "RolloutFailed"}, {Name: "bot-1", Status: "draft"}, {Name: "bot-2", Status: "weird"}}, nil, "bot-0 Failed|bot-1 Draft|bot-2 Weird"},
+		{"capped", "acme/prod", "bot-0", agents(12), nil, "bot-0 Running (selected)|bot-1 Running|bot-2 Running|bot-3 Running|bot-4 Running|bot-5 Running|bot-6 Running|bot-7 Running|bot-8 Running|bot-9 Running|… 2 more: iai agents list"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			projectAgents = func(context.Context) (string, []deployment.AgentOutput, error) {
