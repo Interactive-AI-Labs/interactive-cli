@@ -8,15 +8,12 @@ import (
 
 func TestNameCache(t *testing.T) {
 	tests := []struct {
-		name    string
-		age     time.Duration // age of the stored entry
-		dropped []string      // keys dropped after storing
-		wantId  string
+		name   string
+		age    time.Duration // age of the stored entry
+		wantId string
 	}{
-		{"fresh entry hits", time.Minute, nil, "org-1"},
-		{"expired entry misses", nameCacheTTL + time.Second, nil, ""},
-		{"dropped entry misses", 0, []string{"org:acme"}, ""},
-		{"other dropped key keeps entry", 0, []string{"project:org-1:support"}, "org-1"},
+		{"fresh entry hits", time.Minute, "org-1"},
+		{"expired entry misses", nameCacheTTL + time.Second, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -25,7 +22,6 @@ func TestNameCache(t *testing.T) {
 			c.writeNameCache(map[string]nameCacheEntry{
 				"org:acme": {Id: "org-1", At: time.Now().Add(-tt.age).Unix()},
 			})
-			c.dropIds(tt.dropped)
 			id, _ := c.cachedId("org:acme")
 			if id != tt.wantId {
 				t.Fatalf("cachedId = %q, want %q", id, tt.wantId)

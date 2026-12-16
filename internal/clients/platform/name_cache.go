@@ -50,7 +50,6 @@ func (c *APIClient) cachedId(key string) (string, bool) {
 	if !ok || !fresh(e, time.Now()) {
 		return "", false
 	}
-	c.usedCacheKeys = append(c.usedCacheKeys, key)
 	return e.Id, true
 }
 
@@ -66,14 +65,6 @@ func (c *APIClient) storeId(key, id string) {
 		}
 	}
 	entries[key] = nameCacheEntry{Id: id, At: now.Unix()}
-	c.writeNameCache(entries)
-}
-
-func (c *APIClient) dropIds(keys []string) {
-	entries := c.readNameCache()
-	for _, k := range keys {
-		delete(entries, k)
-	}
 	c.writeNameCache(entries)
 }
 

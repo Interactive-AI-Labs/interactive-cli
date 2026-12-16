@@ -29,7 +29,6 @@ type APIClient struct {
 	cachedProjectId   string
 	cachedProjectName string
 	nameCachePath     string
-	usedCacheKeys     []string
 }
 
 type Organization struct {
@@ -108,11 +107,6 @@ func (c *APIClient) do(req *http.Request) (*http.Response, error) {
 		}
 		if err != nil {
 			return nil, err
-		}
-		if resp.StatusCode == http.StatusNotFound && len(c.usedCacheKeys) > 0 {
-			// The cached ids this request used may be stale; drop only those.
-			c.dropIds(c.usedCacheKeys)
-			c.usedCacheKeys = nil
 		}
 		if !shouldRetry(resp.StatusCode, attempt, replayable) {
 			return resp, nil
