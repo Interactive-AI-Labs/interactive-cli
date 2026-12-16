@@ -6,6 +6,7 @@ import (
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/deployment"
 	"github.com/google/go-cmp/cmp"
+	"github.com/spf13/pflag"
 )
 
 func TestServiceLogsOptions(t *testing.T) {
@@ -25,8 +26,10 @@ func TestServiceLogsOptions(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
-			servLogsOptions = deployment.LogsOptions{}
-			t.Cleanup(func() { servLogsOptions = deployment.LogsOptions{} })
+			t.Cleanup(func() {
+				servLogsOptions = deployment.LogsOptions{}
+				servLogsCmd.Flags().VisitAll(func(f *pflag.Flag) { f.Changed = false })
+			})
 			if err := servLogsCmd.ParseFlags(tt.args); err != nil {
 				t.Fatal(err)
 			}
