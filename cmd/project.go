@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/deployment"
@@ -49,6 +51,9 @@ func loadOrgSession(org string, opts []resolveOpts) (*orgSession, error) {
 	client, err := platform.NewAPIClient(hostname, apiTimeout, token, apiKey, cookies)
 	if err != nil {
 		return nil, err
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		client.UseNameCache(filepath.Join(home, cfgDirName))
 	}
 	sess := session.NewSession(cfgDirName)
 	orgName, err := sess.ResolveOrganization(cfg.Organization, org)
