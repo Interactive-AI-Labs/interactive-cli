@@ -29,13 +29,14 @@ connection after creation with 'iai mcps tools <mcp_name>'; for OAuth, run
 successful create or anonymous tool discovery doesn't prove the credential
 works.
 
-OAuth (--auth-type oauth) uses the signed-in user's identity, even with your
-own app. For providers without automatic client registration (e.g. GitHub,
-Slack, Google Workspace), register an app and supply --client-id and
---client-secret (or --client-secret-stdin). Create reports the redirect URI
-to register and rejects missing registration details before sign-in.
-Rotate with 'iai mcps update --auth-type oauth --client-id ...'; this clears
-the stored token, so sign in again afterwards.
+OAuth (--auth-type oauth) uses the signed-in user's identity, whichever app
+runs the sign-in. Without --oauth-app, a --client-id selects your own app;
+otherwise the InteractiveAI app or automatic registration is used where the
+provider has one. Providers with neither (e.g. GitHub, Slack) need your own
+app. Create reports the redirect URI to register and rejects missing
+registration details before sign-in. Rotate with 'iai mcps update
+--oauth-app own --client-id ...'; this clears the stored token, so sign in
+again afterwards.
 
 Machine authentication (--auth-type client_credentials):
   - Requires --catalog-id and a registered app's --client-id and
@@ -68,6 +69,8 @@ iai mcps create <mcp_name> [flags]
   iai mcps create github --catalog-id github --credential-stdin < token.txt
   iai mcps create notion --catalog-id notion
   iai mcps create newrelic --catalog-id newrelic --auth-type oauth
+  iai mcps create gcal --catalog-id googlecalendar --oauth-app interactive
+  iai mcps create gcal --catalog-id googlecalendar --oauth-app own --client-id "$CLIENT_ID" --client-secret-stdin < secret.txt
   iai mcps create atlas --catalog-id mongodbatlas --client-id "$CLIENT_ID" --client-secret-stdin < secret.txt
   iai mcps create gh --catalog-id github --auth-type oauth --client-id "$CLIENT_ID" --client-secret-stdin < secret.txt
 ```
@@ -93,6 +96,7 @@ iai mcps create <mcp_name> [flags]
       --image-tag string            Container image tag (self-hosted)
       --image-type string           Self-hosted image type, internal by default on create; internal is the project's registry, platform is an image from 'iai mcps catalog' (internal|platform)
       --memory string               Memory in megabytes (M) or gigabytes (G) (e.g. 128M, 512M, 1G, 1.5G) (self-hosted, default 128M)
+      --oauth-app string            App that runs the OAuth sign-in, implies --auth-type oauth: interactive is the InteractiveAI app, with no client ID or secret; own is an app you registered at the provider and needs --client-id and --client-secret-stdin. Changing it signs the mcp out (interactive|own)
       --path string                 Endpoint path the mcp's own server exposes (self-hosted, default "/mcp")
       --port int                    Port the mcp's own server listens on (self-hosted, default 3000)
       --remote-url string           Remote MCP server URL — not platform-owned, dialed directly (custom remote mcp)

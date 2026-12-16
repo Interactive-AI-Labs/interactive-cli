@@ -41,6 +41,7 @@ var (
 	mcpClientID          string
 	mcpClientSecret      string
 	mcpClientSecretStdin bool
+	mcpOAuthApp          string
 	mcpAuthHeader        string
 	mcpAuthHeaderPfx     string
 	mcpStackId           string
@@ -81,6 +82,11 @@ var mcpsCmd = &cobra.Command{
 	Long: `Manage MCP servers for a project — self-hosted servers deployed in the
 platform, or remote servers hosted outside the platform: a custom URL or a
 catalog-backed provider whose URL and auth come from the curated catalog.
+
+An OAuth mcp signs in through an app at the provider: the InteractiveAI app,
+your own app, or one registered automatically. 'iai mcps catalog' shows which
+the provider supports, 'iai mcps describe' shows which an mcp uses, and
+--oauth-app on create and update picks it.
 
 Attach an mcp to an agent with '--mcp <name>' on 'iai agents create'/'update'.`,
 }
@@ -177,13 +183,14 @@ connection after creation with 'iai mcps tools <mcp_name>'; for OAuth, run
 successful create or anonymous tool discovery doesn't prove the credential
 works.
 
-OAuth (--auth-type oauth) uses the signed-in user's identity, even with your
-own app. For providers without automatic client registration (e.g. GitHub,
-Slack, Google Workspace), register an app and supply --client-id and
---client-secret (or --client-secret-stdin). Create reports the redirect URI
-to register and rejects missing registration details before sign-in.
-Rotate with 'iai mcps update --auth-type oauth --client-id ...'; this clears
-the stored token, so sign in again afterwards.
+OAuth (--auth-type oauth) uses the signed-in user's identity, whichever app
+runs the sign-in. Without --oauth-app, a --client-id selects your own app;
+otherwise the InteractiveAI app or automatic registration is used where the
+provider has one. Providers with neither (e.g. GitHub, Slack) need your own
+app. Create reports the redirect URI to register and rejects missing
+registration details before sign-in. Rotate with 'iai mcps update
+--oauth-app own --client-id ...'; this clears the stored token, so sign in
+again afterwards.
 
 Machine authentication (--auth-type client_credentials):
   - Requires --catalog-id and a registered app's --client-id and
@@ -208,6 +215,8 @@ Machine authentication (--auth-type client_credentials):
   iai mcps create github --catalog-id github --credential-stdin < token.txt
   iai mcps create notion --catalog-id notion
   iai mcps create newrelic --catalog-id newrelic --auth-type oauth
+  iai mcps create gcal --catalog-id googlecalendar --oauth-app interactive
+  iai mcps create gcal --catalog-id googlecalendar --oauth-app own --client-id "$CLIENT_ID" --client-secret-stdin < secret.txt
   iai mcps create atlas --catalog-id mongodbatlas --client-id "$CLIENT_ID" --client-secret-stdin < secret.txt
   iai mcps create gh --catalog-id github --auth-type oauth --client-id "$CLIENT_ID" --client-secret-stdin < secret.txt`,
 	Args: cobra.ExactArgs(1),
@@ -229,6 +238,17 @@ Machine authentication (--auth-type client_credentials):
 			return fmt.Errorf(
 				"--client-id and --client-secret (or --client-secret-stdin) must be passed together",
 			)
+		}
+		if cmd.Flags().Changed("oauth-app") {
+			if mcpAuthType == "" {
+				mcpAuthType = string(platform.McpAuthOAuth)
+			}
+			if err := validateMcpOAuthApp(
+				mcpOAuthApp, platform.McpAuthType(mcpAuthType), mcpClientID != "",
+				mcpClientSecret != "" || mcpClientSecretStdin,
+			); err != nil {
+				return err
+			}
 		}
 
 		cred, err := inputs.ResolveCredential(cmd.InOrStdin(), mcpCredential, mcpCredentialStdin)
@@ -315,6 +335,7 @@ Machine authentication (--auth-type client_credentials):
 			Type:         authType,
 			HeaderName:   utils.NilIfZero(mcpAuthHeader),
 			HeaderPrefix: utils.NilIfZero(mcpAuthHeaderPfx),
+			OAuthApp:     mcpOAuthApp,
 		}
 		if cred != "" || cmd.Flags().Changed("credential") || mcpCredentialStdin {
 			auth.Credential = &cred
@@ -323,6 +344,9 @@ Machine authentication (--auth-type client_credentials):
 			cmd.InOrStdin(), mcpClientSecret, mcpClientSecretStdin,
 		)
 		if err != nil {
+			return err
+		}
+		if err := requireClientSecret(mcpClientID, clientSecret); err != nil {
 			return err
 		}
 		if mcpClientID != "" {
@@ -347,7 +371,11 @@ Machine authentication (--auth-type client_credentials):
 			},
 		)
 		if err != nil {
-			return err
+			retry := ""
+			if mcpCatalogID != "" {
+				retry = "iai mcps create " + mcpName + " --catalog-id " + mcpCatalogID
+			}
+			return output.McpOAuthAppHint(err, retry)
 		}
 
 		mcpTypeName := deployment.McpTypeName(string(res.Backend))
@@ -416,10 +444,10 @@ configurations entirely.
 The type (self-hosted/remote) and, for remote mcps, the URL/catalog cannot
 change — delete and recreate instead. Self-hosted workload flags can be updated
 independently. Self-hosted auth fields can be updated independently; remote
-credential changes require --auth-type, and so does adding a credential to a
-self-hosted mcp created without one (e.g. --auth-type bearer). Changing the
-credential restarts the mcp and every agent attached to it, so a self-hosted
-mcp's server reads the new value from MCP_API_KEY.`,
+credential changes require --auth-type or --oauth-app, and adding a credential
+to a self-hosted mcp created without one requires --auth-type (e.g. --auth-type
+bearer). Changing the credential restarts the mcp and every agent attached to
+it, so a self-hosted mcp's server reads the new value from MCP_API_KEY.`,
 	Example: `  iai mcps update my-tool --image-tag v2
   iai mcps update my-tool --image-type platform --image-name gdrive --image-tag 1.0.0
   iai mcps update my-tool --memory 1G --cpu 500m
@@ -432,6 +460,8 @@ mcp's server reads the new value from MCP_API_KEY.`,
   iai mcps update acme --auth-type bearer --credential "$NEW_TOKEN"
   iai mcps update acme --auth-type custom --credential "$NEW_TOKEN" --auth-header X-Token --auth-header-prefix "Token "
   iai mcps update gh --auth-type oauth --client-id "$NEW_CLIENT_ID" --client-secret-stdin < secret.txt
+  iai mcps update gcal --oauth-app own --client-id "$CLIENT_ID" --client-secret-stdin < secret.txt
+  iai mcps update gcal --oauth-app interactive
   iai mcps update acme --description "notes for the team"`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -447,6 +477,7 @@ mcp's server reads the new value from MCP_API_KEY.`,
 			Type:         platform.McpAuthType(mcpAuthType),
 			HeaderName:   &mcpAuthHeader,
 			HeaderPrefix: &mcpAuthHeaderPfx,
+			OAuthApp:     mcpOAuthApp,
 		}
 		if cmd.Flags().Changed("credential") || mcpCredentialStdin {
 			auth.Credential = &cred
@@ -457,10 +488,13 @@ mcp's server reads the new value from MCP_API_KEY.`,
 		if err != nil {
 			return err
 		}
-		if cmd.Flags().Changed("client-id") {
+		if err := requireClientSecret(mcpClientID, clientSecret); err != nil {
+			return err
+		}
+		if mcpClientID != "" {
 			auth.ClientID = &mcpClientID
 		}
-		if cmd.Flags().Changed("client-secret") || mcpClientSecretStdin {
+		if clientSecret != "" {
 			auth.ClientSecret = &clientSecret
 		}
 
@@ -504,10 +538,12 @@ mcp's server reads the new value from MCP_API_KEY.`,
 			patch,
 		)
 		if err != nil {
-			return err
+			return output.McpOAuthAppHint(err, "iai mcps update "+mcpName)
 		}
 
-		fmt.Fprintf(out, "Updated %s — %s\n", mcpName, deployment.McpTypeName(string(res.Backend)))
+		fmt.Fprint(out, output.McpUpdated(
+			mcpName, deployment.McpTypeName(string(res.Backend)), mcpOAuthApp, current.OAuthClient,
+		))
 		return nil
 	},
 }
@@ -556,9 +592,10 @@ var mcpDescribeCmd = &cobra.Command{
 	Use:     "describe <mcp_name>",
 	Aliases: []string{"desc"},
 	Short:   "Show mcp details, verify state, and cached tools",
-	Long: `Show the mcp's record (type, connection URL, optional public endpoint and running
-image for self-hosted mcps, catalog origin) and its latest verify result — a tool
-count, not the tool list itself (see 'iai mcps tools').`,
+	Long: `Show the mcp's record (type, connection URL, the app an OAuth mcp signs in with,
+optional public endpoint and running image for self-hosted mcps, catalog origin)
+and its latest verify result — a tool count, not the tool list itself (see
+'iai mcps tools').`,
 	Example: `  iai mcps describe my-tool
   iai mcps describe my-tool --json`,
 	Args: cobra.ExactArgs(1),
@@ -719,7 +756,7 @@ connection stops working if your access does.`,
 			mcpName,
 		)
 		if err != nil {
-			return err
+			return output.McpOAuthAppHint(err, "iai mcps update "+mcpName)
 		}
 		if started.AuthorizeURL == "" {
 			return fmt.Errorf("sign-in response did not include a URL")
@@ -782,7 +819,7 @@ func catalogAuthType(entry *platform.McpCatalogEntry, explicit string) (string, 
 }
 
 func validateMcpBackendFlags(cmd *cobra.Command, backend platform.McpBackend) error {
-	flags := []string{"client-id", "client-secret", "client-secret-stdin"}
+	flags := []string{"client-id", "client-secret", "client-secret-stdin", "oauth-app"}
 	appliesTo := "a remote"
 	if backend == platform.McpBackendExternal {
 		flags = []string{
@@ -834,7 +871,8 @@ func validateMcpUpdateAuth(cmd *cobra.Command, backend platform.McpBackend) erro
 		"credential", "credential-stdin", "auth-header", "auth-header-prefix",
 		"client-id", "client-secret", "client-secret-stdin",
 	} {
-		if cmd.Flags().Changed(name) && !cmd.Flags().Changed("auth-type") {
+		if cmd.Flags().Changed(name) && !cmd.Flags().Changed("auth-type") &&
+			!cmd.Flags().Changed("oauth-app") {
 			return fmt.Errorf("--%s requires --auth-type", name)
 		}
 	}
@@ -843,6 +881,31 @@ func validateMcpUpdateAuth(cmd *cobra.Command, backend platform.McpBackend) erro
 		return err
 	}
 	authType := platform.McpAuthType(raw)
+	clientID, err := cmd.Flags().GetString("client-id")
+	if err != nil {
+		return err
+	}
+	secret, err := cmd.Flags().GetString("client-secret")
+	if err != nil {
+		return err
+	}
+	secretStdin, err := cmd.Flags().GetBool("client-secret-stdin")
+	if err != nil {
+		return err
+	}
+	hasID, hasSecret := clientID != "", secret != "" || secretStdin
+	if cmd.Flags().Changed("oauth-app") {
+		app, err := cmd.Flags().GetString("oauth-app")
+		if err != nil {
+			return err
+		}
+		if raw == "" {
+			authType = platform.McpAuthOAuth
+		}
+		if err := validateMcpOAuthApp(app, authType, hasID, hasSecret); err != nil {
+			return err
+		}
+	}
 	if authType == platform.McpAuthClientCredentials {
 		return errors.New(
 			"client_credentials auth cannot be changed in place; delete the mcp and " +
@@ -850,18 +913,47 @@ func validateMcpUpdateAuth(cmd *cobra.Command, backend platform.McpBackend) erro
 		)
 	}
 	// Rotation drops the old app's token, so half a pair signs the mcp out for nothing.
-	if authType == platform.McpAuthOAuth {
-		hasID := cmd.Flags().Changed("client-id")
-		hasSecret := cmd.Flags().Changed("client-secret") ||
-			cmd.Flags().Changed("client-secret-stdin")
-		if hasID != hasSecret {
-			return errors.New(
-				"rotating an oauth client needs --client-id and --client-secret " +
-					"(or --client-secret-stdin) together",
-			)
-		}
+	if authType == platform.McpAuthOAuth && hasID != hasSecret {
+		return errors.New(
+			"rotating an oauth client needs --client-id and --client-secret " +
+				"(or --client-secret-stdin) together",
+		)
 	}
 	return validateMcpCreateAuth(cmd, authType)
+}
+
+// requireClientSecret refuses a client id whose secret, once read from stdin, is empty.
+func requireClientSecret(clientID, secret string) error {
+	if clientID != "" && secret == "" {
+		return errors.New("--client-id needs a client secret; the one given is empty")
+	}
+	return nil
+}
+
+// validateMcpOAuthApp checks --oauth-app against the auth type and the client flags it needs or forbids.
+func validateMcpOAuthApp(
+	app string,
+	authType platform.McpAuthType,
+	hasClientID, hasSecret bool,
+) error {
+	switch app {
+	case platform.McpOAuthAppInteractive:
+		if hasClientID || hasSecret {
+			return errors.New(
+				"--oauth-app interactive uses the InteractiveAI app; drop --client-id and --client-secret",
+			)
+		}
+	case platform.McpOAuthAppOwn:
+		if !hasClientID || !hasSecret {
+			return errors.New("--oauth-app own requires --client-id and --client-secret-stdin")
+		}
+	default:
+		return fmt.Errorf("--oauth-app must be %s", strings.Join(mcpOAuthApps, " or "))
+	}
+	if authType != platform.McpAuthOAuth {
+		return errors.New("--oauth-app requires --auth-type oauth")
+	}
+	return nil
 }
 
 var mcpDisconnectCmd = &cobra.Command{
@@ -1059,6 +1151,15 @@ func init() {
 			StringVar(&mcpClientSecret, "client-secret", "", "Client secret of that app; write-only. Rotatable on oauth via update, delete-and-recreate on client_credentials. Prefer --client-secret-stdin")
 		c.Flags().
 			BoolVar(&mcpClientSecretStdin, "client-secret-stdin", false, "Read the client secret from stdin, keeping it out of shell history and the process list")
+		addChoiceFlag(
+			c,
+			&mcpOAuthApp,
+			"oauth-app",
+			"",
+			"App that runs the OAuth sign-in, implies --auth-type oauth: interactive is the InteractiveAI app, with no client ID or secret; own is an app you registered at the provider and needs --client-id and --client-secret-stdin. Changing it signs the mcp out",
+			mcpOAuthApps,
+		)
+		indexFlag(c, "oauth-app", "interactive|own")
 	}
 
 	for _, c := range []*cobra.Command{mcpCreateCmd, mcpUpdateCmd} {
@@ -1201,6 +1302,7 @@ func init() {
 var (
 	mcpTypes      = []string{deployment.McpTypeSelfHosted, deployment.McpTypeRemote}
 	mcpImageTypes = []string{"internal", "platform"}
+	mcpOAuthApps  = []string{platform.McpOAuthAppInteractive, platform.McpOAuthAppOwn}
 	mcpAuthTypes  = []string{
 		string(platform.McpAuthBearer), string(platform.McpAuthAPIKey),
 		string(platform.McpAuthCustom), string(platform.McpAuthNone),

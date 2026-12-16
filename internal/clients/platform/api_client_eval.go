@@ -20,13 +20,21 @@ import (
 func (c *APIClient) doAndRead(req *http.Request, action string) ([]byte, error) {
 	return c.doAndReadWith(req, action, func(status int, body []byte) error {
 		if msg := clients.ExtractServerMessage(body); msg != "" {
-			return errors.New(msg)
+			return &APIError{Code: clients.ExtractErrorCode(body), Message: msg}
 		}
 		return fmt.Errorf(
 			"failed to %s: server returned %d %s", action, status, http.StatusText(status),
 		)
 	})
 }
+
+// APIError is a refusal carrying the server's message and, when it sent one, its error code.
+type APIError struct {
+	Code    string
+	Message string
+}
+
+func (e *APIError) Error() string { return e.Message }
 
 // doAndReadWith is doAndRead with refusal building the error for a non-2xx response.
 func (c *APIClient) doAndReadWith(

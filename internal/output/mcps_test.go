@@ -3,6 +3,7 @@ package output
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -47,8 +48,8 @@ func TestPrintMcpCatalog(t *testing.T) {
 					SelfRegisters:    map[string]bool{"pkce": true},
 				},
 			},
-			want: "ID        TYPE     NAME      CATEGORY       SIGN-IN   PERMISSIONS\n" +
-				"dropbox   remote   Dropbox   Productivity   oauth     files.metadata.read, files.content.read (all required)\n",
+			want: "ID        TYPE     NAME      CATEGORY       SIGN-IN                            PERMISSIONS\n" +
+				"dropbox   remote   Dropbox   Productivity   oauth · registered automatically   files.metadata.read, files.content.read (all required)\n",
 		},
 		{
 			name: "provider publishes a grant the entry does not accept",
@@ -79,11 +80,28 @@ func TestPrintMcpCatalog(t *testing.T) {
 					SelfRegisters:   map[string]bool{"pkce": false},
 				},
 			},
-			want: "ID       TYPE     NAME     CATEGORY      SIGN-IN                             PERMISSIONS\n" +
-				"github   remote   GitHub   Development   oauth, bearer · needs admin setup   repo, read:org\n",
+			want: "ID       TYPE     NAME     CATEGORY      SIGN-IN                              PERMISSIONS\n" +
+				"github   remote   GitHub   Development   oauth, bearer · needs your own app   repo, read:org\n",
 		},
 		{
-			name: "provider that publishes a grant but not whether it registers us",
+			name: "provider the InteractiveAI app signs in to",
+			entries: []platform.McpCatalogEntry{
+				{
+					ID:                   "googlecalendar",
+					Name:                 "Google Calendar",
+					Category:             "Productivity",
+					Type:                 "remote",
+					AuthMethods:          []string{"oauth"},
+					GrantsAllowed:        []string{"pkce"},
+					SelfRegisters:        map[string]bool{"pkce": false},
+					PlatformAppAvailable: true,
+				},
+			},
+			want: "ID               TYPE     NAME              CATEGORY       SIGN-IN                     PERMISSIONS\n" +
+				"googlecalendar   remote   Google Calendar   Productivity   oauth · InteractiveAI app   —\n",
+		},
+		{
+			name: "provider that does not say whether it registers us is assumed to",
 			entries: []platform.McpCatalogEntry{
 				{
 					ID:            "gorgias",
@@ -94,8 +112,8 @@ func TestPrintMcpCatalog(t *testing.T) {
 					GrantsAllowed: []string{"pkce"},
 				},
 			},
-			want: "ID        TYPE     NAME      CATEGORY           SIGN-IN   PERMISSIONS\n" +
-				"gorgias   remote   Gorgias   Customer Support   oauth     —\n",
+			want: "ID        TYPE     NAME      CATEGORY           SIGN-IN                            PERMISSIONS\n" +
+				"gorgias   remote   Gorgias   Customer Support   oauth · registered automatically   —\n",
 		},
 		{
 			name:   "self-hosted images list before remote entries",
@@ -336,7 +354,7 @@ func TestMcpSignInDoesNotRepeatOauth(t *testing.T) {
 				AuthMethods:   []string{"oauth"},
 				GrantsAllowed: []string{"pkce"},
 			},
-			"oauth",
+			"oauth · registered automatically",
 		},
 		{
 			"oauth alongside another method",
@@ -344,7 +362,24 @@ func TestMcpSignInDoesNotRepeatOauth(t *testing.T) {
 				AuthMethods:   []string{"bearer", "oauth"},
 				GrantsAllowed: []string{"pkce"},
 			},
-			"oauth, bearer",
+			"oauth, bearer · registered automatically",
+		},
+		{
+			"legacy pkce key answers for authorization_code",
+			platform.McpCatalogEntry{
+				AuthMethods:   []string{"oauth", "bearer"},
+				GrantsAllowed: []string{"authorization_code"},
+				SelfRegisters: map[string]bool{"pkce": false},
+			},
+			"oauth, bearer · needs your own app",
+		},
+		{
+			"authorization_code wins over the legacy key",
+			platform.McpCatalogEntry{
+				AuthMethods:   []string{"oauth"},
+				SelfRegisters: map[string]bool{"authorization_code": true, "pkce": false},
+			},
+			"oauth · registered automatically",
 		},
 		{
 			"no grants recorded falls back to auth_methods as-is",
@@ -370,15 +405,48 @@ func TestPrintMcpDetail(t *testing.T) {
 		{
 			name: "unconnected oauth mcp is told to connect",
 			mcp: platform.McpSchema{
-				Name:     "asana",
-				Backend:  "external",
-				AuthType: utils.ToPtr("oauth"),
+				Name:        "asana",
+				Backend:     "external",
+				AuthType:    utils.ToPtr("oauth"),
+				OAuthClient: utils.ToPtr(platform.McpOAuthClientPlatformRegistered),
 			},
 			want: "Name:             asana\n" +
 				"Type:             remote\n" +
 				"Auth Type:        oauth\n" +
+				"Sign-in app:      Registered automatically\n" +
 				"Credential Set:   false\n" +
 				"Tools:            0 (needs a sign-in first — run 'iai mcps connect asana')\n",
+		},
+		{
+			name: "withdrawn oauth mcp is not told to connect",
+			mcp: platform.McpSchema{
+				Name:        "asana",
+				Backend:     "external",
+				AuthType:    utils.ToPtr("oauth"),
+				OAuthClient: utils.ToPtr(platform.McpOAuthClientCatalogWithdrawn),
+			},
+			want: "Name:             asana\n" +
+				"Type:             remote\n" +
+				"Auth Type:        oauth\n" +
+				"Sign-in app:      Unavailable: this provider was withdrawn from the catalog\n" +
+				"Credential Set:   false\n" +
+				"Tools:            0 (can't be signed in to again)\n",
+		},
+		{
+			name: "withdrawn oauth mcp keeps its tool count",
+			mcp: platform.McpSchema{
+				Name:        "asana",
+				Backend:     "external",
+				AuthType:    utils.ToPtr("oauth"),
+				OAuthClient: utils.ToPtr(platform.McpOAuthClientCatalogWithdrawn),
+				ToolCount:   46,
+			},
+			want: "Name:             asana\n" +
+				"Type:             remote\n" +
+				"Auth Type:        oauth\n" +
+				"Sign-in app:      Unavailable: this provider was withdrawn from the catalog\n" +
+				"Credential Set:   false\n" +
+				"Tools:            46 (can't be signed in to again)\n",
 		},
 		{
 			name: "connected oauth mcp is told where the tools are",
@@ -386,12 +454,14 @@ func TestPrintMcpDetail(t *testing.T) {
 				Name:          "asana",
 				Backend:       "external",
 				AuthType:      utils.ToPtr("oauth"),
+				OAuthClient:   utils.ToPtr(platform.McpOAuthClientCustomerSupplied),
 				HasCredential: true,
 				ToolCount:     46,
 			},
 			want: "Name:             asana\n" +
 				"Type:             remote\n" +
 				"Auth Type:        oauth\n" +
+				"Sign-in app:      Your own app\n" +
 				"Credential Set:   true\n" +
 				"Tools:            46 (see 'iai mcps tools asana')\n",
 		},
@@ -477,6 +547,187 @@ func TestPrintMcpDetail(t *testing.T) {
 			}
 			if diff := cmp.Diff(tt.want, buf.String()); diff != "" {
 				t.Errorf("PrintMcpDetail() mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestMcpSignInApp(t *testing.T) {
+	remoteOAuth := func(client *string) platform.McpSchema {
+		return platform.McpSchema{
+			Name:        "gcal",
+			Backend:     platform.McpBackendExternal,
+			AuthType:    utils.ToPtr("oauth"),
+			OAuthClient: client,
+		}
+	}
+	tests := []struct {
+		name string
+		mcp  platform.McpSchema
+		want string
+	}{
+		{
+			"InteractiveAI app",
+			remoteOAuth(utils.ToPtr(platform.McpOAuthClientPlatformApp)),
+			"InteractiveAI app (no setup needed)",
+		},
+		{
+			"customer's own app",
+			remoteOAuth(utils.ToPtr(platform.McpOAuthClientCustomerSupplied)),
+			"Your own app",
+		},
+		{
+			"automatic registration",
+			remoteOAuth(utils.ToPtr(platform.McpOAuthClientPlatformRegistered)),
+			"Registered automatically",
+		},
+		{
+			"a withdrawn provider cannot sign in again",
+			remoteOAuth(utils.ToPtr(platform.McpOAuthClientCatalogWithdrawn)),
+			"Unavailable: this provider was withdrawn from the catalog",
+		},
+		{
+			"no app yet points at the command that adds one",
+			remoteOAuth(nil),
+			"Needs your own app (add it with 'iai mcps update gcal --oauth-app own " +
+				"--client-id \"$CLIENT_ID\" --client-secret-stdin < secret.txt')",
+		},
+		{
+			"a value this CLI does not know is shown as sent",
+			remoteOAuth(utils.ToPtr("platform_shared")),
+			"platform_shared",
+		},
+		{
+			"legacy oauth name",
+			platform.McpSchema{
+				Backend:     platform.McpBackendExternal,
+				AuthType:    utils.ToPtr("oauth2"),
+				OAuthClient: utils.ToPtr(platform.McpOAuthClientPlatformApp),
+			},
+			"InteractiveAI app (no setup needed)",
+		},
+		{
+			"static credential has no sign-in app",
+			platform.McpSchema{
+				Backend:  platform.McpBackendExternal,
+				AuthType: utils.ToPtr("bearer"),
+			},
+			"",
+		},
+		{
+			"self-hosted mcp has no sign-in app",
+			platform.McpSchema{
+				Backend:  platform.McpBackendInternal,
+				AuthType: utils.ToPtr("oauth"),
+			},
+			"",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := McpSignInApp(tc.mcp); got != tc.want {
+				t.Errorf("McpSignInApp() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestMcpOAuthAppHint(t *testing.T) {
+	appRequired := &platform.APIError{
+		Code: platform.McpOAuthAppRequiredCode,
+		Message: "MCP 'gcal': Google Calendar needs an app for sign-in, and InteractiveAI " +
+			"doesn't provide one here. Ask your Google Calendar admin for the client ID " +
+			"and client secret of an OAuth app, then add them to this MCP",
+	}
+	update := "iai mcps update gcal"
+	tests := []struct {
+		name, command string
+		err           error
+		want          string
+	}{
+		{
+			"missing app gets the command that adds one",
+			update,
+			appRequired,
+			appRequired.Message + ":\n  iai mcps update gcal --oauth-app own " +
+				"--client-id \"$CLIENT_ID\" --client-secret-stdin < secret.txt",
+		},
+		{
+			"a trailing full stop is not doubled",
+			update,
+			&platform.APIError{
+				Code:    platform.McpOAuthAppRequiredCode,
+				Message: "Add your own app.",
+			},
+			"Add your own app:\n  iai mcps update gcal --oauth-app own " +
+				"--client-id \"$CLIENT_ID\" --client-secret-stdin < secret.txt",
+		},
+		{
+			"no command to suggest keeps the message alone",
+			"",
+			appRequired,
+			appRequired.Message,
+		},
+		{
+			"other refusals pass through",
+			update,
+			&platform.APIError{Code: "INVALID_REQUEST", Message: "bad name"},
+			"bad name",
+		},
+		{"errors without a code pass through", update, errors.New("timeout"), "timeout"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := McpOAuthAppHint(tc.err, tc.command)
+			if got.Error() != tc.want {
+				t.Errorf("McpOAuthAppHint() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestMcpUpdated(t *testing.T) {
+	platformApp := utils.ToPtr(platform.McpOAuthClientPlatformApp)
+	ownApp := utils.ToPtr(platform.McpOAuthClientCustomerSupplied)
+	registered := utils.ToPtr(platform.McpOAuthClientPlatformRegistered)
+	signInAgain := "Sign in again before it can be used:\n  iai mcps connect gcal\n"
+	tests := []struct {
+		name, oauthApp string
+		previous       *string
+		want           string
+	}{
+		{"no app change", "", ownApp, "Updated gcal — remote\n"},
+		{
+			"own app back to the InteractiveAI app removes the client",
+			"interactive", ownApp,
+			"Updated gcal — remote; it now signs in with the InteractiveAI app, and your own " +
+				"app's client is removed.\n" + signInAgain,
+		},
+		{
+			"registered app to the InteractiveAI app",
+			"interactive", registered,
+			"Updated gcal — remote; it now signs in with the InteractiveAI app.\n" + signInAgain,
+		},
+		{
+			"already on the InteractiveAI app changes nothing",
+			"interactive", platformApp,
+			"Updated gcal — remote; it already signs in with the InteractiveAI app.\n",
+		},
+		{
+			"own app",
+			"own", platformApp,
+			"Updated gcal — remote; it now signs in with your own app.\n" + signInAgain,
+		},
+		{
+			"own app on an mcp that had none",
+			"own", nil,
+			"Updated gcal — remote; it now signs in with your own app.\n" + signInAgain,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := McpUpdated("gcal", "remote", tc.oauthApp, tc.previous); got != tc.want {
+				t.Errorf("McpUpdated() = %q, want %q", got, tc.want)
 			}
 		})
 	}

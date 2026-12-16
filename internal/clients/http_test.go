@@ -112,6 +112,35 @@ func TestExtractServerMessage(t *testing.T) {
 	}
 }
 
+func TestExtractErrorCode(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want string
+	}{
+		{
+			"platform refusal nested in detail",
+			`{"detail":{"success":false,"error":{"code":"MCP_OAUTH_APP_REQUIRED","message":"m"}}}`,
+			"MCP_OAUTH_APP_REQUIRED",
+		},
+		{
+			"platform refusal at the top level",
+			`{"success":false,"error":{"code":"NOT_FOUND","message":"m"}}`,
+			"NOT_FOUND",
+		},
+		{"message without a code", `{"detail":{"error":{"message":"m"}}}`, ""},
+		{"plain string detail", `{"detail":"not found"}`, ""},
+		{"not json", `bad gateway`, ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := ExtractErrorCode([]byte(tc.body)); got != tc.want {
+				t.Errorf("ExtractErrorCode() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestExtractFileRefCandidates(t *testing.T) {
 	ambiguous := []byte(`{"detail":{"success":false,"error":{"code":"FILE_REF_AMBIGUOUS",` +
 		`"message":"ambiguous","details":{"candidates":[` +
