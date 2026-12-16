@@ -173,6 +173,14 @@ func TestBuildAnnotationUpdateBody(t *testing.T) {
 			false,
 		},
 		{
+			"padded number without a type is the value",
+			" 0.5 ",
+			"",
+			nil,
+			platform.AnnotationUpdateBody{Value: &half},
+			false,
+		},
+		{
 			"text without a type is a label",
 			"good",
 			"",

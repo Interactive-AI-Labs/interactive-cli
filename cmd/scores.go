@@ -282,8 +282,8 @@ Signed in only.`,
 		if cmd.Flags().Changed("comment") {
 			comment = &scoreUpdateComment
 		}
-		if scoreUpdateQueueID != "" {
-			queueID = &scoreUpdateQueueID
+		if q := strings.TrimSpace(scoreUpdateQueueID); q != "" {
+			queueID = &q
 		}
 		body, err := inputs.BuildAnnotationUpdateBody(
 			scoreUpdateValue, scoreUpdateDataType, comment, queueID,
