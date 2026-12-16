@@ -53,6 +53,9 @@ func TestRootAgentsHelp(t *testing.T) {
 			}
 			var got []string
 			for _, l := range strings.Split(rootAgentsHelp(), "\n") {
+				if l != "" && (!strings.HasPrefix(l, "  ") || l[2] == ' ') {
+					t.Errorf("line %q not at the command indent", l)
+				}
 				if l = strings.Join(strings.Fields(l), " "); l != "" {
 					got = append(got, l)
 				}
