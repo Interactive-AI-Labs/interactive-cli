@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"strconv"
 	"strings"
 	"time"
 
@@ -55,6 +56,14 @@ var (
 	scoreCreateOrg          string
 	scoreCreateProject      string
 
+	scoreUpdateValue   string
+	scoreUpdateComment string
+	scoreUpdateQueueID string
+	scoreUpdateJSON    bool
+	scoreUpdateYAML    bool
+	scoreUpdateOrg     string
+	scoreUpdateProject string
+
 	scoreDeleteOrg     string
 	scoreDeleteProject string
 )
@@ -64,7 +73,7 @@ var scoresCmd = &cobra.Command{
 	Aliases:          []string{"score"},
 	Short:            "Read and write evaluation scores",
 	GroupID:          groupImprovement,
-	Long:             `Manage observability scores. Read commands work with API key or session login; write commands are API key only.`,
+	Long:             `Manage observability scores. Signed in, create and update write annotations by you; delete needs an API key.`,
 	PersistentPreRun: chainRootPersistentPreRun,
 }
 
@@ -180,15 +189,35 @@ If --from-timestamp is not provided, defaults to 7 days ago.`,
 var scoresCreateCmd = &cobra.Command{
 	Use:   "create",
 	Short: "Create a score",
-	Long: `Create a score on exactly one target resource.
+	Long: `Create a score on a trace, an observation (with its trace) or a session.
 
-API key only; a session login or token is refused.`,
+Signed in, the score is an annotation by you: --config-id is required and the data type comes from the config.
+With an API key, it is an API score.`,
 	Example: `  iai scores create --name accuracy --value 0.95 --trace-id trace-abc123
   iai scores create --name relevance --value 1 --data-type NUMERIC --observation-id obs-xyz789 --comment "looks good"
-  iai scores create --name sentiment --value positive --data-type CATEGORICAL --session-id sess-456 --json`,
+  iai scores create --name sentiment --value positive --data-type CATEGORICAL --session-id sess-456 --json
+  iai scores create --name correct --value true --config-id config-123 --trace-id trace-abc123`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		out := cmd.OutOrStdout()
+
+		pCtx, apiClient, _, err := resolveProject(cmd.Context(), scoreCreateOrg, scoreCreateProject)
+		if err != nil {
+			return err
+		}
+
+		// Signed in, the score is an annotation, so its data type is the config's.
+		dataType := scoreCreateDataType
+		if !apiClient.UsesAPIKey() && !cmd.Flags().Changed("data-type") &&
+			scoreCreateConfigID != "" {
+			config, _, err := apiClient.GetScoreConfig(
+				cmd.Context(), pCtx.orgId, pCtx.projectId, scoreCreateConfigID,
+			)
+			if err != nil {
+				return err
+			}
+			dataType = config.DataType
+		}
 
 		body, err := inputs.BuildScoreCreateBody(inputs.ScoreCreateInput{
 			ID:            scoreCreateID,
@@ -196,7 +225,7 @@ API key only; a session login or token is refused.`,
 			TraceID:       scoreCreateTraceID,
 			ObservationID: scoreCreateObservation,
 			SessionID:     scoreCreateSessionID,
-			DataType:      scoreCreateDataType,
+			DataType:      dataType,
 			Value:         scoreCreateValue,
 			Comment:       scoreCreateComment,
 			MetadataJSON:  scoreCreateMetadataJSON,
@@ -204,11 +233,6 @@ API key only; a session login or token is refused.`,
 			ConfigID:      scoreCreateConfigID,
 			QueueID:       scoreCreateQueueID,
 		})
-		if err != nil {
-			return err
-		}
-
-		pCtx, apiClient, _, err := resolveProject(cmd.Context(), scoreCreateOrg, scoreCreateProject)
 		if err != nil {
 			return err
 		}
@@ -225,6 +249,52 @@ API key only; a session login or token is refused.`,
 		}
 
 		if scoreCreateYAML {
+			return output.PrintRawYAML(out, rawJSON)
+		}
+
+		return output.PrintScoreCreateResult(out, score)
+	},
+}
+
+var scoresUpdateCmd = &cobra.Command{
+	Use:   "update <score-id>",
+	Short: "Update an annotation",
+	Long: `Change the value or comment of an annotation, whoever wrote it.
+
+Signed in only. --value is a number for NUMERIC, a category label for CATEGORICAL, True or False for BOOLEAN.`,
+	Example: `  iai scores update score-abc123 --value 0.8
+  iai scores update score-abc123 --value False --comment "missed the refund policy"`,
+	Args: cobra.ExactArgs(1),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		out := cmd.OutOrStdout()
+
+		pCtx, apiClient, _, err := resolveProject(cmd.Context(), scoreUpdateOrg, scoreUpdateProject)
+		if err != nil {
+			return err
+		}
+
+		body := platform.AnnotationUpdateBody{
+			Comment: scoreUpdateComment,
+			QueueID: scoreUpdateQueueID,
+		}
+		if number, err := strconv.ParseFloat(scoreUpdateValue, 64); err == nil {
+			body.Value = &number
+		} else {
+			body.StringValue = scoreUpdateValue
+		}
+
+		score, rawJSON, err := apiClient.UpdateAnnotation(
+			cmd.Context(), pCtx.orgId, pCtx.projectId, strings.TrimSpace(args[0]), body,
+		)
+		if err != nil {
+			return err
+		}
+
+		if scoreUpdateJSON {
+			return output.PrintRawJSON(out, rawJSON)
+		}
+
+		if scoreUpdateYAML {
 			return output.PrintRawYAML(out, rawJSON)
 		}
 
@@ -268,7 +338,7 @@ API key only; a session login or token is refused.`,
 
 func init() {
 	indexJSONShape(scoresCmd, "env")
-	indexCommand(scoresCreateCmd, "API key only")
+	indexCommand(scoresUpdateCmd, "signed in only")
 	indexCommand(scoresDeleteCmd, "API key only")
 	scoresListCmd.Flags().StringVar(
 		&scoresFromTimestamp,
@@ -351,12 +421,27 @@ func init() {
 	_ = scoresCreateCmd.MarkFlagRequired("name")
 	_ = scoresCreateCmd.MarkFlagRequired("value")
 
+	scoresUpdateCmd.Flags().StringVar(&scoreUpdateValue, "value", "", "New score value")
+	scoresUpdateCmd.Flags().StringVar(&scoreUpdateComment, "comment", "", "New comment")
+	scoresUpdateCmd.Flags().
+		StringVar(&scoreUpdateQueueID, "queue-id", "", "Queue the edit comes from")
+	scoresUpdateCmd.Flags().
+		BoolVar(&scoreUpdateJSON, "json", false, "Output raw API response as JSON")
+	scoresUpdateCmd.Flags().
+		BoolVar(&scoreUpdateYAML, "yaml", false, "Output raw API response as YAML")
+	scoresUpdateCmd.MarkFlagsMutuallyExclusive("json", "yaml")
+	scoresUpdateCmd.Flags().
+		StringVarP(&scoreUpdateOrg, "organization", "o", "", "Organization name that owns the project")
+	scoresUpdateCmd.Flags().
+		StringVarP(&scoreUpdateProject, "project", "p", "", "Project name")
+	_ = scoresUpdateCmd.MarkFlagRequired("value")
+
 	scoresDeleteCmd.Flags().
 		StringVarP(&scoreDeleteOrg, "organization", "o", "", "Organization name that owns the project")
 	scoresDeleteCmd.Flags().
 		StringVarP(&scoreDeleteProject, "project", "p", "", "Project name")
 
-	scoresCmd.AddCommand(scoresListCmd, scoresCreateCmd, scoresDeleteCmd)
+	scoresCmd.AddCommand(scoresListCmd, scoresCreateCmd, scoresUpdateCmd, scoresDeleteCmd)
 	rootCmd.AddCommand(scoresCmd)
 }
 

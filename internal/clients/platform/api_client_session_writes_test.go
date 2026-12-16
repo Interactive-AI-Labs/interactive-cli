@@ -58,7 +58,22 @@ func TestSessionWrites(t *testing.T) {
 		{"create score", func(ctx context.Context, c *APIClient) error {
 			_, _, err := c.CreateScore(ctx, "o", "p", ScoreCreateBody{})
 			return err
-		}, refused("creating scores")},
+		}, sent},
+		{"update score", func(ctx context.Context, c *APIClient) error {
+			_, _, err := c.UpdateAnnotation(ctx, "o", "p", "s", AnnotationUpdateBody{})
+			return err
+		}, sent},
+		{"complete queue item", func(ctx context.Context, c *APIClient) error {
+			_, _, err := c.UpdateQueueItem(
+				ctx,
+				"o",
+				"p",
+				"q",
+				"i",
+				QueueItemUpdateBody{Status: "COMPLETED"},
+			)
+			return err
+		}, sent},
 		{"delete score", func(ctx context.Context, c *APIClient) error {
 			_, err := c.DeleteScore(ctx, "o", "p", "s")
 			return err

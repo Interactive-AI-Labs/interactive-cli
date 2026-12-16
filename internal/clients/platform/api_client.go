@@ -922,14 +922,79 @@ func (c *APIClient) ListScores(
 	return data.Scores, data.Meta, raw, nil
 }
 
-// CreateScore creates a score. Requires API key authentication.
+// AnnotationBody is a score written by the signed-in user; Platform derives the stored value from its config.
+type AnnotationBody struct {
+	Name          string   `json:"name"`
+	TraceID       string   `json:"trace_id,omitempty"`
+	ObservationID string   `json:"observation_id,omitempty"`
+	SessionID     string   `json:"session_id,omitempty"`
+	DataType      string   `json:"data_type"`
+	Value         *float64 `json:"value"`
+	StringValue   string   `json:"string_value,omitempty"`
+	Comment       string   `json:"comment,omitempty"`
+	Metadata      any      `json:"metadata,omitempty"`
+	Environment   string   `json:"environment,omitempty"`
+	ConfigID      string   `json:"config_id"`
+	QueueID       string   `json:"queue_id,omitempty"`
+}
+
+// AnnotationUpdateBody edits the value or comment of an annotation.
+type AnnotationUpdateBody struct {
+	Value       *float64 `json:"value"`
+	StringValue string   `json:"string_value,omitempty"`
+	Comment     string   `json:"comment,omitempty"`
+	QueueID     string   `json:"queue_id,omitempty"`
+}
+
+// AnnotationFromScore maps a parsed score onto the annotation route: labels for BOOLEAN, CATEGORICAL and TEXT.
+func AnnotationFromScore(body ScoreCreateBody) AnnotationBody {
+	annotation := AnnotationBody{
+		Name:          body.Name,
+		TraceID:       body.TraceID,
+		ObservationID: body.ObservationID,
+		SessionID:     body.SessionID,
+		DataType:      body.DataType,
+		Comment:       body.Comment,
+		Metadata:      body.Metadata,
+		Environment:   body.Environment,
+		ConfigID:      body.ConfigID,
+		QueueID:       body.QueueID,
+	}
+	switch value := body.Value.(type) {
+	case float64:
+		annotation.Value = &value
+	case int:
+		annotation.StringValue = map[int]string{1: "True", 0: "False"}[value]
+	case string:
+		annotation.StringValue = value
+	}
+	return annotation
+}
+
+// UsesAPIKey reports whether calls run as a project API key rather than a signed-in user.
+func (c *APIClient) UsesAPIKey() bool {
+	return c.isApiKeyMode
+}
+
+// CreateScore creates a score: an API key writes an API score, a signed-in user an annotation by them.
 func (c *APIClient) CreateScore(
 	ctx context.Context,
 	orgID, projectID string,
 	body ScoreCreateBody,
 ) (*ScoreInfo, json.RawMessage, error) {
-	if err := c.requireAPIKeyMode("creating scores"); err != nil {
-		return nil, nil, err
+	if !c.isApiKeyMode {
+		path := evalBasePath(orgID, projectID) + "/annotations"
+		data, raw, err := doCreate[ScoreInfo](
+			c,
+			ctx,
+			path,
+			AnnotationFromScore(body),
+			"create score",
+		)
+		if err != nil {
+			return nil, nil, err
+		}
+		return &data, raw, nil
 	}
 	path := evalBasePath(orgID, projectID) + "/scores"
 	data, raw, err := doCreate[scoreWrapper](c, ctx, path, body, "create score")
@@ -937,6 +1002,20 @@ func (c *APIClient) CreateScore(
 		return nil, nil, err
 	}
 	return &data.Score, raw, nil
+}
+
+// UpdateAnnotation edits an annotation, whoever wrote it. Requires a signed-in user.
+func (c *APIClient) UpdateAnnotation(
+	ctx context.Context,
+	orgID, projectID, scoreID string,
+	body AnnotationUpdateBody,
+) (*ScoreInfo, json.RawMessage, error) {
+	path := evalBasePath(orgID, projectID) + "/annotations/" + url.PathEscape(scoreID)
+	data, raw, err := doUpdate[ScoreInfo](c, ctx, path, body, "update score")
+	if err != nil {
+		return nil, nil, err
+	}
+	return &data, raw, nil
 }
 
 // DeleteScore deletes a score by ID. Requires API key authentication.
