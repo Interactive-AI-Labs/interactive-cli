@@ -60,14 +60,16 @@ type McpSchema struct {
 	HasCredential    bool        `json:"has_credential"`
 	CatalogID        *string     `json:"catalog_id,omitempty"`
 	Status           *string     `json:"status,omitempty"`
+	StatusMessage    *string     `json:"status_message,omitempty"`
 	VerifyStatus     *string     `json:"verify_status,omitempty"`
 	ToolCount        int         `json:"tool_count"`
 	AttachedAgents   []string    `json:"attached_agents"`
 	StackId          *string     `json:"stack_id,omitempty"`
 	Env              []McpEnvVar `json:"env,omitempty"`
 	// Secret names, never values.
-	SecretRefs []string  `json:"secret_refs,omitempty"`
-	Image      *McpImage `json:"image,omitempty"`
+	SecretRefs []string     `json:"secret_refs,omitempty"`
+	Image      *McpImage    `json:"image,omitempty"`
+	Schedule   *McpSchedule `json:"schedule,omitempty"`
 }
 
 type McpToolSchema struct {
@@ -135,6 +137,13 @@ type McpImage struct {
 	Tag        string `json:"tag"`
 }
 
+// McpSchedule mirrors deployment.Schedule; kept here so this package doesn't import deployment.
+type McpSchedule struct {
+	Uptime   string `json:"uptime,omitempty"`
+	Downtime string `json:"downtime,omitempty"`
+	Timezone string `json:"timezone,omitempty"`
+}
+
 type McpCreateWorkload struct {
 	Image    any         `json:"image"` // McpImage, or the deprecated "name:tag" string for an internal image
 	Port     int         `json:"port"`
@@ -145,7 +154,8 @@ type McpCreateWorkload struct {
 	StackId  string      `json:"stack_id,omitempty"`
 	Env      []McpEnvVar `json:"env,omitempty"`
 	// Secret names, never values.
-	SecretRefs []string `json:"secret_refs,omitempty"`
+	SecretRefs []string     `json:"secret_refs,omitempty"`
+	Schedule   *McpSchedule `json:"schedule,omitempty"`
 }
 
 type McpCreateRequest struct {

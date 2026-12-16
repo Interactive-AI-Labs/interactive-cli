@@ -13,8 +13,12 @@ Lists (--env, --secret) replace the entire current list when provided — pass
 every value you want to keep. --env can't set MCP_API_KEY while the mcp has a
 credential.
 
-Use --clear-env, --clear-secret, or --clear-stack-id to remove those
-configurations entirely.
+For schedules, passing --schedule-uptime auto-clears any existing downtime,
+and --schedule-downtime auto-clears any existing uptime. Pass --schedule-timezone
+alongside either to change the timezone.
+
+Use --clear-env, --clear-secret, --clear-schedule, or --clear-stack-id to remove
+those configurations entirely.
 
 The type (self-hosted/remote) and, for remote mcps, the URL/catalog cannot
 change — delete and recreate instead. Self-hosted workload flags can be updated
@@ -39,6 +43,8 @@ iai mcps update <mcp_name> [flags]
   iai mcps update my-tool --env ENV=dev --env SILENT_MODE=true --secret platform-dev --secret services-dev
   iai mcps update my-tool --clear-env
   iai mcps update my-tool --clear-stack-id
+  iai mcps update my-tool --schedule-uptime "Mon-Fri 07:30-20:30" --schedule-timezone Europe/Berlin
+  iai mcps update my-tool --clear-schedule
   iai mcps update my-tool --credential-stdin < token.txt
   iai mcps update acme --auth-type bearer --credential "$NEW_TOKEN"
   iai mcps update acme --auth-type custom --credential "$NEW_TOKEN" --auth-header X-Token --auth-header-prefix "Token "
@@ -53,6 +59,7 @@ iai mcps update <mcp_name> [flags]
       --auth-header-prefix string   Optional credential prefix for custom authentication (e.g. "Token ")
       --auth-type string            Authentication type, inferred on create; bearer sends Authorization: Bearer, api_key sends X-API-Key (bearer|api_key|custom|none|oauth|client_credentials)
       --clear-env                   Remove all environment variables from the mcp (self-hosted)
+      --clear-schedule              Remove the schedule configuration from the mcp (self-hosted)
       --clear-secret                Remove all secret references from the mcp (self-hosted)
       --clear-stack-id              Remove the mcp from its stack (self-hosted)
       --client-id string            Client ID of an app you registered at the provider; requires --catalog-id (oauth or client_credentials)
@@ -71,6 +78,9 @@ iai mcps update <mcp_name> [flags]
       --memory string               Memory in megabytes (M) or gigabytes (G) (e.g. 128M, 512M, 1G, 1.5G) (self-hosted, default 128M)
       --path string                 Endpoint path the mcp's own server exposes (self-hosted, default "/mcp")
       --port int                    Port the mcp's own server listens on (self-hosted, default 3000)
+      --schedule-downtime string    When the mcp should be scaled down (mutually exclusive with --schedule-uptime). Format: comma-separated entries of DAY_FROM-DAY_TO HH:MM-HH:MM. Example: 'Sat-Sun 00:00-24:00' (self-hosted)
+      --schedule-timezone string    IANA timezone for the schedule (e.g. Europe/Berlin, US/Eastern, UTC); required with --schedule-uptime or --schedule-downtime (self-hosted)
+      --schedule-uptime string      When the mcp should be running (mutually exclusive with --schedule-downtime). Format: comma-separated entries of DAY_FROM-DAY_TO HH:MM-HH:MM. Example: 'Mon-Fri 07:30-20:30' (self-hosted)
       --secret stringArray          Replaces the secret references; repeat for every entry to keep (self-hosted)
       --stack-id string             Stack ID to assign the mcp to (self-hosted)
 ```

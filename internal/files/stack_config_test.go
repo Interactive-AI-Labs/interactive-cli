@@ -392,10 +392,13 @@ mcps:
       name: docs
       tag: v1
     endpoint: true
+    schedule:
+      uptime: Mon-Fri 07:30-20:30
+      timezone: UTC
     auth:
       type: none
 `,
-			errContains: `mcp "docs": port, image, endpoint not allowed for remote mcps`,
+			errContains: `mcp "docs": port, image, endpoint, schedule not allowed for remote mcps`,
 		},
 		{
 			name: "remote mcp without auth type",
@@ -729,6 +732,7 @@ func TestMcpConfigToCreateRequest(t *testing.T) {
 				Image:     deployment.ImageSpec{Type: "internal", Name: "my-mcp", Tag: "v1"},
 				Resources: deployment.Resources{CPU: "250m", Memory: "512M"},
 				Endpoint:  true,
+				Schedule:  &deployment.Schedule{Uptime: "Mon-Fri 07:30-20:30", Timezone: "UTC"},
 				Auth:      deployment.McpAuthBody{Type: "none"},
 			},
 			want: deployment.CreateMcpBody{
@@ -738,6 +742,7 @@ func TestMcpConfigToCreateRequest(t *testing.T) {
 				Image:     deployment.ImageSpec{Type: "internal", Name: "my-mcp", Tag: "v1"},
 				Resources: deployment.Resources{CPU: "250m", Memory: "512M"},
 				Endpoint:  true,
+				Schedule:  &deployment.Schedule{Uptime: "Mon-Fri 07:30-20:30", Timezone: "UTC"},
 				Auth:      deployment.McpAuthBody{Type: "none"},
 				StackId:   "stack-123",
 			},
@@ -1033,6 +1038,7 @@ func TestMcpConfigFromDescribe(t *testing.T) {
 				Image:     deployment.ImageSpec{Type: "internal", Name: "my-mcp", Tag: "v1"},
 				Resources: deployment.Resources{CPU: "250m", Memory: "512M"},
 				Env:       []deployment.EnvVar{{Name: "K", Value: "V"}},
+				Schedule:  &deployment.Schedule{Downtime: "Sat-Sun 00:00-24:00", Timezone: "UTC"},
 			},
 			want: McpConfig{
 				Type:      "self-hosted",
@@ -1041,6 +1047,7 @@ func TestMcpConfigFromDescribe(t *testing.T) {
 				Image:     deployment.ImageSpec{Type: "internal", Name: "my-mcp", Tag: "v1"},
 				Resources: deployment.Resources{CPU: "250m", Memory: "512M"},
 				Env:       []deployment.EnvVar{{Name: "K", Value: "V"}},
+				Schedule:  &deployment.Schedule{Downtime: "Sat-Sun 00:00-24:00", Timezone: "UTC"},
 				Auth:      deployment.McpAuthBody{Type: "none"},
 			},
 		},

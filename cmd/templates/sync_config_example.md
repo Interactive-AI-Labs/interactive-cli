@@ -61,6 +61,9 @@ mcps:
       cpu: "250m"
     auth:
       type: none
+    schedule:
+      downtime: "Sat-Sun 00:00-24:00"
+      timezone: "Europe/Berlin"
   docs:
     type: remote
     catalogId: awsknowledge

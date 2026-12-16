@@ -94,7 +94,7 @@ func setEndpointPatch(patch deployment.UpdatePatch, endpoint bool, changed bool)
 	return setJSON(patch, "endpoint", endpoint)
 }
 
-// ScheduleInput collects the schedule-related flags both update commands accept.
+// ScheduleInput collects the schedule-related flags an update command accepts.
 type ScheduleInput struct {
 	Uptime          string
 	Downtime        string
@@ -122,9 +122,7 @@ func setStackIdPatch(patch deployment.UpdatePatch, stackId string, changed, clea
 	return setJSON(patch, "stackId", stackId)
 }
 
-// setSchedulePatch handles the schedule field for both services and agents:
-// emits null on Clear, builds a partial object from the changed sub-flags
-// otherwise. Rejects clear combined with any --schedule-* setter.
+// setSchedulePatch emits null on Clear or a partial object from the changed flags, never both.
 func setSchedulePatch(patch deployment.UpdatePatch, in ScheduleInput) error {
 	anySet := in.UptimeChanged || in.DowntimeChanged || in.TimezoneChanged
 	if in.Clear && anySet {

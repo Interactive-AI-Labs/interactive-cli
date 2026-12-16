@@ -62,6 +62,7 @@ iai mcps create <mcp_name> [flags]
   iai mcps create gdrive --image-type platform --image-name gdrive --image-tag 1.0.0 --port 8080 --memory 512M --cpu 250m
   iai mcps create my-tool --image-name my-mcp-server --image-tag v1 --port 8080 --memory 512M --cpu 250m --path /api/mcp --endpoint
   iai mcps create my-tool --image-name my-mcp-server --image-tag v1 --env ENV=dev --env SILENT_MODE=true --secret platform-dev
+  iai mcps create my-tool --image-name my-mcp-server --image-tag v1 --schedule-uptime "Mon-Fri 07:30-20:30" --schedule-timezone Europe/Berlin
   iai mcps create acme --remote-url https://mcp.acme.com/mcp --credential "$ACME_TOKEN"
   iai mcps create acme --remote-url https://mcp.acme.com/mcp --credential "$ACME_TOKEN" --auth-header X-Token --auth-header-prefix "Token "
   iai mcps create github --catalog-id github --credential "$GITHUB_TOKEN"
@@ -96,6 +97,9 @@ iai mcps create <mcp_name> [flags]
       --path string                 Endpoint path the mcp's own server exposes (self-hosted, default "/mcp")
       --port int                    Port the mcp's own server listens on (self-hosted, default 3000)
       --remote-url string           Remote MCP server URL — not platform-owned, dialed directly (custom remote mcp)
+      --schedule-downtime string    When the mcp should be scaled down (mutually exclusive with --schedule-uptime). Format: comma-separated entries of DAY_FROM-DAY_TO HH:MM-HH:MM. Example: 'Sat-Sun 00:00-24:00' (self-hosted)
+      --schedule-timezone string    IANA timezone for the schedule (e.g. Europe/Berlin, US/Eastern, UTC); required with --schedule-uptime or --schedule-downtime (self-hosted)
+      --schedule-uptime string      When the mcp should be running (mutually exclusive with --schedule-downtime). Format: comma-separated entries of DAY_FROM-DAY_TO HH:MM-HH:MM. Example: 'Mon-Fri 07:30-20:30' (self-hosted)
       --secret stringArray          Existing project secret whose keys become environment variables; repeatable (self-hosted)
       --stack-id string             Stack ID to assign the mcp to (self-hosted)
       --type string                 Mcp type; inferred from other flags if omitted (self-hosted|remote)

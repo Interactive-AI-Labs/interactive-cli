@@ -130,6 +130,31 @@ func TestValidateMcpBackendFlags(t *testing.T) {
 			backend: platform.McpBackendInternal,
 			flag:    "auth-header",
 		},
+		{name: "internal schedule", backend: platform.McpBackendInternal, flag: "schedule-uptime"},
+		{
+			name:    "external schedule uptime",
+			backend: platform.McpBackendExternal,
+			flag:    "schedule-uptime",
+			wantErr: "--schedule-uptime only applies to a self-hosted mcp",
+		},
+		{
+			name:    "external schedule downtime",
+			backend: platform.McpBackendExternal,
+			flag:    "schedule-downtime",
+			wantErr: "--schedule-downtime only applies to a self-hosted mcp",
+		},
+		{
+			name:    "external schedule timezone",
+			backend: platform.McpBackendExternal,
+			flag:    "schedule-timezone",
+			wantErr: "--schedule-timezone only applies to a self-hosted mcp",
+		},
+		{
+			name:    "external clear-schedule",
+			backend: platform.McpBackendExternal,
+			flag:    "clear-schedule=true",
+			wantErr: "--clear-schedule only applies to a self-hosted mcp",
+		},
 		{name: "external client id", backend: platform.McpBackendExternal, flag: "client-id"},
 		{
 			name:    "internal client id",
@@ -151,6 +176,7 @@ func TestValidateMcpBackendFlags(t *testing.T) {
 			for _, name := range []string{
 				"image-name", "image-tag", "image-type", "port", "path", "memory", "cpu",
 				"stack-id", "auth-header", "auth-header-prefix", "client-id", "client-secret",
+				"schedule-uptime", "schedule-downtime", "schedule-timezone",
 			} {
 				cmd.Flags().StringVar(&value, name, "", "")
 			}
@@ -160,6 +186,7 @@ func TestValidateMcpBackendFlags(t *testing.T) {
 			cmd.Flags().Bool("clear-secret", false, "")
 			cmd.Flags().Bool("endpoint", false, "")
 			cmd.Flags().Bool("clear-stack-id", false, "")
+			cmd.Flags().Bool("clear-schedule", false, "")
 			cmd.Flags().Bool("client-secret-stdin", false, "")
 			name, value, found := strings.Cut(tt.flag, "=")
 			if !found {

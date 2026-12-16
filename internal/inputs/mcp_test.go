@@ -281,3 +281,34 @@ func TestMcpCreateImage(t *testing.T) {
 		})
 	}
 }
+
+func TestMcpCreateSchedule(t *testing.T) {
+	tests := []struct {
+		name                       string
+		uptime, downtime, timezone string
+		want                       *platform.McpSchedule
+	}{
+		{name: "no flags is no schedule"},
+		{
+			name: "uptime", uptime: "Mon-Fri 07:30-20:30", timezone: "UTC",
+			want: &platform.McpSchedule{Uptime: "Mon-Fri 07:30-20:30", Timezone: "UTC"},
+		},
+		{
+			name: "downtime", downtime: "Sat-Sun 00:00-24:00", timezone: "UTC",
+			want: &platform.McpSchedule{Downtime: "Sat-Sun 00:00-24:00", Timezone: "UTC"},
+		},
+		{
+			name:     "timezone alone reaches the API",
+			timezone: "UTC",
+			want:     &platform.McpSchedule{Timezone: "UTC"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := McpCreateSchedule(tt.uptime, tt.downtime, tt.timezone)
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Fatal(diff)
+			}
+		})
+	}
+}
