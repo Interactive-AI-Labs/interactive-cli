@@ -38,30 +38,47 @@ func (c *APIClient) readNameCache() map[string]nameCacheEntry {
 	return entries
 }
 
+func fresh(e nameCacheEntry, now time.Time) bool {
+	return now.Sub(time.Unix(e.At, 0)) < nameCacheTTL
+}
+
 func (c *APIClient) cachedId(key string) (string, bool) {
 	if c.nameCachePath == "" {
 		return "", false
 	}
 	e, ok := c.readNameCache()[key]
-	if !ok || time.Since(time.Unix(e.At, 0)) >= nameCacheTTL {
+	if !ok || !fresh(e, time.Now()) {
 		return "", false
 	}
-	c.usedNameCache = true
+	c.usedCacheKeys = append(c.usedCacheKeys, key)
 	return e.Id, true
 }
 
-// storeId is best-effort; a lost write between processes only costs a refetch.
 func (c *APIClient) storeId(key, id string) {
 	if c.nameCachePath == "" {
 		return
 	}
 	entries := c.readNameCache()
+	now := time.Now()
 	for k, e := range entries {
-		if time.Since(time.Unix(e.At, 0)) >= nameCacheTTL {
+		if !fresh(e, now) {
 			delete(entries, k)
 		}
 	}
-	entries[key] = nameCacheEntry{Id: id, At: time.Now().Unix()}
+	entries[key] = nameCacheEntry{Id: id, At: now.Unix()}
+	c.writeNameCache(entries)
+}
+
+func (c *APIClient) dropIds(keys []string) {
+	entries := c.readNameCache()
+	for _, k := range keys {
+		delete(entries, k)
+	}
+	c.writeNameCache(entries)
+}
+
+// writeNameCache is best-effort; a lost write between processes only costs a refetch.
+func (c *APIClient) writeNameCache(entries map[string]nameCacheEntry) {
 	data, err := json.Marshal(entries)
 	if err != nil {
 		return

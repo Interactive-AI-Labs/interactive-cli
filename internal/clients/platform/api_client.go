@@ -9,7 +9,6 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/url"
-	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -30,7 +29,7 @@ type APIClient struct {
 	cachedProjectId   string
 	cachedProjectName string
 	nameCachePath     string
-	usedNameCache     bool
+	usedCacheKeys     []string
 }
 
 type Organization struct {
@@ -81,15 +80,19 @@ func NewAPIClient(
 
 const maxRetries = 4
 
-var retryBaseDelay = time.Second
+const retryBaseDelay = time.Second
 
 // retryDelay honours a Retry-After in seconds, else backs off exponentially with jitter.
 func retryDelay(retryAfter string, attempt int) time.Duration {
 	if secs, err := strconv.Atoi(strings.TrimSpace(retryAfter)); err == nil && secs >= 0 {
-		return min(time.Duration(secs)*time.Second, 30*time.Second)
+		return time.Duration(min(secs, 30)) * time.Second
 	}
 	d := retryBaseDelay << attempt
 	return d + rand.N(d/2+1)
+}
+
+func shouldRetry(status, attempt int, replayable bool) bool {
+	return status == http.StatusTooManyRequests && attempt < maxRetries && replayable
 }
 
 func (c *APIClient) do(req *http.Request) (*http.Response, error) {
@@ -106,11 +109,12 @@ func (c *APIClient) do(req *http.Request) (*http.Response, error) {
 		if err != nil {
 			return nil, err
 		}
-		if resp.StatusCode == http.StatusNotFound && c.usedNameCache {
-			// A cached id may be stale; the next call lists names again.
-			_ = os.Remove(c.nameCachePath)
+		if resp.StatusCode == http.StatusNotFound && len(c.usedCacheKeys) > 0 {
+			// The cached ids this request used may be stale; drop only those.
+			c.dropIds(c.usedCacheKeys)
+			c.usedCacheKeys = nil
 		}
-		if resp.StatusCode != http.StatusTooManyRequests || attempt == maxRetries || !replayable {
+		if !shouldRetry(resp.StatusCode, attempt, replayable) {
 			return resp, nil
 		}
 		wait := retryDelay(resp.Header.Get("Retry-After"), attempt)
