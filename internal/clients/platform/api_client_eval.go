@@ -907,6 +907,11 @@ func (c *APIClient) CreateQueueItem(
 	return &data.Item, raw, nil
 }
 
+// needsComplete is false for an item outside the queue (err) or one already completed.
+func needsComplete(item *QueueItemInfo, err error) bool {
+	return err == nil && item.Status != "COMPLETED"
+}
+
 func (c *APIClient) UpdateQueueItem(
 	ctx context.Context,
 	orgID, projectID, queueID, itemID string,
@@ -915,7 +920,7 @@ func (c *APIClient) UpdateQueueItem(
 	if !c.isApiKeyMode && body.Status == "COMPLETED" {
 		// The reviewer route takes no queue, so check the item is in this one first.
 		item, raw, err := c.GetQueueItem(ctx, orgID, projectID, queueID, itemID)
-		if err != nil || item.Status == "COMPLETED" {
+		if !needsComplete(item, err) {
 			return item, raw, err
 		}
 		path := evalBasePath(orgID, projectID) + "/annotation-queue-items/" +

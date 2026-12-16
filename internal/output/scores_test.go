@@ -2,6 +2,7 @@ package output
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/platform"
@@ -77,6 +78,20 @@ func TestPrintScoreCreateResultAndDeleteSuccess(t *testing.T) {
 		"Trace ID:    trace-1\n"
 	if got := buf.String(); got != wantCreate {
 		t.Errorf("create output mismatch\ngot:\n%q\nwant:\n%q", got, wantCreate)
+	}
+
+	buf.Reset()
+	score.Timestamp = ""
+	if err := PrintScoreResult(&buf, "Created", score); err != nil {
+		t.Fatalf("PrintScoreResult() error = %v", err)
+	}
+	if got, want := buf.String(), strings.Replace(
+		wantCreate,
+		"Timestamp:   2025-01-01\n",
+		"",
+		1,
+	); got != want {
+		t.Errorf("no-timestamp output mismatch\ngot:\n%q\nwant:\n%q", got, want)
 	}
 
 	buf.Reset()
