@@ -23,6 +23,14 @@ func ResolveCredential(in io.Reader, credential string, fromStdin bool) (string,
 	return strings.TrimRight(string(data), "\r\n"), nil
 }
 
+// McpCreateSchedule builds the create workload schedule; nil when no --schedule-* flag is set.
+func McpCreateSchedule(uptime, downtime, timezone string) *platform.McpSchedule {
+	if uptime == "" && downtime == "" && timezone == "" {
+		return nil
+	}
+	return &platform.McpSchedule{Uptime: uptime, Downtime: downtime, Timezone: timezone}
+}
+
 // McpCreateImage builds the create workload image; internal images keep the
 // "name:tag" string until every backend accepts the object form.
 func McpCreateImage(imageType, name, tag string) any {
@@ -42,6 +50,9 @@ type McpUpdateInput struct {
 	Description                         string
 	EnvVars                             []string
 	ClearEnv, ClearSecret, ClearStackID bool
+	ScheduleUptime, ScheduleDowntime    string
+	ScheduleTimezone                    string
+	ClearSchedule                       bool
 }
 
 // BuildMcpUpdatePatch keeps omitted fields distinct from explicit empty values.
@@ -118,6 +129,22 @@ func BuildMcpUpdatePatch(
 	}
 	if value, ok := stack["stackId"]; ok {
 		workload["stack_id"] = value
+	}
+
+	schedule := deployment.UpdatePatch{}
+	if err := setSchedulePatch(schedule, ScheduleInput{
+		Uptime:          in.ScheduleUptime,
+		Downtime:        in.ScheduleDowntime,
+		Timezone:        in.ScheduleTimezone,
+		UptimeChanged:   changed("schedule-uptime"),
+		DowntimeChanged: changed("schedule-downtime"),
+		TimezoneChanged: changed("schedule-timezone"),
+		Clear:           in.ClearSchedule,
+	}); err != nil {
+		return nil, err
+	}
+	if value, ok := schedule["schedule"]; ok {
+		workload["schedule"] = value
 	}
 
 	env, err := ResolveMcpEnvVars(in.EnvVars, changed("env"), in.ClearEnv)

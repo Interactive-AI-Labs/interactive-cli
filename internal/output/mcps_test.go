@@ -482,7 +482,7 @@ func TestPrintMcpDetail(t *testing.T) {
 	}
 }
 
-func TestPrintMcpDetailRendersEnvAndSecrets(t *testing.T) {
+func TestPrintMcpDetailRendersWorkloadBlocks(t *testing.T) {
 	tests := []struct {
 		name string
 		mcp  platform.McpSchema
@@ -509,6 +509,27 @@ func TestPrintMcpDetailRendersEnvAndSecrets(t *testing.T) {
 				"  DEBUG=1\n" +
 				"\n" +
 				"Secrets:   smoke-token, smoke-basic\n",
+		},
+		{
+			name: "a schedule renders after the secrets",
+			mcp: platform.McpSchema{
+				Name:       "scheduled",
+				Backend:    platform.McpBackendInternal,
+				SecretRefs: []string{"one"},
+				Schedule: &platform.McpSchedule{
+					Uptime: "Mon-Fri 07:30-20:30", Timezone: "Europe/Berlin",
+				},
+			},
+			want: "Name:             scheduled\n" +
+				"Type:             self-hosted\n" +
+				"Credential Set:   false\n" +
+				"Tools:            0 (see 'iai mcps tools scheduled')\n" +
+				"\n" +
+				"Secrets:   one\n" +
+				"\n" +
+				"Schedule:\n" +
+				"  Uptime:     Mon-Fri 07:30-20:30\n" +
+				"  Timezone:   Europe/Berlin\n",
 		},
 		{
 			name: "an mcp with neither renders neither block",

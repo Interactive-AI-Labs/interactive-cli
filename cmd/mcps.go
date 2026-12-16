@@ -49,6 +49,10 @@ var (
 	mcpClearEnv          bool
 	mcpClearSecret       bool
 	mcpClearStackID      bool
+	mcpScheduleUptime    string
+	mcpScheduleDowntime  string
+	mcpScheduleTimezone  string
+	mcpClearSchedule     bool
 )
 
 var mcpForce bool
@@ -202,6 +206,7 @@ Machine authentication (--auth-type client_credentials):
   iai mcps create gdrive --image-type platform --image-name gdrive --image-tag 1.0.0 --port 8080 --memory 512M --cpu 250m
   iai mcps create my-tool --image-name my-mcp-server --image-tag v1 --port 8080 --memory 512M --cpu 250m --path /api/mcp --endpoint
   iai mcps create my-tool --image-name my-mcp-server --image-tag v1 --env ENV=dev --env SILENT_MODE=true --secret platform-dev
+  iai mcps create my-tool --image-name my-mcp-server --image-tag v1 --schedule-uptime "Mon-Fri 07:30-20:30" --schedule-timezone Europe/Berlin
   iai mcps create acme --remote-url https://mcp.acme.com/mcp --credential "$ACME_TOKEN"
   iai mcps create acme --remote-url https://mcp.acme.com/mcp --credential "$ACME_TOKEN" --auth-header X-Token --auth-header-prefix "Token "
   iai mcps create github --catalog-id github --credential "$GITHUB_TOKEN"
@@ -302,6 +307,9 @@ Machine authentication (--auth-type client_credentials):
 				StackId:    mcpStackId,
 				Env:        env,
 				SecretRefs: secretRefs,
+				Schedule: inputs.McpCreateSchedule(
+					mcpScheduleUptime, mcpScheduleDowntime, mcpScheduleTimezone,
+				),
 			}
 		}
 
@@ -410,8 +418,12 @@ Lists (--env, --secret) replace the entire current list when provided — pass
 every value you want to keep. --env can't set MCP_API_KEY while the mcp has a
 credential.
 
-Use --clear-env, --clear-secret, or --clear-stack-id to remove those
-configurations entirely.
+For schedules, passing --schedule-uptime auto-clears any existing downtime,
+and --schedule-downtime auto-clears any existing uptime. Pass --schedule-timezone
+alongside either to change the timezone.
+
+Use --clear-env, --clear-secret, --clear-schedule, or --clear-stack-id to remove
+those configurations entirely.
 
 The type (self-hosted/remote) and, for remote mcps, the URL/catalog cannot
 change — delete and recreate instead. Self-hosted workload flags can be updated
@@ -428,6 +440,8 @@ mcp's server reads the new value from MCP_API_KEY.`,
   iai mcps update my-tool --env ENV=dev --env SILENT_MODE=true --secret platform-dev --secret services-dev
   iai mcps update my-tool --clear-env
   iai mcps update my-tool --clear-stack-id
+  iai mcps update my-tool --schedule-uptime "Mon-Fri 07:30-20:30" --schedule-timezone Europe/Berlin
+  iai mcps update my-tool --clear-schedule
   iai mcps update my-tool --credential-stdin < token.txt
   iai mcps update acme --auth-type bearer --credential "$NEW_TOKEN"
   iai mcps update acme --auth-type custom --credential "$NEW_TOKEN" --auth-header X-Token --auth-header-prefix "Token "
@@ -470,6 +484,8 @@ mcp's server reads the new value from MCP_API_KEY.`,
 			Endpoint: mcpEndpoint, StackId: mcpStackId, SecretRefs: mcpSecretRefs,
 			Auth: auth, Description: mcpDescription, EnvVars: mcpEnvVars,
 			ClearEnv: mcpClearEnv, ClearSecret: mcpClearSecret, ClearStackID: mcpClearStackID,
+			ScheduleUptime: mcpScheduleUptime, ScheduleDowntime: mcpScheduleDowntime,
+			ScheduleTimezone: mcpScheduleTimezone, ClearSchedule: mcpClearSchedule,
 		}, cmd.Flags().Changed)
 		if err != nil {
 			return err
@@ -789,6 +805,7 @@ func validateMcpBackendFlags(cmd *cobra.Command, backend platform.McpBackend) er
 			"image-type", "image-name", "image-tag", "port", "path", "memory", "cpu", "stack-id",
 			"endpoint",
 			"env", "secret", "clear-env", "clear-secret", "clear-stack-id",
+			"schedule-uptime", "schedule-downtime", "schedule-timezone", "clear-schedule",
 		}
 		appliesTo = "a self-hosted"
 	}
@@ -1103,6 +1120,12 @@ func init() {
 		c.Flags().
 			StringVar(&mcpStackId, "stack-id", "", "Stack ID to assign the mcp to (self-hosted)")
 		c.Flags().
+			StringVar(&mcpScheduleUptime, "schedule-uptime", "", "When the mcp should be running (mutually exclusive with --schedule-downtime). Format: comma-separated entries of DAY_FROM-DAY_TO HH:MM-HH:MM. Example: 'Mon-Fri 07:30-20:30' (self-hosted)")
+		c.Flags().
+			StringVar(&mcpScheduleDowntime, "schedule-downtime", "", "When the mcp should be scaled down (mutually exclusive with --schedule-uptime). Format: comma-separated entries of DAY_FROM-DAY_TO HH:MM-HH:MM. Example: 'Sat-Sun 00:00-24:00' (self-hosted)")
+		c.Flags().
+			StringVar(&mcpScheduleTimezone, "schedule-timezone", "", "IANA timezone for the schedule (e.g. Europe/Berlin, US/Eastern, UTC); required with --schedule-uptime or --schedule-downtime (self-hosted)")
+		c.Flags().
 			StringArrayVar(&mcpEnvVars, "env", nil, "Environment variable (NAME=VALUE); can be repeated (self-hosted)")
 		c.Flags().
 			StringArrayVar(&mcpSecretRefs, "secret", nil, "Existing project secret whose keys become environment variables; repeatable (self-hosted)")
@@ -1117,6 +1140,8 @@ func init() {
 		BoolVar(&mcpClearSecret, "clear-secret", false, "Remove all secret references from the mcp (self-hosted)")
 	mcpUpdateCmd.Flags().
 		BoolVar(&mcpClearStackID, "clear-stack-id", false, "Remove the mcp from its stack (self-hosted)")
+	mcpUpdateCmd.Flags().
+		BoolVar(&mcpClearSchedule, "clear-schedule", false, "Remove the schedule configuration from the mcp (self-hosted)")
 
 	addChoiceFlag(
 		mcpCreateCmd, &mcpType, "type", "",

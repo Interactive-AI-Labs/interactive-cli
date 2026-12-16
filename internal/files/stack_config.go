@@ -80,6 +80,7 @@ type McpConfig struct {
 	Env         []deployment.EnvVar    `yaml:"env,omitempty"         json:"env,omitempty"`
 	SecretRefs  []deployment.SecretRef `yaml:"secretRefs,omitempty"  json:"secretRefs,omitempty"`
 	Endpoint    bool                   `yaml:"endpoint,omitempty"    json:"endpoint,omitempty"`
+	Schedule    *deployment.Schedule   `yaml:"schedule,omitempty"    json:"schedule,omitempty"`
 	EndpointURL string                 `yaml:"endpointUrl,omitempty" json:"endpointUrl,omitempty"`
 	CatalogID   string                 `yaml:"catalogId,omitempty"   json:"catalogId,omitempty"`
 	Auth        deployment.McpAuthBody `yaml:"auth,omitempty"        json:"auth"`
@@ -250,6 +251,7 @@ func (m McpConfig) ToCreateRequest(stackId string) deployment.CreateMcpBody {
 		Env:         m.Env,
 		SecretRefs:  m.SecretRefs,
 		Endpoint:    m.Endpoint,
+		Schedule:    m.Schedule,
 		EndpointURL: m.EndpointURL,
 		CatalogID:   m.CatalogID,
 		Auth:        m.Auth,
@@ -280,6 +282,7 @@ func validateRemoteMcp(name string, mcp McpConfig) error {
 		{"env", len(mcp.Env) > 0},
 		{"secretRefs", len(mcp.SecretRefs) > 0},
 		{"endpoint", mcp.Endpoint},
+		{"schedule", mcp.Schedule != nil},
 	} {
 		if field.set {
 			selfHostedOnly = append(selfHostedOnly, field.key)
@@ -449,6 +452,7 @@ func McpConfigFromDescribe(mcp *deployment.DescribeMcpResponse) McpConfig {
 		Env:        mcp.Env,
 		SecretRefs: mcp.SecretRefs,
 		Endpoint:   mcp.Endpoint != nil && mcp.Endpoint.Public != "",
+		Schedule:   mcp.Schedule,
 		Auth:       auth,
 		Headers:    mcp.Headers,
 	}
