@@ -914,8 +914,9 @@ func (c *APIClient) UpdateQueueItem(
 ) (*QueueItemInfo, json.RawMessage, error) {
 	if !c.isApiKeyMode && body.Status == "COMPLETED" {
 		// The reviewer route takes no queue, so check the item is in this one first.
-		if _, _, err := c.GetQueueItem(ctx, orgID, projectID, queueID, itemID); err != nil {
-			return nil, nil, err
+		item, raw, err := c.GetQueueItem(ctx, orgID, projectID, queueID, itemID)
+		if err != nil || item.Status == "COMPLETED" {
+			return item, raw, err
 		}
 		path := evalBasePath(orgID, projectID) + "/annotation-queue-items/" +
 			url.PathEscape(itemID) + "/complete"

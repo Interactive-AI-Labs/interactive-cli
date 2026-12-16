@@ -385,7 +385,7 @@ func TestAPIClientCreateScoreAndDeleteTraces(t *testing.T) {
 			}
 			_, _ = io.WriteString(
 				w,
-				`{"success":true,"data":{"score":{"id":"score-1","name":"quality","value":1}}}`,
+				`{"success":true,"data":{"id":"score-1"}}`,
 			)
 		case r.Method == http.MethodDelete && r.URL.Path == "/api/platform/v1/organizations/org-1/projects/proj-1/traces":
 			body, _ := io.ReadAll(r.Body)
@@ -410,8 +410,8 @@ func TestAPIClientCreateScoreAndDeleteTraces(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateScore() error = %v", err)
 	}
-	if score.ID != "score-1" {
-		t.Fatalf("score ID = %q", score.ID)
+	if score.ID != "score-1" || score.Name != "quality" || score.TraceID != "trace-1" {
+		t.Fatalf("score = %#v", score)
 	}
 	if capturedCreateBody.TraceID != "trace-1" || capturedCreateBody.Name != "quality" {
 		t.Fatalf("captured create body = %#v", capturedCreateBody)
@@ -1041,6 +1041,39 @@ func TestAnnotationFromScore(t *testing.T) {
 			got := AnnotationFromScore(ScoreCreateBody{Value: tt.value})
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("AnnotationFromScore() = %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestAnnotationUpdateBodyKeepsOmittedFields(t *testing.T) {
+	empty, note := "", "note"
+	tests := []struct {
+		name string
+		body AnnotationUpdateBody
+		want string
+	}{
+		{
+			"omitted comment and queue",
+			AnnotationUpdateBody{StringValue: "good"},
+			`{"value":null,"string_value":"good"}`,
+		},
+		{
+			"empty comment clears it",
+			AnnotationUpdateBody{StringValue: "good", Comment: &empty},
+			`{"value":null,"string_value":"good","comment":""}`,
+		},
+		{
+			"comment set",
+			AnnotationUpdateBody{StringValue: "good", Comment: &note},
+			`{"value":null,"string_value":"good","comment":"note"}`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := json.Marshal(tt.body)
+			if err != nil || string(got) != tt.want {
+				t.Fatalf("Marshal() = %s, %v; want %s", got, err, tt.want)
 			}
 		})
 	}

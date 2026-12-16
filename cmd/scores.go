@@ -194,7 +194,7 @@ var scoresCreateCmd = &cobra.Command{
 Signed in, the score is an annotation by you: --config-id is required and the data type comes from the config.
 With an API key, it is an API score.`,
 	Example: `  iai scores create --name accuracy --value 0.95 --trace-id trace-abc123
-  iai scores create --name relevance --value 1 --data-type NUMERIC --observation-id obs-xyz789 --comment "looks good"
+  iai scores create --name relevance --value 1 --data-type NUMERIC --trace-id trace-abc123 --observation-id obs-xyz789 --comment "looks good"
   iai scores create --name sentiment --value positive --data-type CATEGORICAL --session-id sess-456 --json
   iai scores create --name correct --value true --config-id config-123 --trace-id trace-abc123`,
 	Args: cobra.NoArgs,
@@ -431,7 +431,7 @@ func init() {
 	scoresUpdateCmd.Flags().StringVar(&scoreUpdateComment, "comment", "", "New comment")
 	addChoiceFlag(
 		scoresUpdateCmd, &scoreUpdateDataType, "data-type", "", "How to read --value",
-		scoreDataTypes,
+		[]string{"NUMERIC", "CATEGORICAL", "BOOLEAN", "TEXT"},
 	)
 	scoresUpdateCmd.Flags().
 		StringVar(&scoreUpdateQueueID, "queue-id", "", "Queue the edit comes from")

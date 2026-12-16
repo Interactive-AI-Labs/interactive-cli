@@ -693,17 +693,9 @@ type ScoreCreateBody struct {
 	QueueID       string `json:"queue_id,omitempty"`
 }
 
-type ScoreCreateResult struct {
-	Score ScoreInfo `json:"score"`
-}
-
 type scoreListData struct {
 	Scores []ScoreInfo `json:"scores"`
 	Meta   CursorMeta  `json:"meta"`
-}
-
-type scoreWrapper struct {
-	Score ScoreInfo `json:"score"`
 }
 
 type DailyMetric struct {
@@ -1008,11 +1000,15 @@ func (c *APIClient) CreateScore(
 		return &data, raw, nil
 	}
 	path := evalBasePath(orgID, projectID) + "/scores"
-	data, raw, err := doCreate[scoreWrapper](c, ctx, path, body, "create score")
+	data, raw, err := doCreate[ScoreInfo](c, ctx, path, body, "create score")
 	if err != nil {
 		return nil, nil, err
 	}
-	return &data.Score, raw, nil
+	// The route answers only the id.
+	value, _ := json.Marshal(body.Value)
+	data.Name, data.DataType, data.Value, data.Comment = body.Name, body.DataType, value, body.Comment
+	data.TraceID, data.ObservationID, data.SessionID = body.TraceID, body.ObservationID, body.SessionID
+	return &data, raw, nil
 }
 
 // UpdateAnnotation edits an annotation, whoever wrote it. Requires a signed-in user.

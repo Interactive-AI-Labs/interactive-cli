@@ -17,7 +17,7 @@ iai scores create [flags]
 
 ```
   iai scores create --name accuracy --value 0.95 --trace-id trace-abc123
-  iai scores create --name relevance --value 1 --data-type NUMERIC --observation-id obs-xyz789 --comment "looks good"
+  iai scores create --name relevance --value 1 --data-type NUMERIC --trace-id trace-abc123 --observation-id obs-xyz789 --comment "looks good"
   iai scores create --name sentiment --value positive --data-type CATEGORICAL --session-id sess-456 --json
   iai scores create --name correct --value true --config-id config-123 --trace-id trace-abc123
 ```

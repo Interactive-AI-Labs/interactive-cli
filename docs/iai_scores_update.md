@@ -25,7 +25,7 @@ iai scores update <score-id> [flags]
 
 ```
       --comment string        New comment
-      --data-type string      How to read --value (NUMERIC|CATEGORICAL|BOOLEAN|CORRECTION)
+      --data-type string      How to read --value (NUMERIC|CATEGORICAL|BOOLEAN|TEXT)
   -h, --help                  help for update
       --json                  Output raw API response as JSON
   -o, --organization string   Organization name that owns the project
