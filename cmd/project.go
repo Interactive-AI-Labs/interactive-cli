@@ -52,7 +52,7 @@ func loadOrgSession(org string, opts []resolveOpts) (*orgSession, error) {
 	if err != nil {
 		return nil, err
 	}
-	if home, err := os.UserHomeDir(); err == nil {
+	if home, err := os.UserHomeDir(); err == nil && cacheNames {
 		client.UseNameCache(filepath.Join(home, cfgDirName))
 	}
 	sess := session.NewSession(cfgDirName)

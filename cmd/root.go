@@ -45,6 +45,7 @@ Use the subcommands below to manage your organizations, projects, agents, servic
 		SilenceUsage: true,
 		PersistentPreRun: func(cmd *cobra.Command, args []string) {
 			normalizeHostnames()
+			cacheNames = readVerbs[cmd.Name()]
 			if apiKey != "" && token != "" {
 				fmt.Fprintln(
 					cmd.ErrOrStderr(),
@@ -93,6 +94,15 @@ func withScheme(host string) string {
 		return host
 	}
 	return "https://" + host
+}
+
+// cacheNames lets read-only commands reuse cached name → id lookups; writes resolve live,
+// so a delete by an old name can't hit a project renamed in the last few minutes.
+var cacheNames bool
+
+var readVerbs = map[string]bool{
+	"list": true, "get": true, "describe": true, "logs": true, "log-fields": true,
+	"diff": true, "schema": true, "revisions": true, "versions": true,
 }
 
 // chainRootPersistentPreRun calls the root command's PersistentPreRun manually.
