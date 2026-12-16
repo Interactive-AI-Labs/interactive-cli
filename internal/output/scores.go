@@ -78,7 +78,6 @@ func PrintScoreList(
 	return nil
 }
 
-// PrintScoreResult describes a score after a write; verb is "Created" or "Updated".
 func PrintScoreResult(out io.Writer, verb string, score *platform.ScoreInfo) error {
 	w := NewDescribeWriter(out)
 	fmt.Fprintf(w, "%s score %q.\n", verb, score.ID)
