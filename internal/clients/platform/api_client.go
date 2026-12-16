@@ -6,9 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"net/http"
 	"net/url"
+	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -26,6 +29,8 @@ type APIClient struct {
 	cachedOrgName     string
 	cachedProjectId   string
 	cachedProjectName string
+	nameCachePath     string
+	usedNameCache     bool
 }
 
 type Organization struct {
@@ -74,15 +79,54 @@ func NewAPIClient(
 	return client, nil
 }
 
+const maxRetries = 4
+
+var retryBaseDelay = time.Second
+
+// retryDelay honours a Retry-After in seconds, else backs off exponentially with jitter.
+func retryDelay(retryAfter string, attempt int) time.Duration {
+	if secs, err := strconv.Atoi(strings.TrimSpace(retryAfter)); err == nil && secs >= 0 {
+		return min(time.Duration(secs)*time.Second, 30*time.Second)
+	}
+	d := retryBaseDelay << attempt
+	return d + rand.N(d/2+1)
+}
+
 func (c *APIClient) do(req *http.Request) (*http.Response, error) {
 	if err := clients.ApplyRequestHeaders(req, c.token, c.apiKey, c.cookies); err != nil {
 		return nil, err
 	}
-	resp, err := c.httpClient.Do(req)
-	if err != nil && req.Context().Err() != nil {
-		return nil, req.Context().Err()
+	ctx := req.Context()
+	replayable := req.Body == nil || req.Body == http.NoBody || req.GetBody != nil
+	for attempt := 0; ; attempt++ {
+		resp, err := c.httpClient.Do(req)
+		if err != nil && ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		if err != nil {
+			return nil, err
+		}
+		if resp.StatusCode == http.StatusNotFound && c.usedNameCache {
+			// A cached id may be stale; the next call lists names again.
+			_ = os.Remove(c.nameCachePath)
+		}
+		if resp.StatusCode != http.StatusTooManyRequests || attempt == maxRetries || !replayable {
+			return resp, nil
+		}
+		wait := retryDelay(resp.Header.Get("Retry-After"), attempt)
+		_, _ = io.Copy(io.Discard, resp.Body)
+		resp.Body.Close()
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(wait):
+		}
+		if req.GetBody != nil {
+			if req.Body, err = req.GetBody(); err != nil {
+				return nil, err
+			}
+		}
 	}
-	return resp, err
 }
 
 func (c *APIClient) newRequest(ctx context.Context, method, rawPath string) (*http.Request, error) {
@@ -228,6 +272,11 @@ func (c *APIClient) GetOrgIdByName(ctx context.Context, name string) (string, er
 		)
 	}
 
+	cacheKey := "org:" + strings.ToLower(name)
+	if id, ok := c.cachedId(cacheKey); ok {
+		return id, nil
+	}
+
 	orgs, err := c.ListOrganizations(ctx)
 	if err != nil {
 		return "", err
@@ -255,6 +304,7 @@ func (c *APIClient) GetOrgIdByName(ctx context.Context, name string) (string, er
 		return "", fmt.Errorf("organization name %q is ambiguous; please use a unique name", name)
 	}
 
+	c.storeId(cacheKey, matched[0].Id)
 	return matched[0].Id, nil
 }
 
@@ -337,6 +387,11 @@ func (c *APIClient) GetProjectByName(
 		)
 	}
 
+	cacheKey := "project:" + orgId + ":" + strings.ToLower(projectName)
+	if id, ok := c.cachedId(cacheKey); ok {
+		return id, nil
+	}
+
 	projects, err := c.ListProjects(ctx, orgId)
 	if err != nil {
 		return "", err
@@ -364,6 +419,7 @@ func (c *APIClient) GetProjectByName(
 		return "", fmt.Errorf("project name %q is ambiguous; please use a unique name", projectName)
 	}
 
+	c.storeId(cacheKey, matched[0].Id)
 	return matched[0].Id, nil
 }
 
