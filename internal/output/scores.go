@@ -84,7 +84,9 @@ func PrintScoreResult(out io.Writer, verb string, score *platform.ScoreInfo) err
 	fmt.Fprintf(w, "Name:\t%s\n", score.Name)
 	fmt.Fprintf(w, "Data Type:\t%s\n", score.DataType)
 	fmt.Fprintf(w, "Value:\t%s\n", formatScoreValue(score.Value))
-	fmt.Fprintf(w, "Timestamp:\t%s\n", LocalTime(score.Timestamp))
+	if score.Timestamp != "" {
+		fmt.Fprintf(w, "Timestamp:\t%s\n", LocalTime(score.Timestamp))
+	}
 	if score.TraceID != "" {
 		fmt.Fprintf(w, "Trace ID:\t%s\n", score.TraceID)
 	}

@@ -976,16 +976,6 @@ func (c *APIClient) CreateScore(
 	body ScoreCreateBody,
 ) (*ScoreInfo, json.RawMessage, error) {
 	if !c.isApiKeyMode {
-		if body.ID != "" {
-			return nil, nil, errors.New(
-				"--id needs a project API key; signed in, Platform derives the score ID",
-			)
-		}
-		if body.ConfigID == "" {
-			return nil, nil, errors.New(
-				"signed in, a score needs --config-id; iai score-configs list shows them",
-			)
-		}
 		path := evalBasePath(orgID, projectID) + "/annotations"
 		data, raw, err := doCreate[ScoreInfo](
 			c,

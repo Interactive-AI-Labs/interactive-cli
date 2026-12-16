@@ -1,6 +1,7 @@
 package inputs
 
 import (
+	"fmt"
 	"reflect"
 	"testing"
 
@@ -221,6 +222,33 @@ func TestBuildAnnotationUpdateBody(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("BuildAnnotationUpdateBody() = %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestCheckAnnotationCreate(t *testing.T) {
+	tests := []struct {
+		name, id, configID, want string
+	}{
+		{"config only", "", "c", "<nil>"},
+		{
+			"id refused",
+			"s",
+			"c",
+			"--id needs a project API key; signed in, Platform derives the score ID",
+		},
+		{
+			"config required",
+			"",
+			" ",
+			"signed in, a score needs --config-id; iai score-configs list shows them",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := fmt.Sprint(CheckAnnotationCreate(tt.id, tt.configID)); got != tt.want {
+				t.Fatalf("got %q, want %q", got, tt.want)
 			}
 		})
 	}

@@ -208,8 +208,12 @@ With an API key, it is an API score.`,
 
 		// Signed in, the score is an annotation, so its data type is the config's.
 		dataType := scoreCreateDataType
-		if !apiClient.UsesAPIKey() && !cmd.Flags().Changed("data-type") &&
-			scoreCreateConfigID != "" {
+		if !apiClient.UsesAPIKey() {
+			if err := inputs.CheckAnnotationCreate(scoreCreateID, scoreCreateConfigID); err != nil {
+				return err
+			}
+		}
+		if !apiClient.UsesAPIKey() && !cmd.Flags().Changed("data-type") {
 			config, _, err := apiClient.GetScoreConfig(
 				cmd.Context(), pCtx.orgId, pCtx.projectId, scoreCreateConfigID,
 			)
@@ -261,8 +265,7 @@ var scoresUpdateCmd = &cobra.Command{
 	Short: "Update an annotation",
 	Long: `Change the value or comment of an annotation, whoever wrote it.
 
-Signed in only. Pass --data-type to read --value as that type; without it, a number is the value and anything else a category label.
-Omitted --comment and --queue-id keep the stored ones; --comment "" clears the comment.`,
+Signed in only.`,
 	Example: `  iai scores update score-abc123 --value 0.8
   iai scores update score-abc123 --value no --data-type BOOLEAN --comment "missed the refund policy"
   iai scores update score-abc123 --value 1 --data-type CATEGORICAL`,
@@ -279,7 +282,7 @@ Omitted --comment and --queue-id keep the stored ones; --comment "" clears the c
 		if cmd.Flags().Changed("comment") {
 			comment = &scoreUpdateComment
 		}
-		if cmd.Flags().Changed("queue-id") {
+		if scoreUpdateQueueID != "" {
 			queueID = &scoreUpdateQueueID
 		}
 		body, err := inputs.BuildAnnotationUpdateBody(
@@ -428,13 +431,15 @@ func init() {
 	_ = scoresCreateCmd.MarkFlagRequired("value")
 
 	scoresUpdateCmd.Flags().StringVar(&scoreUpdateValue, "value", "", "New score value")
-	scoresUpdateCmd.Flags().StringVar(&scoreUpdateComment, "comment", "", "New comment")
+	scoresUpdateCmd.Flags().
+		StringVar(&scoreUpdateComment, "comment", "", `New comment; omitted keeps it, "" clears it`)
 	addChoiceFlag(
-		scoresUpdateCmd, &scoreUpdateDataType, "data-type", "", "How to read --value",
-		[]string{"NUMERIC", "CATEGORICAL", "BOOLEAN", "TEXT"},
+		scoresUpdateCmd, &scoreUpdateDataType, "data-type", "",
+		"How to read --value; omitted, a number is the value and anything else a label",
+		scoreDataTypes,
 	)
 	scoresUpdateCmd.Flags().
-		StringVar(&scoreUpdateQueueID, "queue-id", "", "Queue the edit comes from")
+		StringVar(&scoreUpdateQueueID, "queue-id", "", "Queue the edit comes from; omitted keeps the stored one")
 	scoresUpdateCmd.Flags().
 		BoolVar(&scoreUpdateJSON, "json", false, "Output raw API response as JSON")
 	scoresUpdateCmd.Flags().
@@ -455,4 +460,4 @@ func init() {
 	rootCmd.AddCommand(scoresCmd)
 }
 
-var scoreDataTypes = []string{"NUMERIC", "CATEGORICAL", "BOOLEAN", "CORRECTION"}
+var scoreDataTypes = []string{"NUMERIC", "CATEGORICAL", "BOOLEAN", "CORRECTION", "TEXT"}
