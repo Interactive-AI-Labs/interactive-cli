@@ -141,6 +141,9 @@ func PrintMcpDetail(out io.Writer, m *platform.McpSchema) error {
 	if m.Status != nil {
 		fmt.Fprintf(w, "Status:\t%s\n", *m.Status)
 	}
+	if m.StatusMessage != nil {
+		fmt.Fprintf(w, "Message:\t%s\n", *m.StatusMessage)
+	}
 	if m.Image != nil {
 		fmt.Fprintln(w, "Image:")
 		fmt.Fprintf(w, "  Type:\t%s\n", m.Image.Type)

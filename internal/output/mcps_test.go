@@ -368,6 +368,21 @@ func TestPrintMcpDetail(t *testing.T) {
 		want string
 	}{
 		{
+			name: "a status message renders under the status",
+			mcp: platform.McpSchema{
+				Name:          "asleep",
+				Backend:       platform.McpBackendInternal,
+				Status:        utils.ToPtr("Healthy"),
+				StatusMessage: utils.ToPtr("Scaled down to zero replicas"),
+			},
+			want: "Name:             asleep\n" +
+				"Type:             self-hosted\n" +
+				"Status:           Healthy\n" +
+				"Message:          Scaled down to zero replicas\n" +
+				"Credential Set:   false\n" +
+				"Tools:            0 (see 'iai mcps tools asleep')\n",
+		},
+		{
 			name: "unconnected oauth mcp is told to connect",
 			mcp: platform.McpSchema{
 				Name:     "asana",

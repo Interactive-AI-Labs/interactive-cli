@@ -60,6 +60,7 @@ type McpSchema struct {
 	HasCredential    bool        `json:"has_credential"`
 	CatalogID        *string     `json:"catalog_id,omitempty"`
 	Status           *string     `json:"status,omitempty"`
+	StatusMessage    *string     `json:"status_message,omitempty"`
 	VerifyStatus     *string     `json:"verify_status,omitempty"`
 	ToolCount        int         `json:"tool_count"`
 	AttachedAgents   []string    `json:"attached_agents"`
