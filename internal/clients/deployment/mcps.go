@@ -59,8 +59,9 @@ type CreateMcpBody struct {
 	// Auth is how the credential is sent.
 	Auth McpAuthBody `json:"auth"`
 	// Headers are extra non-secret request headers.
-	Headers map[string]string `json:"headers,omitempty"`
-	StackId string            `json:"stackId,omitempty"`
+	Headers  map[string]string `json:"headers,omitempty"`
+	StackId  string            `json:"stackId,omitempty"`
+	Schedule *Schedule         `json:"schedule,omitempty"`
 }
 
 // McpAuthBody is the auth block of a create/update request.
@@ -119,6 +120,7 @@ type DescribeMcpResponse struct {
 	Resources     Resources         `json:"resources,omitempty"`
 	Env           []EnvVar          `json:"env,omitempty"`
 	SecretRefs    []SecretRef       `json:"secretRefs,omitempty"`
+	Schedule      *Schedule         `json:"schedule,omitempty"`
 	// Tool count is in Verify.ToolCount; the full list comes from GetMcpTools.
 }
 

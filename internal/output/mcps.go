@@ -141,6 +141,9 @@ func PrintMcpDetail(out io.Writer, m *platform.McpSchema) error {
 	if m.Status != nil {
 		fmt.Fprintf(w, "Status:\t%s\n", *m.Status)
 	}
+	if m.StatusMessage != nil {
+		fmt.Fprintf(w, "Message:\t%s\n", *m.StatusMessage)
+	}
 	if m.Image != nil {
 		fmt.Fprintln(w, "Image:")
 		fmt.Fprintf(w, "  Type:\t%s\n", m.Image.Type)
@@ -177,6 +180,19 @@ func PrintMcpDetail(out io.Writer, m *platform.McpSchema) error {
 	if len(m.SecretRefs) > 0 {
 		fmt.Fprintln(w)
 		fmt.Fprintf(w, "Secrets:\t%s\n", strings.Join(m.SecretRefs, ", "))
+	}
+	if m.Schedule != nil {
+		fmt.Fprintln(w)
+		fmt.Fprintln(w, "Schedule:")
+		if m.Schedule.Uptime != "" {
+			fmt.Fprintf(w, "  Uptime:\t%s\n", m.Schedule.Uptime)
+		}
+		if m.Schedule.Downtime != "" {
+			fmt.Fprintf(w, "  Downtime:\t%s\n", m.Schedule.Downtime)
+		}
+		if m.Schedule.Timezone != "" {
+			fmt.Fprintf(w, "  Timezone:\t%s\n", m.Schedule.Timezone)
+		}
 	}
 	return w.Flush()
 }
