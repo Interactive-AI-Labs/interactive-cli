@@ -270,7 +270,7 @@ func (c *APIClient) GetOrgIdByName(ctx context.Context, name string) (string, er
 		)
 	}
 
-	cacheKey := "org:" + strings.ToLower(name)
+	cacheKey := "org:" + name
 	if id, ok := c.cachedId(cacheKey); ok {
 		return id, nil
 	}
@@ -385,7 +385,7 @@ func (c *APIClient) GetProjectByName(
 		)
 	}
 
-	cacheKey := "project:" + orgId + ":" + strings.ToLower(projectName)
+	cacheKey := "project:" + orgId + ":" + projectName
 	if id, ok := c.cachedId(cacheKey); ok {
 		return id, nil
 	}
