@@ -2,11 +2,6 @@
 
 Send a message to a channel
 
-### Synopsis
-
-Send a message to a channel. For in-app and email, --to picks the members by role
-(Owners, Admins, Members, "Everyone with access") or email; without it, Owners and Admins.
-
 ```
 iai channels send <id> [flags]
 ```
@@ -25,7 +20,7 @@ iai channels send <id> [flags]
   -h, --help             help for send
       --message string   Message text (required)
       --title string     Message title (required)
-      --to stringArray   In-app and email only: a role or member email; repeat for more
+      --to stringArray   In-app and email only: a role (Owners, Admins, Members, "Everyone with access") or member email; repeat for more. Default: Owners and Admins
 ```
 
 ### Options inherited from parent commands
