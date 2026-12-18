@@ -232,6 +232,13 @@ func init() {
 		alertRulesListCmd, alertRulesGetCmd, alertRulesCreateCmd, alertRulesUpdateCmd,
 		alertRulesDeleteCmd,
 	)
+	alertChannelsCmd := &cobra.Command{
+		Use:        "channels",
+		Aliases:    []string{"channel"},
+		Short:      "Manage channels; use 'iai channels' instead",
+		Deprecated: "use 'iai channels' instead",
+	}
+	alertChannelsCmd.AddCommand(channelCommands(true)...)
 	alertsCmd.AddCommand(alertRulesCmd, alertChannelsCmd)
 	rootCmd.AddCommand(alertsCmd)
 }

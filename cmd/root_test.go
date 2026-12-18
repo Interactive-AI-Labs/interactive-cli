@@ -38,6 +38,7 @@ func TestHelpGroups(t *testing.T) {
 		"metrics":                     groupGovernance,
 		"observations":                groupGovernance,
 		"alerts":                      groupGovernance,
+		"channels":                    groupGovernance,
 		"reports":                     groupGovernance,
 		"score-configs":               groupImprovement,
 		"scores":                      groupImprovement,

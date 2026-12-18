@@ -30,6 +30,5 @@ Requires iai login or JWT authentication.
 ### SEE ALSO
 
 * [iai](iai.md)	 - InteractiveAI's CLI
-* [iai alerts channels](iai_alerts_channels.md)	 - Manage the channels alert rules notify
 * [iai alerts rules](iai_alerts_rules.md)	 - Manage alert rules
 

@@ -1,28 +1,27 @@
-## iai alerts channels list
+## iai channels delete
 
-List an organization's alert channels
+Delete a channel
 
 ### Synopsis
 
-List an organization's alert channels. URLs and secrets are masked.
+Delete a channel. Alert rules stop notifying it.
 
 ```
-iai alerts channels list [flags]
+iai channels delete <id> [flags]
 ```
 
 ### Examples
 
 ```
-  iai alerts channels list
-  iai alerts channels list --json
+  iai channels delete 7d2e4b10
+  iai channels delete 7d2e4b10 -f
 ```
 
 ### Options
 
 ```
-  -h, --help   help for list
-      --json   Output raw API response as JSON
-      --yaml   Output raw API response as YAML
+  -f, --force   Skip the confirmation prompt
+  -h, --help    help for delete
 ```
 
 ### Options inherited from parent commands
@@ -32,10 +31,10 @@ iai alerts channels list [flags]
       --cfg-file string              Path to YAML config file with organization, project, and optional service definitions
       --deployment-hostname string   Hostname for the deployment API (default "https://deployment.interactive.ai")
       --hostname string              Hostname for the API (default "https://app.interactive.ai")
-  -o, --organization string          Organization name that owns the alerts
+  -o, --organization string          Organization name that owns the channels
 ```
 
 ### SEE ALSO
 
-* [iai alerts channels](iai_alerts_channels.md)	 - Manage the channels alert rules notify
+* [iai channels](iai_channels.md)	 - Manage an organization's Slack, Teams and webhook channels
 
