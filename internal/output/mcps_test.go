@@ -773,3 +773,85 @@ func TestMcpToolFailure(t *testing.T) {
 		})
 	}
 }
+
+func TestMcpConnectionRow(t *testing.T) {
+	t.Setenv("TZ", "Europe/Madrid")
+	connected, expires := "2026-12-18T09:00:00Z", "2026-12-18T10:00:00Z"
+	tests := []struct {
+		name string
+		conn platform.McpMemberConnection
+		want []string
+	}{
+		{
+			name: "a member with a live sign-in",
+			conn: platform.McpMemberConnection{
+				UserID: "111", Email: utils.ToPtr("ana@example.com"), Name: utils.ToPtr("Ana"),
+				ConnectedAt: &connected, ExpiresAt: &expires, Expired: utils.ToPtr(false),
+			},
+			want: []string{
+				"ana@example.com", "Ana", LocalTime(connected), LocalTime(expires), "111",
+			},
+		},
+		{
+			name: "an expired sign-in renews on next use",
+			conn: platform.McpMemberConnection{
+				UserID: "111", Email: utils.ToPtr("ana@example.com"),
+				ExpiresAt: &expires, Expired: utils.ToPtr(true),
+			},
+			want: []string{
+				"ana@example.com", "-", "-",
+				LocalTime(expires) + " (expired, renews on next use)", "111",
+			},
+		},
+		{
+			name: "control characters from a profile are neutralised",
+			conn: platform.McpMemberConnection{
+				UserID: "1\x1b2", Email: utils.ToPtr("ana@example.com\x07"),
+				Name: utils.ToPtr("\x1b[31mAna"),
+			},
+			want: []string{"ana@example.com\ufffd", "\ufffd[31mAna", "-", "-", "1\ufffd2"},
+		},
+		{
+			name: "a member who can't be named keeps the user id",
+			conn: platform.McpMemberConnection{UserID: "333"},
+			want: []string{"-", "-", "-", "-", "333"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if diff := cmp.Diff(tt.want, mcpConnectionRow(tt.conn)); diff != "" {
+				t.Errorf("row mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestPrintMcpConnections(t *testing.T) {
+	tests := []struct {
+		name        string
+		connections []platform.McpMemberConnection
+		want        string
+	}{
+		{name: "no one connected", want: "No one has connected their account to gmail.\n"},
+		{
+			name: "a member",
+			connections: []platform.McpMemberConnection{
+				{UserID: "111", Email: utils.ToPtr("ana@example.com")},
+			},
+			want: "EMAIL             NAME   CONNECTED   EXPIRES   USER ID\n" +
+				"ana@example.com   -      -           -         111\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			data := &platform.McpConnectionsData{Name: "gmail", Connections: tt.connections}
+			if err := PrintMcpConnections(&buf, data); err != nil {
+				t.Fatalf("PrintMcpConnections() error = %v", err)
+			}
+			if diff := cmp.Diff(tt.want, buf.String()); diff != "" {
+				t.Errorf("output mismatch (-want +got):\n%s", diff)
+			}
+		})
+	}
+}

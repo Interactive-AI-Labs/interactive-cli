@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 )
 
 type McpBackend string
@@ -444,6 +445,54 @@ func (c *APIClient) ConnectionStatus(
 func (c *APIClient) Disconnect(ctx context.Context, orgID, projectID, name string) error {
 	_, err := c.doDelete(ctx, c.mcpPath(orgID, projectID, name)+"/connection", "disconnect mcp")
 	return err
+}
+
+// McpMemberConnection is one member signed in to a personal mcp, never with their credential.
+type McpMemberConnection struct {
+	UserID      string  `json:"user_id"`
+	Email       *string `json:"email,omitempty"`
+	Name        *string `json:"name,omitempty"`
+	ConnectedAt *string `json:"connected_at,omitempty"`
+	ExpiresAt   *string `json:"expires_at,omitempty"`
+	Expired     *bool   `json:"expired,omitempty"`
+}
+
+type McpConnectionsData struct {
+	Name        string                `json:"name"`
+	Connections []McpMemberConnection `json:"connections"`
+}
+
+func (c *APIClient) ListMcpConnections(
+	ctx context.Context, orgID, projectID, name string,
+) (*McpConnectionsData, json.RawMessage, error) {
+	path := c.mcpPath(orgID, projectID, name) + "/connections"
+	data, raw, err := doGet[McpConnectionsData](c, ctx, path, "list mcp connections")
+	if err != nil {
+		return nil, nil, err
+	}
+	return &data, raw, nil
+}
+
+func (c *APIClient) RevokeMcpConnection(
+	ctx context.Context, orgID, projectID, name, userID string,
+) error {
+	path := c.mcpPath(orgID, projectID, name) + "/connections/" + url.PathEscape(userID)
+	_, err := c.doDelete(ctx, path, "revoke mcp connection")
+	return err
+}
+
+// FindMcpConnection matches a member by user id or, ignoring case, by email.
+func FindMcpConnection(
+	connections []McpMemberConnection, mcpName, member string,
+) (*McpMemberConnection, error) {
+	for i, conn := range connections {
+		if conn.UserID == member || (conn.Email != nil && strings.EqualFold(*conn.Email, member)) {
+			return &connections[i], nil
+		}
+	}
+	return nil, fmt.Errorf(
+		"%s has no connection to %s — see 'iai mcps connections list %s'", member, mcpName, mcpName,
+	)
 }
 
 func (c *APIClient) UpdateMcp(
