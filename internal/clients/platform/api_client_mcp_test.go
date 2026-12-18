@@ -519,3 +519,45 @@ func TestAgentMcps(t *testing.T) {
 		})
 	}
 }
+
+func TestFindMcpConnection(t *testing.T) {
+	ana, ben := "ana@example.com", "ben@example.com"
+	connections := []McpMemberConnection{
+		{UserID: "111", Email: &ana},
+		{UserID: "222", Email: &ben},
+		{UserID: "333"},
+	}
+	tests := []struct {
+		name    string
+		member  string
+		wantID  string
+		wantErr string
+	}{
+		{name: "by email", member: "ben@example.com", wantID: "222"},
+		{name: "email ignores case", member: "Ana@Example.com", wantID: "111"},
+		{name: "by user id", member: "222", wantID: "222"},
+		{name: "a member whose email can't be read", member: "333", wantID: "333"},
+		{
+			name:    "not connected",
+			member:  "cy@example.com",
+			wantErr: "cy@example.com has no connection to gmail — see 'iai mcps connections list gmail'",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := FindMcpConnection(connections, "gmail", tt.member)
+			if tt.wantErr != "" {
+				if err == nil || err.Error() != tt.wantErr {
+					t.Fatalf("error = %v, want %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("FindMcpConnection() error = %v", err)
+			}
+			if got.UserID != tt.wantID {
+				t.Errorf("user id = %q, want %q", got.UserID, tt.wantID)
+			}
+		})
+	}
+}

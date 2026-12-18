@@ -8,6 +8,9 @@ Manage MCP servers for a project — self-hosted servers deployed in the
 platform, or remote servers hosted outside the platform: a custom URL or a
 catalog-backed provider whose URL and auth come from the curated catalog.
 
+An OAuth mcp is shared (one account for the whole project) or personal (each
+member connects their own account).
+
 Attach an mcp to an agent with '--mcp <name>' on 'iai agents create'/'update'.
 
 ### Options
@@ -33,6 +36,7 @@ Attach an mcp to an agent with '--mcp <name>' on 'iai agents create'/'update'.
 * [iai mcps activate](iai_mcps_activate.md)	 - Activate a deactivated mcp in a project
 * [iai mcps catalog](iai_mcps_catalog.md)	 - Browse the MCP catalog
 * [iai mcps connect](iai_mcps_connect.md)	 - Sign in to an mcp that authenticates with your account
+* [iai mcps connections](iai_mcps_connections.md)	 - See and revoke members' connections to a personal mcp
 * [iai mcps create](iai_mcps_create.md)	 - Create an mcp in a project
 * [iai mcps deactivate](iai_mcps_deactivate.md)	 - Deactivate an mcp in a project
 * [iai mcps delete](iai_mcps_delete.md)	 - Delete an mcp

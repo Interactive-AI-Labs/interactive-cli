@@ -217,6 +217,42 @@ func PrintMcpDetail(out io.Writer, m *platform.McpSchema) error {
 	return w.Flush()
 }
 
+func PrintMcpConnections(out io.Writer, data *platform.McpConnectionsData) error {
+	if len(data.Connections) == 0 {
+		fmt.Fprintf(out, "No one has connected their account to %s.\n", data.Name)
+		return nil
+	}
+	headers := []string{"EMAIL", "NAME", "CONNECTED", "EXPIRES", "USER ID"}
+	rows := make([][]string, len(data.Connections))
+	for i, c := range data.Connections {
+		rows[i] = mcpConnectionRow(c)
+	}
+	return PrintTable(out, headers, rows)
+}
+
+// mcpConnectionRow keeps the user id, the only handle left when a member's email can't be read.
+func mcpConnectionRow(c platform.McpMemberConnection) []string {
+	text := func(s *string) string {
+		if s == nil || *s == "" {
+			return "-"
+		}
+		return Printable(*s)
+	}
+	when := func(s *string) string {
+		if s == nil || *s == "" {
+			return "-"
+		}
+		return LocalTime(*s)
+	}
+	expires := when(c.ExpiresAt)
+	if c.Expired != nil && *c.Expired {
+		expires += " (expired, renews on next use)"
+	}
+	return []string{
+		text(c.Email), text(c.Name), when(c.ConnectedAt), expires, Printable(c.UserID),
+	}
+}
+
 // mcpAccount is "personal" or "shared" for a remote mcp, "-" for a self-hosted one.
 func mcpAccount(m platform.McpSchema) string {
 	switch {

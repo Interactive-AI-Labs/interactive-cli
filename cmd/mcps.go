@@ -87,6 +87,9 @@ var mcpsCmd = &cobra.Command{
 platform, or remote servers hosted outside the platform: a custom URL or a
 catalog-backed provider whose URL and auth come from the curated catalog.
 
+An OAuth mcp is shared (one account for the whole project) or personal (each
+member connects their own account).
+
 Attach an mcp to an agent with '--mcp <name>' on 'iai agents create'/'update'.`,
 }
 
