@@ -2,6 +2,11 @@
 
 Send a message to a channel
 
+### Synopsis
+
+Send a message to a channel. For in-app and email, --to picks the members by role
+(Owners, Admins, Members, "Everyone with access") or email; without it, Owners and Admins.
+
 ```
 iai channels send <id> [flags]
 ```
@@ -10,6 +15,8 @@ iai channels send <id> [flags]
 
 ```
   iai channels send 7d2e4b10 --title "Deploy done" --message "v1.2.3 is live"
+  iai channels send in-app --title "Deploy done" --message "v1.2.3 is live" --to Members
+  iai channels send email --title "Deploy done" --message "v1.2.3 is live" --to ana@example.com
 ```
 
 ### Options
@@ -18,6 +25,7 @@ iai channels send <id> [flags]
   -h, --help             help for send
       --message string   Message text (required)
       --title string     Message title (required)
+      --to stringArray   In-app and email only: a role or member email; repeat for more
 ```
 
 ### Options inherited from parent commands
@@ -32,5 +40,5 @@ iai channels send <id> [flags]
 
 ### SEE ALSO
 
-* [iai channels](iai_channels.md)	 - Manage an organization's Slack, Teams and webhook channels
+* [iai channels](iai_channels.md)	 - Manage an organization's Slack, Teams, webhook, in-app and email channels
 
