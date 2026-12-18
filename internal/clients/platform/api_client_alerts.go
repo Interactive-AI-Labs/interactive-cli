@@ -148,7 +148,7 @@ func (c *APIClient) ListAlertChannels(
 	}
 	list, raw, err := decodeBody[struct {
 		Channels []AlertChannel `json:"channels"`
-	}](c, req, "list alert channels")
+	}](c, req, "list channels")
 	return list.Channels, raw, err
 }
 
@@ -160,7 +160,7 @@ func (c *APIClient) GetAlertChannel(
 	if err != nil {
 		return AlertChannel{}, nil, err
 	}
-	return alertByID[AlertChannel](raw, "channels", "alert channel", channelID)
+	return alertByID[AlertChannel](raw, "channels", "channel", channelID)
 }
 
 func (c *APIClient) SaveAlertChannel(
@@ -168,10 +168,10 @@ func (c *APIClient) SaveAlertChannel(
 	orgID, channelID string,
 	body AlertChannelBody,
 ) (AlertChannel, error) {
-	method, path, action := http.MethodPost, channelsPath(orgID), "create alert channel"
+	method, path, action := http.MethodPost, channelsPath(orgID), "create channel"
 	if channelID != "" {
 		method, path = http.MethodPut, channelsPath(orgID, channelID)
-		action = "update alert channel"
+		action = "update channel"
 	}
 	req, err := c.newJSONRequest(ctx, method, path, body)
 	if err != nil {
@@ -191,7 +191,7 @@ func (c *APIClient) DeleteAlertChannel(ctx context.Context, orgID, channelID str
 	if err != nil {
 		return err
 	}
-	_, err = c.doAndRead(req, "delete alert channel")
+	_, err = c.doAndRead(req, "delete channel")
 	return err
 }
 
@@ -205,7 +205,7 @@ func (c *APIClient) TestAlertChannel(ctx context.Context, orgID, channelID strin
 	if err != nil {
 		return err
 	}
-	_, err = c.doAndRead(req, "test alert channel")
+	_, err = c.doAndRead(req, "test channel")
 	return err
 }
 
