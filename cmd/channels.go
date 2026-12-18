@@ -170,8 +170,6 @@ func init() {
 	send := &cobra.Command{
 		Use:   "send <id>",
 		Short: "Send a message to a channel",
-		Long: `Send a message to a channel. For in-app and email, --to picks the members by role
-(Owners, Admins, Members, "Everyone with access") or email; without it, Owners and Admins.`,
 		Example: `  iai channels send 7d2e4b10 --title "Deploy done" --message "v1.2.3 is live"
   iai channels send in-app --title "Deploy done" --message "v1.2.3 is live" --to Members
   iai channels send email --title "Deploy done" --message "v1.2.3 is live" --to ana@example.com`,
@@ -183,7 +181,11 @@ func init() {
 			if err != nil {
 				return err
 			}
-			msg := platform.ChannelMessage{Title: channelTitle, Message: channelMessage, To: channelTo}
+			msg := platform.ChannelMessage{
+				Title:   channelTitle,
+				Message: channelMessage,
+				To:      channelTo,
+			}
 			if err := client.SendChannelMessage(cmd.Context(), orgID, args[0], msg); err != nil {
 				return err
 			}
@@ -211,7 +213,7 @@ func init() {
 	send.Flags().StringVar(&channelTitle, "title", "", "Message title (required)")
 	send.Flags().StringVar(&channelMessage, "message", "", "Message text (required)")
 	send.Flags().
-		StringArrayVar(&channelTo, "to", nil, "In-app and email only: a role or member email; repeat for more")
+		StringArrayVar(&channelTo, "to", nil, "In-app and email only: a role (Owners, Admins, Members, \"Everyone with access\") or member email; repeat for more. Default: Owners and Admins")
 	_ = send.MarkFlagRequired("title")
 	_ = send.MarkFlagRequired("message")
 
