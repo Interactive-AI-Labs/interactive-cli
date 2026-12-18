@@ -49,7 +49,7 @@ func TestPrintAlerts(t *testing.T) {
 			"ID   NAME       METRIC   ENABLED   BREAKDOWN\n" +
 				"r2   bad�name   spend    false     \n",
 		},
-		{"no channels", channels(), "No alert channels found.\n"},
+		{"no channels", channels(), "No channels found.\n"},
 		{
 			"one channel",
 			channels(channel("c1", "ops", "slack", nil)),

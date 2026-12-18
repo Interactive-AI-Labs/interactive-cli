@@ -54,7 +54,7 @@ func TestAlertByID(t *testing.T) {
 		{id: "missing", notFound: true},
 	}
 	for _, tt := range tests {
-		got, _, err := alertByID[AlertChannel](list, "channels", "alert channel", tt.id)
+		got, _, err := alertByID[AlertChannel](list, "channels", "channel", tt.id)
 		var nf *NotFoundError
 		if errors.As(err, &nf) != tt.notFound {
 			t.Fatalf("alertByID(%q) error = %v, want not found %v", tt.id, err, tt.notFound)

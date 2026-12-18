@@ -25,7 +25,7 @@ func PrintAlertRuleList(out io.Writer, rules []platform.AlertRule) error {
 
 func PrintAlertChannelList(out io.Writer, channels []platform.AlertChannel) error {
 	if len(channels) == 0 {
-		fmt.Fprintln(out, "No alert channels found.")
+		fmt.Fprintln(out, "No channels found.")
 		return nil
 	}
 	rows := make([][]string, len(channels))
