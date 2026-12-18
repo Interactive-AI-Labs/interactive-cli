@@ -300,6 +300,7 @@ func TestMcpPath(t *testing.T) {
 func TestMcpCreateRequestJSON(t *testing.T) {
 	credential, endpoint := "token", "https://example.com/mcp"
 	header, prefix := "X-Token", "Token "
+	catalog, perUser := "gmail", McpCredentialPerUser
 	tests := []struct {
 		name    string
 		request McpCreateRequest
@@ -343,6 +344,17 @@ func TestMcpCreateRequestJSON(t *testing.T) {
 				`"endpoint_url":"https://example.com/mcp","transport":"streamable_http",` +
 				`"auth":{"type":"custom","credential":"token",` +
 				`"header_name":"X-Token","header_prefix":"Token "}}`,
+		},
+		{
+			name: "personal mcp carries its credential scope",
+			request: McpCreateRequest{
+				Name: "demo", Backend: McpBackendExternal, Transport: "streamable_http",
+				CatalogID: &catalog,
+				Auth:      McpAuth{Type: "oauth", CredentialScope: &perUser},
+			},
+			want: `{"name":"demo","backend":"external","catalog_id":"gmail",` +
+				`"transport":"streamable_http",` +
+				`"auth":{"type":"oauth","credential_scope":"per_user"}}`,
 		},
 	}
 	for _, tt := range tests {
