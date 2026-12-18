@@ -1,20 +1,20 @@
-## iai alerts channels update
+## iai channels update
 
-Change an alert channel
+Change a channel
 
 ### Synopsis
 
-Change an alert channel. Flags left out keep the channel's current value.
+Change a channel. Flags left out keep the channel's current value.
 
 ```
-iai alerts channels update <id> [flags]
+iai channels update <id> [flags]
 ```
 
 ### Examples
 
 ```
-  iai alerts channels update 7d2e4b10 --name ops-alerts
-  iai alerts channels update 7d2e4b10 --url https://hooks.slack.com/services/...
+  iai channels update 7d2e4b10 --name ops-alerts
+  iai channels update 7d2e4b10 --url https://hooks.slack.com/services/...
 ```
 
 ### Options
@@ -35,10 +35,10 @@ iai alerts channels update <id> [flags]
       --cfg-file string              Path to YAML config file with organization, project, and optional service definitions
       --deployment-hostname string   Hostname for the deployment API (default "https://deployment.interactive.ai")
       --hostname string              Hostname for the API (default "https://app.interactive.ai")
-  -o, --organization string          Organization name that owns the alerts
+  -o, --organization string          Organization name that owns the channels
 ```
 
 ### SEE ALSO
 
-* [iai alerts channels](iai_alerts_channels.md)	 - Manage the channels alert rules notify
+* [iai channels](iai_channels.md)	 - Manage an organization's Slack, Teams and webhook channels
 

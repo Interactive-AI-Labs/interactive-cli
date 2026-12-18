@@ -250,9 +250,20 @@ func indexFixture(use string) (root, leaf *cobra.Command) {
 
 // Groups whose --json output is bare.
 var bareJSONGroups = map[string]bool{
-	"alerts": true, "api-keys": true, "collections": true, "databases": true, "images": true,
-	"jobs": true, "organizations": true, "projects": true, "replicas": true, "reports": true,
-	"secrets": true, "services": true, "stacks": true,
+	"alerts":        true,
+	"api-keys":      true,
+	"channels":      true,
+	"collections":   true,
+	"databases":     true,
+	"images":        true,
+	"jobs":          true,
+	"organizations": true,
+	"projects":      true,
+	"replicas":      true,
+	"reports":       true,
+	"secrets":       true,
+	"services":      true,
+	"stacks":        true,
 }
 
 // Shapes can't be quoted from help, so every --json group must pick one.

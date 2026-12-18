@@ -1,21 +1,28 @@
-## iai alerts channels test
+## iai channels get
 
-Send a test message to an alert channel
+Show a channel
+
+### Synopsis
+
+Show a channel. URLs and secrets are masked.
 
 ```
-iai alerts channels test <id> [flags]
+iai channels get <id> [flags]
 ```
 
 ### Examples
 
 ```
-  iai alerts channels test 7d2e4b10
+  iai channels get 7d2e4b10
+  iai channels get 7d2e4b10 --json
 ```
 
 ### Options
 
 ```
-  -h, --help   help for test
+  -h, --help   help for get
+      --json   Output raw API response as JSON
+      --yaml   Output raw API response as YAML
 ```
 
 ### Options inherited from parent commands
@@ -25,10 +32,10 @@ iai alerts channels test <id> [flags]
       --cfg-file string              Path to YAML config file with organization, project, and optional service definitions
       --deployment-hostname string   Hostname for the deployment API (default "https://deployment.interactive.ai")
       --hostname string              Hostname for the API (default "https://app.interactive.ai")
-  -o, --organization string          Organization name that owns the alerts
+  -o, --organization string          Organization name that owns the channels
 ```
 
 ### SEE ALSO
 
-* [iai alerts channels](iai_alerts_channels.md)	 - Manage the channels alert rules notify
+* [iai channels](iai_channels.md)	 - Manage an organization's Slack, Teams and webhook channels
 

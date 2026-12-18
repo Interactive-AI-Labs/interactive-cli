@@ -64,3 +64,39 @@ func TestAlertByID(t *testing.T) {
 		}
 	}
 }
+
+func TestChannelsPath(t *testing.T) {
+	tests := []struct {
+		segments []string
+		want     string
+	}{
+		{nil, "/api/platform/v1/organizations/org%2F1/channels"},
+		{[]string{"ch 1"}, "/api/platform/v1/organizations/org%2F1/channels/ch%201"},
+		{[]string{"ch-1", "test"}, "/api/platform/v1/organizations/org%2F1/channels/ch-1/test"},
+		{[]string{"ch-1", "send"}, "/api/platform/v1/organizations/org%2F1/channels/ch-1/send"},
+	}
+	for _, tt := range tests {
+		if got := channelsPath("org/1", tt.segments...); got != tt.want {
+			t.Errorf("channelsPath(%q) = %q, want %q", tt.segments, got, tt.want)
+		}
+	}
+}
+
+func TestChannelMessageBody(t *testing.T) {
+	tests := []struct {
+		msg  ChannelMessage
+		want string
+	}{
+		{
+			ChannelMessage{Title: "Deploy", Message: "v1 is live"},
+			`{"title":"Deploy","message":"v1 is live"}`,
+		},
+		{ChannelMessage{}, `{"title":"","message":""}`},
+	}
+	for _, tt := range tests {
+		got, _ := json.Marshal(tt.msg)
+		if string(got) != tt.want {
+			t.Errorf("json.Marshal(%+v) = %s, want %s", tt.msg, got, tt.want)
+		}
+	}
+}

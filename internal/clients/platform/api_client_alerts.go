@@ -52,7 +52,15 @@ type AlertChannelStatus struct {
 }
 
 func alertsPath(orgID string, segments ...string) string {
-	path := fmt.Sprintf("/api/platform/v1/organizations/%s/alerts", url.PathEscape(orgID))
+	return orgPath(orgID, append([]string{"alerts"}, segments...)...)
+}
+
+func channelsPath(orgID string, segments ...string) string {
+	return orgPath(orgID, append([]string{"channels"}, segments...)...)
+}
+
+func orgPath(orgID string, segments ...string) string {
+	path := "/api/platform/v1/organizations/" + url.PathEscape(orgID)
 	for _, s := range segments {
 		path += "/" + url.PathEscape(s)
 	}
@@ -134,7 +142,7 @@ func (c *APIClient) ListAlertChannels(
 	ctx context.Context,
 	orgID string,
 ) ([]AlertChannel, json.RawMessage, error) {
-	req, err := c.newJSONRequest(ctx, http.MethodGet, alertsPath(orgID, "channels"), nil)
+	req, err := c.newJSONRequest(ctx, http.MethodGet, channelsPath(orgID), nil)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -160,9 +168,9 @@ func (c *APIClient) SaveAlertChannel(
 	orgID, channelID string,
 	body AlertChannelBody,
 ) (AlertChannel, error) {
-	method, path, action := http.MethodPost, alertsPath(orgID, "channels"), "create alert channel"
+	method, path, action := http.MethodPost, channelsPath(orgID), "create alert channel"
 	if channelID != "" {
-		method, path = http.MethodPut, alertsPath(orgID, "channels", channelID)
+		method, path = http.MethodPut, channelsPath(orgID, channelID)
 		action = "update alert channel"
 	}
 	req, err := c.newJSONRequest(ctx, method, path, body)
@@ -177,7 +185,7 @@ func (c *APIClient) DeleteAlertChannel(ctx context.Context, orgID, channelID str
 	req, err := c.newJSONRequest(
 		ctx,
 		http.MethodDelete,
-		alertsPath(orgID, "channels", channelID),
+		channelsPath(orgID, channelID),
 		nil,
 	)
 	if err != nil {
@@ -191,12 +199,31 @@ func (c *APIClient) TestAlertChannel(ctx context.Context, orgID, channelID strin
 	req, err := c.newJSONRequest(
 		ctx,
 		http.MethodPost,
-		alertsPath(orgID, "channels", channelID, "test"),
+		channelsPath(orgID, channelID, "test"),
 		nil,
 	)
 	if err != nil {
 		return err
 	}
 	_, err = c.doAndRead(req, "test alert channel")
+	return err
+}
+
+// ChannelMessage is what send posts to a channel.
+type ChannelMessage struct {
+	Title   string `json:"title"`
+	Message string `json:"message"`
+}
+
+func (c *APIClient) SendChannelMessage(
+	ctx context.Context,
+	orgID, channelID string,
+	msg ChannelMessage,
+) error {
+	req, err := c.newJSONRequest(ctx, http.MethodPost, channelsPath(orgID, channelID, "send"), msg)
+	if err != nil {
+		return err
+	}
+	_, err = c.doAndRead(req, "send channel message")
 	return err
 }
