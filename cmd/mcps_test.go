@@ -168,6 +168,13 @@ func TestValidateMcpBackendFlags(t *testing.T) {
 			flag:    "client-secret-stdin=true",
 			wantErr: "--client-secret-stdin only applies to a remote mcp",
 		},
+		{name: "external personal", backend: platform.McpBackendExternal, flag: "personal=true"},
+		{
+			name:    "internal personal",
+			backend: platform.McpBackendInternal,
+			flag:    "personal=true",
+			wantErr: "--personal only applies to a remote mcp",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -188,6 +195,7 @@ func TestValidateMcpBackendFlags(t *testing.T) {
 			cmd.Flags().Bool("clear-stack-id", false, "")
 			cmd.Flags().Bool("clear-schedule", false, "")
 			cmd.Flags().Bool("client-secret-stdin", false, "")
+			cmd.Flags().Bool("personal", false, "")
 			name, value, found := strings.Cut(tt.flag, "=")
 			if !found {
 				value = "x"
@@ -594,7 +602,40 @@ func TestCatalogCreateAuthResolution(t *testing.T) {
 	}
 }
 
-func TestMcpRemoteURLFlagGroups(t *testing.T) {
+func TestPersonalAuthType(t *testing.T) {
+	tests := []struct {
+		name      string
+		catalogID string
+		explicit  string
+		want      string
+		wantErr   string
+	}{
+		{name: "catalog entry implies oauth", catalogID: "gmail", want: "oauth"},
+		{name: "explicit oauth", catalogID: "gmail", explicit: "oauth", want: "oauth"},
+		{
+			name: "another auth type", catalogID: "gmail", explicit: "bearer",
+			wantErr: "--personal requires --auth-type oauth, not bearer",
+		},
+		{name: "no catalog entry", wantErr: "--personal requires --catalog-id"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := personalAuthType(tt.catalogID, tt.explicit)
+			gotErr := ""
+			if err != nil {
+				gotErr = err.Error()
+			}
+			if gotErr != tt.wantErr {
+				t.Fatalf("error = %q, want %q", gotErr, tt.wantErr)
+			}
+			if got != tt.want {
+				t.Fatalf("auth type = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestMcpCreateFlagGroups(t *testing.T) {
 	tests := []struct {
 		name    string
 		flags   []string
@@ -662,11 +703,38 @@ func TestMcpRemoteURLFlagGroups(t *testing.T) {
 			},
 			wantErr: true,
 		},
+		{
+			name:  "personal with a catalog entry",
+			flags: []string{"--catalog-id", "gmail", "--personal"},
+		},
+		{
+			name:    "personal with a client id",
+			flags:   []string{"--catalog-id", "gmail", "--personal", "--client-id", "abc"},
+			wantErr: true,
+		},
+		{
+			name:    "personal with a client secret on stdin",
+			flags:   []string{"--catalog-id", "gmail", "--personal", "--client-secret-stdin"},
+			wantErr: true,
+		},
+		{
+			name:    "personal with a credential",
+			flags:   []string{"--catalog-id", "gmail", "--personal", "--credential", "t"},
+			wantErr: true,
+		},
+		{
+			name:    "personal with a remote url",
+			flags:   []string{"--remote-url", "https://mcp.acme.com/mcp", "--personal"},
+			wantErr: true,
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			for _, name := range []string{"remote-url", "external-url", "catalog-id", "client-id", "credential", "image-name"} {
+			for _, name := range []string{
+				"remote-url", "external-url", "catalog-id", "client-id", "client-secret-stdin",
+				"credential", "image-name", "personal",
+			} {
 				flag := mcpCreateCmd.Flags().Lookup(name)
 				previousValue, previousChanged := flag.Value.String(), flag.Changed
 				t.Cleanup(func() {

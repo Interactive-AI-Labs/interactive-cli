@@ -95,6 +95,7 @@ iai mcps create <mcp_name> [flags]
       --image-type string           Self-hosted image type, internal by default on create; internal is the project's registry, platform is an image from 'iai mcps catalog' (internal|platform)
       --memory string               Memory in megabytes (M) or gigabytes (G) (e.g. 128M, 512M, 1G, 1.5G) (self-hosted, default 128M)
       --path string                 Endpoint path the mcp's own server exposes (self-hosted, default "/mcp")
+      --personal                    Personal mcp: each member connects their own account, used only for their own calls. Requires --catalog-id with an entry that signs in through the InteractiveAI app; implies --auth-type oauth. Can't be changed after create
       --port int                    Port the mcp's own server listens on (self-hosted, default 3000)
       --remote-url string           Remote MCP server URL — not platform-owned, dialed directly (custom remote mcp)
       --schedule-downtime string    When the mcp should be scaled down (mutually exclusive with --schedule-uptime). Format: comma-separated entries of DAY_FROM-DAY_TO HH:MM-HH:MM. Example: 'Sat-Sun 00:00-24:00' (self-hosted)

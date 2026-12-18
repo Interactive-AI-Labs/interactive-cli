@@ -41,6 +41,7 @@ var (
 	mcpClientID          string
 	mcpClientSecret      string
 	mcpClientSecretStdin bool
+	mcpPersonal          bool
 	mcpAuthHeader        string
 	mcpAuthHeaderPfx     string
 	mcpStackId           string
@@ -221,7 +222,7 @@ Machine authentication (--auth-type client_credentials):
 		mcpName := strings.TrimSpace(args[0])
 
 		backend := platform.McpBackendInternal
-		if mcpCatalogID != "" || mcpEndpointURL != "" {
+		if mcpCatalogID != "" || mcpEndpointURL != "" || mcpPersonal {
 			backend = platform.McpBackendExternal
 		}
 		if mcpType != "" {
@@ -239,6 +240,11 @@ Machine authentication (--auth-type client_credentials):
 		cred, err := inputs.ResolveCredential(cmd.InOrStdin(), mcpCredential, mcpCredentialStdin)
 		if err != nil {
 			return err
+		}
+		if mcpPersonal {
+			if mcpAuthType, err = personalAuthType(mcpCatalogID, mcpAuthType); err != nil {
+				return err
+			}
 		}
 		pCtx, apiClient, _, err := resolveProject(cmd.Context(), mcpOrganization, mcpProject)
 		if err != nil {
@@ -339,6 +345,9 @@ Machine authentication (--auth-type client_credentials):
 		if clientSecret != "" {
 			auth.ClientSecret = &clientSecret
 		}
+		if mcpPersonal {
+			auth.CredentialScope = utils.ToPtr(platform.McpCredentialPerUser)
+		}
 		res, _, err := apiClient.CreateMcp(
 			cmd.Context(),
 			pCtx.orgId,
@@ -359,7 +368,15 @@ Machine authentication (--auth-type client_credentials):
 		}
 
 		mcpTypeName := deployment.McpTypeName(string(res.Backend))
-		if authType == platform.McpAuthOAuth {
+		if mcpPersonal {
+			fmt.Fprintf(
+				out,
+				"Created %s — %s, personal; each member connects their own account before using it.\n  iai mcps connect %s\n",
+				mcpName,
+				mcpTypeName,
+				mcpName,
+			)
+		} else if authType == platform.McpAuthOAuth {
 			fmt.Fprintf(
 				out,
 				"Created %s — %s; it needs a sign-in before it can be used.\n  iai mcps connect %s\n",
@@ -385,6 +402,16 @@ Machine authentication (--auth-type client_credentials):
 		}
 		return nil
 	},
+}
+
+func personalAuthType(catalogID, explicit string) (string, error) {
+	if catalogID == "" {
+		return "", errors.New("--personal requires --catalog-id")
+	}
+	if explicit != "" && explicit != string(platform.McpAuthOAuth) {
+		return "", fmt.Errorf("--personal requires --auth-type oauth, not %s", explicit)
+	}
+	return string(platform.McpAuthOAuth), nil
 }
 
 func mcpAuthTypeOr(
@@ -798,7 +825,7 @@ func catalogAuthType(entry *platform.McpCatalogEntry, explicit string) (string, 
 }
 
 func validateMcpBackendFlags(cmd *cobra.Command, backend platform.McpBackend) error {
-	flags := []string{"client-id", "client-secret", "client-secret-stdin"}
+	flags := []string{"client-id", "client-secret", "client-secret-stdin", "personal"}
 	appliesTo := "a remote"
 	if backend == platform.McpBackendExternal {
 		flags = []string{
@@ -1173,6 +1200,14 @@ func init() {
 	mcpCreateCmd.MarkFlagsMutuallyExclusive("catalog-id", "image-name")
 	mcpCreateCmd.MarkFlagsMutuallyExclusive("catalog-id", "auth-header")
 	mcpCreateCmd.MarkFlagsMutuallyExclusive("catalog-id", "auth-header-prefix")
+	mcpCreateCmd.Flags().
+		BoolVar(&mcpPersonal, "personal", false, "Personal mcp: each member connects their own account, used only for their own calls. Requires --catalog-id with an entry that signs in through the InteractiveAI app; implies --auth-type oauth. Can't be changed after create")
+	for _, other := range []string{
+		"client-id", "client-secret", "client-secret-stdin", "credential", "credential-stdin",
+		"remote-url", "external-url", "image-name",
+	} {
+		mcpCreateCmd.MarkFlagsMutuallyExclusive("personal", other)
+	}
 
 	mcpRunToolCmd.Flags().
 		StringVar(&mcpArgsJSON, "args", "", "Tool arguments as an inline JSON object")

@@ -47,6 +47,9 @@ const (
 	McpAuthClientCredentials McpAuthType = "client_credentials"
 )
 
+// McpCredentialPerUser marks a personal mcp: each member connects their own account.
+const McpCredentialPerUser = "per_user"
+
 type McpSchema struct {
 	Name             string      `json:"name"`
 	Backend          McpBackend  `json:"backend"`
@@ -116,12 +119,13 @@ type McpDeleteData struct {
 }
 
 type McpAuth struct {
-	Type         McpAuthType `json:"type"`
-	Credential   *string     `json:"credential,omitempty"`
-	HeaderName   *string     `json:"header_name,omitempty"`
-	HeaderPrefix *string     `json:"header_prefix,omitempty"`
-	ClientID     *string     `json:"client_id,omitempty"`
-	ClientSecret *string     `json:"client_secret,omitempty"`
+	Type            McpAuthType `json:"type"`
+	Credential      *string     `json:"credential,omitempty"`
+	HeaderName      *string     `json:"header_name,omitempty"`
+	HeaderPrefix    *string     `json:"header_prefix,omitempty"`
+	ClientID        *string     `json:"client_id,omitempty"`
+	ClientSecret    *string     `json:"client_secret,omitempty"`
+	CredentialScope *string     `json:"credential_scope,omitempty"`
 }
 
 type McpEnvVar struct {
