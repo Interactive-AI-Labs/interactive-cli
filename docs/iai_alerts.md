@@ -1,14 +1,14 @@
 ## iai alerts
 
-Manage an organization's alert rules and notification channels
+Manage an organization's alert rules
 
 ### Synopsis
 
-Manage an organization's alert rules, which watch a metric and notify when it
-crosses a threshold, and the Slack, Teams or webhook channels they notify.
+Manage an organization's alert rules, which watch a metric and notify the chosen
+channels (iai channels) when it crosses a threshold.
 
-Reading requires organization membership; changing them or testing a channel requires an
-organization owner or admin.
+Reading requires organization membership; changing them requires an organization owner
+or admin.
 Requires iai login or JWT authentication.
 
 ### Options
