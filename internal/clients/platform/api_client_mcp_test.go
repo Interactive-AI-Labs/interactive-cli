@@ -452,6 +452,37 @@ func TestDecodeMcpDetailEnvAndSecretRefs(t *testing.T) {
 	}
 }
 
+func TestMcpSchemaPersonal(t *testing.T) {
+	scope := func(s string) *string { return &s }
+	tests := []struct {
+		name string
+		mcp  McpSchema
+		want bool
+	}{
+		{
+			name: "remote per member",
+			mcp:  McpSchema{Backend: McpBackendExternal, CredentialScope: scope("per_user")},
+			want: true,
+		},
+		{
+			name: "remote shared",
+			mcp:  McpSchema{Backend: McpBackendExternal, CredentialScope: scope("shared")},
+		},
+		{name: "remote without a scope", mcp: McpSchema{Backend: McpBackendExternal}},
+		{
+			name: "self-hosted is never personal",
+			mcp:  McpSchema{Backend: McpBackendInternal, CredentialScope: scope("per_user")},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.mcp.Personal(); got != tt.want {
+				t.Errorf("Personal() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestAgentMcps(t *testing.T) {
 	const list = `{"success":true,"data":{"internal_available":true,"mcps":[
 		{"name":"crm","attached_agents":["bot"],"extra":1},

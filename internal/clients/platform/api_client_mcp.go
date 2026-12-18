@@ -68,11 +68,18 @@ type McpSchema struct {
 	ToolCount        int         `json:"tool_count"`
 	AttachedAgents   []string    `json:"attached_agents"`
 	StackId          *string     `json:"stack_id,omitempty"`
+	CredentialScope  *string     `json:"credential_scope,omitempty"`
 	Env              []McpEnvVar `json:"env,omitempty"`
 	// Secret names, never values.
 	SecretRefs []string     `json:"secret_refs,omitempty"`
 	Image      *McpImage    `json:"image,omitempty"`
 	Schedule   *McpSchedule `json:"schedule,omitempty"`
+}
+
+// Personal reports whether each member connects their own account; HasCredential is then the caller's.
+func (m McpSchema) Personal() bool {
+	return m.Backend != McpBackendInternal && m.CredentialScope != nil &&
+		*m.CredentialScope == McpCredentialPerUser
 }
 
 type McpToolSchema struct {

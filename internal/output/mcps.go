@@ -18,7 +18,9 @@ func PrintMcpList(out io.Writer, mcps []platform.McpSchema) error {
 		fmt.Fprintln(out, "No mcps found.")
 		return nil
 	}
-	headers := []string{"NAME", "TYPE", "STATUS", "VERIFY", "TOOLS", "CREDENTIAL", "STACK"}
+	headers := []string{
+		"NAME", "TYPE", "STATUS", "VERIFY", "TOOLS", "ACCOUNT", "CREDENTIAL", "STACK",
+	}
 	rows := make([][]string, len(mcps))
 	for i, m := range mcps {
 		status := "-"
@@ -35,6 +37,9 @@ func PrintMcpList(out io.Writer, mcps []platform.McpSchema) error {
 		credential := "none"
 		if m.HasCredential {
 			credential = "set"
+			if m.Personal() {
+				credential = "yours"
+			}
 		}
 		stack := "-"
 		if m.StackId != nil && *m.StackId != "" {
@@ -46,6 +51,7 @@ func PrintMcpList(out io.Writer, mcps []platform.McpSchema) error {
 			status,
 			verify,
 			strconv.Itoa(m.ToolCount),
+			mcpAccount(m),
 			credential,
 			stack,
 		}
@@ -156,7 +162,21 @@ func PrintMcpDetail(out io.Writer, m *platform.McpSchema) error {
 	if m.VerifyStatus != nil {
 		fmt.Fprintf(w, "Verify Status:\t%s\n", *m.VerifyStatus)
 	}
-	fmt.Fprintf(w, "Credential Set:\t%t\n", m.HasCredential)
+	if account := mcpAccount(*m); account != "-" {
+		if m.Personal() {
+			account += " (each member connects their own account)"
+		}
+		fmt.Fprintf(w, "Account:\t%s\n", account)
+	}
+	if m.Personal() {
+		connection := "not connected"
+		if m.HasCredential {
+			connection = "connected"
+		}
+		fmt.Fprintf(w, "Your Connection:\t%s\n", connection)
+	} else {
+		fmt.Fprintf(w, "Credential Set:\t%t\n", m.HasCredential)
+	}
 	if NeedsSignIn(*m) {
 		fmt.Fprintf(
 			w,
@@ -195,6 +215,17 @@ func PrintMcpDetail(out io.Writer, m *platform.McpSchema) error {
 		}
 	}
 	return w.Flush()
+}
+
+// mcpAccount is "personal" or "shared" for a remote mcp, "-" for a self-hosted one.
+func mcpAccount(m platform.McpSchema) string {
+	switch {
+	case m.Backend == platform.McpBackendInternal || m.CredentialScope == nil:
+		return "-"
+	case m.Personal():
+		return "personal"
+	}
+	return Printable(*m.CredentialScope)
 }
 
 // NeedsSignIn reports whether an MCP needs account sign-in.

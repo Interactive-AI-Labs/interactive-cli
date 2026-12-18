@@ -135,7 +135,7 @@ func TestPrintMcpCatalog(t *testing.T) {
 	}
 }
 
-func TestPrintMcpListIncludesStack(t *testing.T) {
+func TestPrintMcpList(t *testing.T) {
 	tests := []struct {
 		name string
 		mcp  platform.McpSchema
@@ -148,16 +148,43 @@ func TestPrintMcpListIncludesStack(t *testing.T) {
 				Status: utils.ToPtr("healthy"), VerifyStatus: utils.ToPtr("ok"),
 				ToolCount: 3, StackId: utils.ToPtr("stack-123"),
 			},
-			want: "NAME    TYPE          STATUS    VERIFY   TOOLS   CREDENTIAL   STACK\n" +
-				"tools   self-hosted   healthy   ok       3       none         stack-123\n",
+			want: "NAME    TYPE          STATUS    VERIFY   TOOLS   ACCOUNT   CREDENTIAL   STACK\n" +
+				"tools   self-hosted   healthy   ok       3       -         none         stack-123\n",
 		},
 		{
-			name: "external mcp never has one",
+			name: "self-hosted mcp ignores a credential scope",
+			mcp: platform.McpSchema{
+				Name: "tools", Backend: "internal", CredentialScope: utils.ToPtr("per_user"),
+			},
+			want: "NAME    TYPE          STATUS   VERIFY   TOOLS   ACCOUNT   CREDENTIAL   STACK\n" +
+				"tools   self-hosted   -        -        0       -         none         -\n",
+		},
+		{
+			name: "external mcp never has a stack",
 			mcp: platform.McpSchema{
 				Name: "notion", Backend: "external", AuthType: utils.ToPtr("oauth"),
+				CredentialScope: utils.ToPtr("shared"),
 			},
-			want: "NAME     TYPE     STATUS   VERIFY          TOOLS   CREDENTIAL   STACK\n" +
-				"notion   remote   -        needs sign-in   0       none         -\n",
+			want: "NAME     TYPE     STATUS   VERIFY          TOOLS   ACCOUNT   CREDENTIAL   STACK\n" +
+				"notion   remote   -        needs sign-in   0       shared    none         -\n",
+		},
+		{
+			name: "personal mcp the caller connected",
+			mcp: platform.McpSchema{
+				Name: "gmail", Backend: "external", AuthType: utils.ToPtr("oauth"),
+				CredentialScope: utils.ToPtr("per_user"), HasCredential: true, ToolCount: 5,
+			},
+			want: "NAME    TYPE     STATUS   VERIFY   TOOLS   ACCOUNT    CREDENTIAL   STACK\n" +
+				"gmail   remote   -        -        5       personal   yours        -\n",
+		},
+		{
+			name: "personal mcp the caller has not connected",
+			mcp: platform.McpSchema{
+				Name: "gmail", Backend: "external", AuthType: utils.ToPtr("oauth"),
+				CredentialScope: utils.ToPtr("per_user"),
+			},
+			want: "NAME    TYPE     STATUS   VERIFY          TOOLS   ACCOUNT    CREDENTIAL   STACK\n" +
+				"gmail   remote   -        needs sign-in   0       personal   none         -\n",
 		},
 	}
 	for _, tt := range tests {
@@ -409,6 +436,54 @@ func TestPrintMcpDetail(t *testing.T) {
 				"Auth Type:        oauth\n" +
 				"Credential Set:   true\n" +
 				"Tools:            46 (see 'iai mcps tools asana')\n",
+		},
+		{
+			name: "shared oauth mcp names its account",
+			mcp: platform.McpSchema{
+				Name:            "asana",
+				Backend:         "external",
+				AuthType:        utils.ToPtr("oauth"),
+				CredentialScope: utils.ToPtr("shared"),
+				HasCredential:   true,
+			},
+			want: "Name:             asana\n" +
+				"Type:             remote\n" +
+				"Auth Type:        oauth\n" +
+				"Account:          shared\n" +
+				"Credential Set:   true\n" +
+				"Tools:            0 (see 'iai mcps tools asana')\n",
+		},
+		{
+			name: "personal mcp the caller connected",
+			mcp: platform.McpSchema{
+				Name:            "gmail",
+				Backend:         "external",
+				AuthType:        utils.ToPtr("oauth"),
+				CredentialScope: utils.ToPtr("per_user"),
+				HasCredential:   true,
+				ToolCount:       5,
+			},
+			want: "Name:              gmail\n" +
+				"Type:              remote\n" +
+				"Auth Type:         oauth\n" +
+				"Account:           personal (each member connects their own account)\n" +
+				"Your Connection:   connected\n" +
+				"Tools:             5 (see 'iai mcps tools gmail')\n",
+		},
+		{
+			name: "personal mcp the caller has not connected is told to connect",
+			mcp: platform.McpSchema{
+				Name:            "gmail",
+				Backend:         "external",
+				AuthType:        utils.ToPtr("oauth"),
+				CredentialScope: utils.ToPtr("per_user"),
+			},
+			want: "Name:              gmail\n" +
+				"Type:              remote\n" +
+				"Auth Type:         oauth\n" +
+				"Account:           personal (each member connects their own account)\n" +
+				"Your Connection:   not connected\n" +
+				"Tools:             0 (needs a sign-in first — run 'iai mcps connect gmail')\n",
 		},
 		{
 			name: "static credential mcp is never told to connect",
