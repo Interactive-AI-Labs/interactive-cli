@@ -42,8 +42,7 @@ Requires iai login or JWT authentication.`,
 	},
 }
 
-// channelCommands builds the channel subcommands; deprecated marks them for the alerts alias.
-func channelCommands(deprecated bool) []*cobra.Command {
+func channelCommands() []*cobra.Command {
 	list := &cobra.Command{
 		Use:     "list",
 		Aliases: []string{"ls"},
@@ -205,13 +204,7 @@ func channelCommands(deprecated bool) []*cobra.Command {
 	_ = send.MarkFlagRequired("title")
 	_ = send.MarkFlagRequired("message")
 
-	cmds := []*cobra.Command{list, get, create, update, del, test, send}
-	if deprecated {
-		for _, c := range cmds {
-			c.Deprecated = fmt.Sprintf("use 'iai channels %s' instead", c.Name())
-		}
-	}
-	return cmds
+	return []*cobra.Command{list, get, create, update, del, test, send}
 }
 
 func saveAlertChannel(cmd *cobra.Command, channelID string) error {
@@ -273,6 +266,6 @@ func saveAlertChannel(cmd *cobra.Command, channelID string) error {
 func init() {
 	channelsCmd.PersistentFlags().
 		StringVarP(&alertsOrganization, "organization", "o", "", "Organization name that owns the channels")
-	channelsCmd.AddCommand(channelCommands(false)...)
+	channelsCmd.AddCommand(channelCommands()...)
 	rootCmd.AddCommand(channelsCmd)
 }

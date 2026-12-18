@@ -10,7 +10,6 @@ import (
 	"github.com/spf13/pflag"
 )
 
-// Both roots carry the same subcommands; only the alerts alias is deprecated.
 func TestChannelsCommandTree(t *testing.T) {
 	describe := func(path string) []string {
 		parent, _, err := rootCmd.Find(strings.Fields(path))
@@ -29,7 +28,7 @@ func TestChannelsCommandTree(t *testing.T) {
 				}
 			})
 			got = append(got, strings.Join(strings.Fields(
-				c.Name()+" "+strings.Join(required, ",")+" "+c.Deprecated,
+				c.Name()+" "+strings.Join(required, ","),
 			), " "))
 		}
 		slices.Sort(got)
@@ -41,15 +40,6 @@ func TestChannelsCommandTree(t *testing.T) {
 	}{
 		{"channels", []string{
 			"create kind,name,url", "delete", "get", "list", "send message,title", "test", "update",
-		}},
-		{"alerts channels", []string{
-			"create kind,name,url use 'iai channels create' instead",
-			"delete use 'iai channels delete' instead",
-			"get use 'iai channels get' instead",
-			"list use 'iai channels list' instead",
-			"send message,title use 'iai channels send' instead",
-			"test use 'iai channels test' instead",
-			"update use 'iai channels update' instead",
 		}},
 	}
 	for _, tt := range tests {

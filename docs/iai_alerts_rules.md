@@ -20,7 +20,7 @@ Manage alert rules
 
 ### SEE ALSO
 
-* [iai alerts](iai_alerts.md)	 - Manage an organization's alert rules and notification channels
+* [iai alerts](iai_alerts.md)	 - Manage an organization's alert rules
 * [iai alerts rules create](iai_alerts_rules_create.md)	 - Create an alert rule from a file
 * [iai alerts rules delete](iai_alerts_rules_delete.md)	 - Delete an alert rule
 * [iai alerts rules get](iai_alerts_rules_get.md)	 - Show an alert rule

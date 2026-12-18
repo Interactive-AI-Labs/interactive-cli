@@ -52,13 +52,13 @@ func confirmAlertDeletion(cmd *cobra.Command, target string) (bool, error) {
 var alertsCmd = &cobra.Command{
 	Use:     "alerts",
 	Aliases: []string{"alert"},
-	Short:   "Manage an organization's alert rules and notification channels",
+	Short:   "Manage an organization's alert rules",
 	GroupID: groupGovernance,
-	Long: `Manage an organization's alert rules, which watch a metric and notify when it
-crosses a threshold, and the Slack, Teams or webhook channels they notify.
+	Long: `Manage an organization's alert rules, which watch a metric and notify the chosen
+channels (iai channels) when it crosses a threshold.
 
-Reading requires organization membership; changing them or testing a channel requires an
-organization owner or admin.
+Reading requires organization membership; changing them requires an organization owner
+or admin.
 Requires iai login or JWT authentication.`,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		chainRootPersistentPreRun(cmd, args)
@@ -232,13 +232,6 @@ func init() {
 		alertRulesListCmd, alertRulesGetCmd, alertRulesCreateCmd, alertRulesUpdateCmd,
 		alertRulesDeleteCmd,
 	)
-	alertChannelsCmd := &cobra.Command{
-		Use:        "channels",
-		Aliases:    []string{"channel"},
-		Short:      "Manage channels; use 'iai channels' instead",
-		Deprecated: "use 'iai channels' instead",
-	}
-	alertChannelsCmd.AddCommand(channelCommands(true)...)
-	alertsCmd.AddCommand(alertRulesCmd, alertChannelsCmd)
+	alertsCmd.AddCommand(alertRulesCmd)
 	rootCmd.AddCommand(alertsCmd)
 }
