@@ -10,9 +10,10 @@ Your access token is kept and renewed for you, so this is normally needed once.
 Run it again if access is revoked at the provider, or to approve different
 permissions.
 
-The account you sign in with is shared — every agent using this mcp acts as you,
-for everyone in the project. The provider's audit log shows your name, and the
-connection stops working if your access does.
+On a shared mcp, everyone in the project uses the account you sign in with —
+every agent using it acts as you, the provider's audit log shows your name, and
+the connection stops working if your access does. On a personal mcp, each
+member connects their own account, and only their own calls use it.
 
 ```
 iai mcps connect <mcp_name> [flags]

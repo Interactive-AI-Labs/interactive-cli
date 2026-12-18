@@ -7,8 +7,9 @@ Forget an mcp's stored provider credential
 Remove the provider credential this mcp holds, so it can no longer be used
 until someone signs in again.
 
-Every agent using this mcp loses access, for everyone in the project. The mcp
-itself is kept — use 'iai mcps delete' to remove that.
+On a shared mcp, every agent using it loses access, for everyone in the
+project. On a personal mcp, only your own connection is removed. The mcp itself
+is kept — use 'iai mcps delete' to remove that.
 
 ```
 iai mcps disconnect <mcp_name> [flags]

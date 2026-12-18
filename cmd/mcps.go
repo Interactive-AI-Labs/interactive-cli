@@ -368,7 +368,7 @@ Machine authentication (--auth-type client_credentials):
 		}
 
 		mcpTypeName := deployment.McpTypeName(string(res.Backend))
-		if mcpPersonal {
+		if res.Personal() {
 			fmt.Fprintf(
 				out,
 				"Created %s — %s, personal; each member connects their own account before using it.\n  iai mcps connect %s\n",
@@ -740,9 +740,10 @@ Your access token is kept and renewed for you, so this is normally needed once.
 Run it again if access is revoked at the provider, or to approve different
 permissions.
 
-The account you sign in with is shared — every agent using this mcp acts as you,
-for everyone in the project. The provider's audit log shows your name, and the
-connection stops working if your access does.`,
+On a shared mcp, everyone in the project uses the account you sign in with —
+every agent using it acts as you, the provider's audit log shows your name, and
+the connection stops working if your access does. On a personal mcp, each
+member connects their own account, and only their own calls use it.`,
 	Example: `  iai mcps connect notion-demo
   iai mcps connect notion-demo --no-browser`,
 	Args: cobra.ExactArgs(1),
@@ -792,7 +793,11 @@ connection stops working if your access does.`,
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "Connected %s — %d tool(s) available.\n", mcpName, res.ToolCount)
+		done := "Connected " + mcpName
+		if res.Personal() {
+			done = "Connected your account to " + mcpName
+		}
+		fmt.Fprintf(out, "%s — %d tool(s) available.\n", done, res.ToolCount)
 		return nil
 	},
 }
@@ -914,8 +919,9 @@ var mcpDisconnectCmd = &cobra.Command{
 	Long: `Remove the provider credential this mcp holds, so it can no longer be used
 until someone signs in again.
 
-Every agent using this mcp loses access, for everyone in the project. The mcp
-itself is kept — use 'iai mcps delete' to remove that.`,
+On a shared mcp, every agent using it loses access, for everyone in the
+project. On a personal mcp, only your own connection is removed. The mcp itself
+is kept — use 'iai mcps delete' to remove that.`,
 	Example: `  iai mcps disconnect notion-demo`,
 	Args:    cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
