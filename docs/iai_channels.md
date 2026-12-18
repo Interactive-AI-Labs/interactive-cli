@@ -1,11 +1,12 @@
 ## iai channels
 
-Manage an organization's Slack, Teams and webhook channels
+Manage an organization's Slack, Teams, webhook, in-app and email channels
 
 ### Synopsis
 
 Manage an organization's Slack, Teams and webhook channels. Alert rules notify them,
-and send posts a message to one.
+and send posts a message to one. Every organization also has the built-in in-app and
+email channels, which only send uses.
 
 Reading requires organization membership; changing, testing or sending to a channel
 requires an organization owner or admin.

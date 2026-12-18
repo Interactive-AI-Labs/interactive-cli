@@ -211,8 +211,9 @@ func (c *APIClient) TestAlertChannel(ctx context.Context, orgID, channelID strin
 
 // ChannelMessage is what send posts to a channel.
 type ChannelMessage struct {
-	Title   string `json:"title"`
-	Message string `json:"message"`
+	Title   string   `json:"title"`
+	Message string   `json:"message"`
+	To      []string `json:"to,omitempty"`
 }
 
 func (c *APIClient) SendChannelMessage(

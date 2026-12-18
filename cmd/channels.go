@@ -18,6 +18,7 @@ var (
 	alertChannelSecretStdin bool
 	channelTitle            string
 	channelMessage          string
+	channelTo               []string
 )
 
 var alertChannelKinds = []string{"slack", "teams", "webhook"}
@@ -28,10 +29,11 @@ const alertChannelTestTimeout = 90 * time.Second
 var channelsCmd = &cobra.Command{
 	Use:     "channels",
 	Aliases: []string{"channel"},
-	Short:   "Manage an organization's Slack, Teams and webhook channels",
+	Short:   "Manage an organization's Slack, Teams, webhook, in-app and email channels",
 	GroupID: groupGovernance,
 	Long: `Manage an organization's Slack, Teams and webhook channels. Alert rules notify them,
-and send posts a message to one.
+and send posts a message to one. Every organization also has the built-in in-app and
+email channels, which only send uses.
 
 Reading requires organization membership; changing, testing or sending to a channel
 requires an organization owner or admin.
@@ -166,10 +168,12 @@ func init() {
 	}
 
 	send := &cobra.Command{
-		Use:     "send <id>",
-		Short:   "Send a message to a channel",
-		Example: `  iai channels send 7d2e4b10 --title "Deploy done" --message "v1.2.3 is live"`,
-		Args:    cobra.ExactArgs(1),
+		Use:   "send <id>",
+		Short: "Send a message to a channel",
+		Example: `  iai channels send 7d2e4b10 --title "Deploy done" --message "v1.2.3 is live"
+  iai channels send in-app --title "Deploy done" --message "v1.2.3 is live" --to Members
+  iai channels send email --title "Deploy done" --message "v1.2.3 is live" --to ana@example.com`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			orgID, client, err := resolveOrganization(
 				cmd.Context(), alertsOrganization, resolveOpts{apiTimeout: alertChannelTestTimeout},
@@ -177,7 +181,11 @@ func init() {
 			if err != nil {
 				return err
 			}
-			msg := platform.ChannelMessage{Title: channelTitle, Message: channelMessage}
+			msg := platform.ChannelMessage{
+				Title:   channelTitle,
+				Message: channelMessage,
+				To:      channelTo,
+			}
 			if err := client.SendChannelMessage(cmd.Context(), orgID, args[0], msg); err != nil {
 				return err
 			}
@@ -204,6 +212,8 @@ func init() {
 	del.Flags().BoolVarP(&alertsDeleteForce, "force", "f", false, "Skip the confirmation prompt")
 	send.Flags().StringVar(&channelTitle, "title", "", "Message title (required)")
 	send.Flags().StringVar(&channelMessage, "message", "", "Message text (required)")
+	send.Flags().
+		StringArrayVar(&channelTo, "to", nil, "In-app and email only: a role (Owners, Admins, Members, \"Everyone with access\") or member email; repeat for more. Default: Owners and Admins")
 	_ = send.MarkFlagRequired("title")
 	_ = send.MarkFlagRequired("message")
 
