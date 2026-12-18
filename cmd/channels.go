@@ -42,7 +42,10 @@ Requires iai login or JWT authentication.`,
 	},
 }
 
-func channelCommands() []*cobra.Command {
+func init() {
+	channelsCmd.PersistentFlags().
+		StringVarP(&alertsOrganization, "organization", "o", "", "Organization name that owns the channels")
+
 	list := &cobra.Command{
 		Use:     "list",
 		Aliases: []string{"ls"},
@@ -199,12 +202,13 @@ func channelCommands() []*cobra.Command {
 		_ = create.MarkFlagRequired(name)
 	}
 	del.Flags().BoolVarP(&alertsDeleteForce, "force", "f", false, "Skip the confirmation prompt")
-	send.Flags().StringVar(&channelTitle, "title", "", "Message title")
-	send.Flags().StringVar(&channelMessage, "message", "", "Message text")
+	send.Flags().StringVar(&channelTitle, "title", "", "Message title (required)")
+	send.Flags().StringVar(&channelMessage, "message", "", "Message text (required)")
 	_ = send.MarkFlagRequired("title")
 	_ = send.MarkFlagRequired("message")
 
-	return []*cobra.Command{list, get, create, update, del, test, send}
+	channelsCmd.AddCommand(list, get, create, update, del, test, send)
+	rootCmd.AddCommand(channelsCmd)
 }
 
 func saveAlertChannel(cmd *cobra.Command, channelID string) error {
@@ -261,11 +265,4 @@ func saveAlertChannel(cmd *cobra.Command, channelID string) error {
 		channel.ID,
 	)
 	return nil
-}
-
-func init() {
-	channelsCmd.PersistentFlags().
-		StringVarP(&alertsOrganization, "organization", "o", "", "Organization name that owns the channels")
-	channelsCmd.AddCommand(channelCommands()...)
-	rootCmd.AddCommand(channelsCmd)
 }

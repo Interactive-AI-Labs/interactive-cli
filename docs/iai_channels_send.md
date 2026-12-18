@@ -16,8 +16,8 @@ iai channels send <id> [flags]
 
 ```
   -h, --help             help for send
-      --message string   Message text
-      --title string     Message title
+      --message string   Message text (required)
+      --title string     Message title (required)
 ```
 
 ### Options inherited from parent commands
