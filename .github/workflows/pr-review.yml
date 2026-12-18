@@ -25,3 +25,7 @@ jobs:
     uses: ./.github/workflows/pi-iai.yml
     with:
       model: interactive/deepseek/deepseek-v4.1-flash-1214
+      provider: >-
+        {"ignore": ["coreweave"],
+        "quantizations": ["int4", "int8", "fp6", "fp8", "mxfp8", "fp16", "bf16", "fp32", "unknown"],
+        "preferred_min_throughput": 150}
