@@ -37,5 +37,5 @@ iai channels get <id> [flags]
 
 ### SEE ALSO
 
-* [iai channels](iai_channels.md)	 - Manage an organization's Slack, Teams and webhook channels
+* [iai channels](iai_channels.md)	 - Manage an organization's Slack, Teams, webhook, in-app and email channels
 

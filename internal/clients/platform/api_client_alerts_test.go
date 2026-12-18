@@ -92,6 +92,10 @@ func TestChannelMessageBody(t *testing.T) {
 			`{"title":"Deploy","message":"v1 is live"}`,
 		},
 		{ChannelMessage{}, `{"title":"","message":""}`},
+		{
+			ChannelMessage{Title: "T", Message: "M", To: []string{"Owners", "ana@x.io"}},
+			`{"title":"T","message":"M","to":["Owners","ana@x.io"]}`,
+		},
 	}
 	for _, tt := range tests {
 		got, _ := json.Marshal(tt.msg)

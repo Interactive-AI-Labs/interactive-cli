@@ -88,7 +88,7 @@ Prompt resources (`prompts`, `routines`, `policies`, `variables`, `glossaries`, 
 * [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and connectors
 * [iai alerts](iai_alerts.md)	 - Manage an organization's alert rules
 * [iai api-keys](iai_api-keys.md)	 - Project API keys
-* [iai channels](iai_channels.md)	 - Manage an organization's Slack, Teams and webhook channels
+* [iai channels](iai_channels.md)	 - Manage an organization's Slack, Teams, webhook, in-app and email channels
 * [iai collections](iai_collections.md)	 - Knowledge bases (searchable tables of chunks) inside a pgvector database
 * [iai comments](iai_comments.md)	 - Annotate traces, observations, and sessions
 * [iai completion](iai_completion.md)	 - Generate the autocompletion script for the specified shell
