@@ -12,6 +12,7 @@ iai channels send <id> [flags]
   iai channels send 7d2e4b10 --title "Deploy done" --message "v1.2.3 is live"
   iai channels send in-app --title "Deploy done" --message "v1.2.3 is live" --to Members
   iai channels send email --title "Deploy done" --message "v1.2.3 is live" --to ana@example.com
+  iai channels send in-app --title "Build ready" --message "Review it" --to me
 ```
 
 ### Options
@@ -20,7 +21,7 @@ iai channels send <id> [flags]
   -h, --help             help for send
       --message string   Message text (required)
       --title string     Message title (required)
-      --to stringArray   In-app and email only: a role (Owners, Admins, Members, "Everyone with access") or member email; repeat for more. Default: Owners and Admins
+      --to stringArray   In-app and email only: a role (Owners, Admins, Members, "Everyone with access"), a member email, or me; repeat for more. Default: Owners and Admins
 ```
 
 ### Options inherited from parent commands

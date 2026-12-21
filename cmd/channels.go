@@ -172,7 +172,8 @@ func init() {
 		Short: "Send a message to a channel",
 		Example: `  iai channels send 7d2e4b10 --title "Deploy done" --message "v1.2.3 is live"
   iai channels send in-app --title "Deploy done" --message "v1.2.3 is live" --to Members
-  iai channels send email --title "Deploy done" --message "v1.2.3 is live" --to ana@example.com`,
+  iai channels send email --title "Deploy done" --message "v1.2.3 is live" --to ana@example.com
+  iai channels send in-app --title "Build ready" --message "Review it" --to me`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			orgID, client, err := resolveOrganization(
@@ -213,7 +214,7 @@ func init() {
 	send.Flags().StringVar(&channelTitle, "title", "", "Message title (required)")
 	send.Flags().StringVar(&channelMessage, "message", "", "Message text (required)")
 	send.Flags().
-		StringArrayVar(&channelTo, "to", nil, "In-app and email only: a role (Owners, Admins, Members, \"Everyone with access\") or member email; repeat for more. Default: Owners and Admins")
+		StringArrayVar(&channelTo, "to", nil, "In-app and email only: a role (Owners, Admins, Members, \"Everyone with access\"), a member email, or me; repeat for more. Default: Owners and Admins")
 	_ = send.MarkFlagRequired("title")
 	_ = send.MarkFlagRequired("message")
 
