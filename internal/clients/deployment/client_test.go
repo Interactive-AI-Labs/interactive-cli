@@ -258,9 +258,35 @@ func TestFormatAgentValidationError(t *testing.T) {
 			want: "Agent configuration validation failed",
 		},
 		{
+			name: "string detail appends the reason",
+			body: []byte(
+				`{"code":422,"message":"Agent configuration validation failed","detail":"Agent version '9.9.9' not found in compatibility matrix"}`,
+			),
+			want: "Agent configuration validation failed: Agent version '9.9.9' not found in compatibility matrix",
+		},
+		{
+			name: "padded string detail is trimmed",
+			body: []byte(
+				`{"code":422,"message":"Agent configuration validation failed","detail":" x \n"}`,
+			),
+			want: "Agent configuration validation failed: x",
+		},
+		{
+			name: "blank message with string detail shows the reason",
+			body: []byte(`{"code":422,"message":"  ","detail":"Schema version '9.9' not found"}`),
+			want: "Schema version '9.9' not found",
+		},
+		{
+			name: "blank string detail falls back to message",
+			body: []byte(
+				`{"code":422,"message":"Agent configuration validation failed","detail":"  "}`,
+			),
+			want: "Agent configuration validation failed",
+		},
+		{
 			name: "unrecognized detail falls back to message",
 			body: []byte(
-				`{"code":422,"message":"Agent configuration validation failed","detail":"unexpected string"}`,
+				`{"code":422,"message":"Agent configuration validation failed","detail":42}`,
 			),
 			want: "Agent configuration validation failed",
 		},
