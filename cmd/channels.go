@@ -214,7 +214,7 @@ func init() {
 	send.Flags().StringVar(&channelTitle, "title", "", "Message title (required)")
 	send.Flags().StringVar(&channelMessage, "message", "", "Message text (required)")
 	send.Flags().
-		StringArrayVar(&channelTo, "to", nil, "In-app and email only: a role (Owners, Admins, Members, \"Everyone with access\"), a member email, or me; repeat for more. Default: Owners and Admins")
+		StringArrayVar(&channelTo, "to", nil, "In-app and email only: a role (Owners, Admins, Members, \"Everyone with access\"), a member email, or \"me\" (the signed-in user); repeat for more. Default: Owners and Admins")
 	_ = send.MarkFlagRequired("title")
 	_ = send.MarkFlagRequired("message")
 

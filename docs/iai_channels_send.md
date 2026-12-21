@@ -21,7 +21,7 @@ iai channels send <id> [flags]
   -h, --help             help for send
       --message string   Message text (required)
       --title string     Message title (required)
-      --to stringArray   In-app and email only: a role (Owners, Admins, Members, "Everyone with access"), a member email, or me; repeat for more. Default: Owners and Admins
+      --to stringArray   In-app and email only: a role (Owners, Admins, Members, "Everyone with access"), a member email, or "me" (the signed-in user); repeat for more. Default: Owners and Admins
 ```
 
 ### Options inherited from parent commands
