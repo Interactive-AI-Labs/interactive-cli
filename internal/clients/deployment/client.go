@@ -1540,7 +1540,14 @@ func fmtAgentValErr(body []byte) string {
 		return clients.ExtractServerMessage(body)
 	}
 
-	switch inner.(type) {
+	switch v := inner.(type) {
+	case string:
+		msg, reason := strings.TrimSpace(envelope.Message), strings.TrimSpace(v)
+		if msg == "" || reason == "" {
+			return clients.ExtractServerMessage(body)
+		}
+		return msg + ": " + reason
+
 	case []any:
 		var fields []structValidationField
 		if err := json.Unmarshal(envelope.Detail, &fields); err != nil {
