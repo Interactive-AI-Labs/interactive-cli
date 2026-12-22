@@ -54,8 +54,8 @@ func PrintSessionSummary(out io.Writer, m *summary.SessionSummaryModel) error {
 		if len(turn.Tools) > 0 {
 			tags = append(tags, "[tools: "+strings.Join(turn.Tools, ", ")+"]")
 		}
-		if len(turn.Journeys) > 0 {
-			tags = append(tags, "[journey: "+strings.Join(turn.Journeys, ", ")+"]")
+		if len(turn.Routines) > 0 {
+			tags = append(tags, "[routines: "+strings.Join(turn.Routines, ", ")+"]")
 		}
 		if len(tags) > 0 {
 			b.WriteString("  " + strings.Join(tags, " ") + "\n")

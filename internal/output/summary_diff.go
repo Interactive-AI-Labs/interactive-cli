@@ -9,7 +9,7 @@ import (
 )
 
 // PrintTraceDiff renders a side-by-side comparison of two turns: routine and
-// tool set-diffs, then the per-iteration journey path with its divergence point.
+// tool set-diffs, then the per-iteration routine path with its divergence point.
 func PrintTraceDiff(out io.Writer, m *summary.TraceDiffModel) error {
 	var b strings.Builder
 
@@ -20,9 +20,9 @@ func PrintTraceDiff(out io.Writer, m *summary.TraceDiffModel) error {
 	writeSetDiff(&b, "Routines", m.Routines)
 	writeSetDiff(&b, "Tools", m.Tools)
 
-	if len(m.Journey) > 0 {
-		b.WriteString("\nJourney\n")
-		for _, j := range m.Journey {
+	if len(m.RoutineSteps) > 0 {
+		b.WriteString("\nRoutine steps\n")
+		for _, j := range m.RoutineSteps {
 			line := fmt.Sprintf(
 				"  iter %d  A: %s  B: %s",
 				j.Iteration, joinLabels(j.A), joinLabels(j.B),

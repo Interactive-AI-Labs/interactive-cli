@@ -14,7 +14,7 @@ type Turn struct {
 	Customer string   `json:"customer,omitempty"`
 	Agent    string   `json:"agent,omitempty"`
 	Tools    []string `json:"tools,omitempty"`
-	Journeys []string `json:"journeys,omitempty"`
+	Routines []string `json:"routines,omitempty"`
 }
 
 // SessionSummaryModel is the overall view of a conversation (one session).
@@ -56,7 +56,7 @@ func SessionSummary(sessionID string, traces []platform.TraceInfo) *SessionSumma
 			case strings.HasPrefix(tag, "tool:"):
 				turn.Tools = append(turn.Tools, strings.TrimPrefix(tag, "tool:"))
 			case strings.HasPrefix(tag, "routine:"):
-				turn.Journeys = append(turn.Journeys, strings.TrimPrefix(tag, "routine:"))
+				turn.Routines = append(turn.Routines, strings.TrimPrefix(tag, "routine:"))
 			case strings.HasPrefix(tag, "agent:"):
 				// Traces can carry several agent tags (e.g. prod and shadow/dev); keep them all.
 				agents = append(agents, strings.TrimPrefix(tag, "agent:"))

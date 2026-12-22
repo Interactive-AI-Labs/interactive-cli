@@ -28,7 +28,7 @@ func TestPrintSessionSummary(t *testing.T) {
 					},
 					{
 						Number: 2, Customer: "Downtown", Agent: "Booked! Confirmation #1234",
-						Tools: []string{"create_booking"}, Journeys: []string{"rental"},
+						Tools: []string{"create_booking"}, Routines: []string{"rental"},
 					},
 				},
 			},
@@ -39,7 +39,7 @@ func TestPrintSessionSummary(t *testing.T) {
 				"[tools: check_availability]",
 				"Agent: Great! We have 3 cars available...",
 				"Turn 2",
-				"[tools: create_booking] [journey: rental]",
+				"[tools: create_booking] [routines: rental]",
 			},
 		},
 		{

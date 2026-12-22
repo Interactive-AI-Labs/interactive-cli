@@ -74,9 +74,9 @@ func PrintTraceSummary(out io.Writer, m *summary.TraceSummaryModel) error {
 		if len(it.Routines) > 0 {
 			b.WriteString("  Routines: " + strings.Join(it.Routines, ", ") + "\n")
 		}
-		if len(it.Journey) > 0 {
-			b.WriteString("  Journey:\n")
-			for _, j := range it.Journey {
+		if len(it.RoutineSteps) > 0 {
+			b.WriteString("  Routine steps:\n")
+			for _, j := range it.RoutineSteps {
 				b.WriteString(fmt.Sprintf("    ▸ %s ▸ %s\n", j.Routine, j.Step))
 				if cond := truncateValue(j.Condition, maxValueLen); cond != "" {
 					b.WriteString("        (" + cond + ")\n")

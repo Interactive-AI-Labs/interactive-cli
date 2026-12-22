@@ -34,7 +34,7 @@ func TestPrintTraceDiff(t *testing.T) {
 					Both:  []string{"authenticate_customer", "get_user_transactions"},
 					BOnly: []string{"get_filtered_action_log", "initiate_human_handoff"},
 				},
-				Journey: []summary.JourneyDiff{
+				RoutineSteps: []summary.RoutineStepDiff{
 					{
 						Iteration: 1,
 						A:         []string{"bonus-chat/first_tool"},
@@ -56,6 +56,7 @@ func TestPrintTraceDiff(t *testing.T) {
 				"B only: player-login-issue-chat",
 				"both: authenticate_customer, get_user_transactions",
 				"B only: get_filtered_action_log, initiate_human_handoff",
+				"\nRoutine steps\n",
 				"iter 3",
 				"bonus-chat/elig_inquiry_not_eligible",
 				"◀ diverges",
@@ -64,14 +65,14 @@ func TestPrintTraceDiff(t *testing.T) {
 			},
 		},
 		{
-			name: "no journey steps omits journey section",
+			name: "no routine steps omits routine steps section",
 			model: &summary.TraceDiffModel{
 				A:        summary.DiffSide{ID: "ta", Iterations: 1, Reply: "hi"},
 				B:        summary.DiffSide{ID: "tb", Iterations: 1, Reply: "hello"},
 				Routines: summary.SetDiff{Both: []string{"bonus-chat"}},
 			},
 			want:   []string{"ta", "tb", "both: bonus-chat", "Reply"},
-			absent: []string{"Journey", "◀ diverges"},
+			absent: []string{"Routine steps", "◀ diverges"},
 		},
 		{
 			name: "empty replies omit reply section",
@@ -81,7 +82,7 @@ func TestPrintTraceDiff(t *testing.T) {
 				Tools: summary.SetDiff{AOnly: []string{"authenticate_customer"}},
 			},
 			want:   []string{"ta", "tb", "A only: authenticate_customer"},
-			absent: []string{"Reply", "Journey"},
+			absent: []string{"Reply", "Routine steps"},
 		},
 	}
 

@@ -60,14 +60,14 @@ func TestPrintTraceSummary(t *testing.T) {
 			},
 		},
 		{
-			name: "journey decision path with routines and rationale",
+			name: "routine decision path with routines and rationale",
 			model: &summary.TraceSummaryModel{
 				Name:  "agent-chat",
 				Input: "first bet refund?",
 				Iterations: []summary.Iteration{{
 					Number:   1,
 					Routines: []string{"bonus-chat", "player-login-issue-chat"},
-					Journey: []summary.JourneyStep{{
+					RoutineSteps: []summary.RoutineStep{{
 						Routine:   "bonus-chat",
 						Step:      "elig_inquiry_not_eligible",
 						Condition: "MainMoneyBet OR decommission tag → escalate",
@@ -78,7 +78,7 @@ func TestPrintTraceSummary(t *testing.T) {
 			},
 			want: []string{
 				"Routines: bonus-chat, player-login-issue-chat",
-				"Journey:",
+				"Routine steps:",
 				"bonus-chat ▸ elig_inquiry_not_eligible",
 				"MainMoneyBet OR decommission tag → escalate",
 				"Why: TAGS show decommission, condition 4 fits",

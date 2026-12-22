@@ -9,21 +9,21 @@ func TestTraceDiff(t *testing.T) {
 		want string
 	}{
 		{
-			name: "diverging journeys, tools, and routines",
+			name: "diverging routine steps, tools, and routines",
 			a: &TraceSummaryModel{
 				Name: "agent-chat",
 				Cost: ptr(0.09),
 				Iterations: []Iteration{
 					{
-						Number:   1,
-						Routines: []string{"bonus-chat"},
-						Journey:  []JourneyStep{{Routine: "bonus-chat", Step: "first_tool"}},
-						Tools:    []ToolCall{{Name: "authenticate_customer"}},
+						Number:       1,
+						Routines:     []string{"bonus-chat"},
+						RoutineSteps: []RoutineStep{{Routine: "bonus-chat", Step: "first_tool"}},
+						Tools:        []ToolCall{{Name: "authenticate_customer"}},
 					},
 					{Number: 2, Tools: []ToolCall{{Name: "get_user_transactions"}}},
 					{
 						Number: 3,
-						Journey: []JourneyStep{
+						RoutineSteps: []RoutineStep{
 							{Routine: "bonus-chat", Step: "elig_inquiry_no_deposit_eligible"},
 						},
 					},
@@ -35,10 +35,10 @@ func TestTraceDiff(t *testing.T) {
 				Cost: ptr(0.20),
 				Iterations: []Iteration{
 					{
-						Number:   1,
-						Routines: []string{"bonus-chat"},
-						Journey:  []JourneyStep{{Routine: "bonus-chat", Step: "first_tool"}},
-						Tools:    []ToolCall{{Name: "authenticate_customer"}},
+						Number:       1,
+						Routines:     []string{"bonus-chat"},
+						RoutineSteps: []RoutineStep{{Routine: "bonus-chat", Step: "first_tool"}},
+						Tools:        []ToolCall{{Name: "authenticate_customer"}},
 					},
 					{
 						Number:   2,
@@ -50,7 +50,7 @@ func TestTraceDiff(t *testing.T) {
 					},
 					{
 						Number: 3,
-						Journey: []JourneyStep{
+						RoutineSteps: []RoutineStep{
 							{Routine: "bonus-chat", Step: "elig_inquiry_not_eligible"},
 						},
 						Tools: []ToolCall{{Name: "initiate_human_handoff"}},
@@ -66,7 +66,7 @@ func TestTraceDiff(t *testing.T) {
 					"both":["authenticate_customer","get_user_transactions"],
 					"b_only":["get_filtered_action_log","initiate_human_handoff"]
 				},
-				"journey":[
+				"routine_steps":[
 					{"iteration":1,"a":["bonus-chat/first_tool"],"b":["bonus-chat/first_tool"]},
 					{"iteration":3,
 					 "a":["bonus-chat/elig_inquiry_no_deposit_eligible"],
@@ -80,19 +80,19 @@ func TestTraceDiff(t *testing.T) {
 			a: &TraceSummaryModel{
 				Name: "agent-chat",
 				Iterations: []Iteration{{
-					Number:   1,
-					Routines: []string{"bonus-chat"},
-					Journey:  []JourneyStep{{Routine: "bonus-chat", Step: "first_tool"}},
-					Tools:    []ToolCall{{Name: "authenticate_customer"}},
+					Number:       1,
+					Routines:     []string{"bonus-chat"},
+					RoutineSteps: []RoutineStep{{Routine: "bonus-chat", Step: "first_tool"}},
+					Tools:        []ToolCall{{Name: "authenticate_customer"}},
 				}},
 			},
 			b: &TraceSummaryModel{
 				Name: "agent-chat",
 				Iterations: []Iteration{{
-					Number:   1,
-					Routines: []string{"bonus-chat"},
-					Journey:  []JourneyStep{{Routine: "bonus-chat", Step: "first_tool"}},
-					Tools:    []ToolCall{{Name: "authenticate_customer"}},
+					Number:       1,
+					Routines:     []string{"bonus-chat"},
+					RoutineSteps: []RoutineStep{{Routine: "bonus-chat", Step: "first_tool"}},
+					Tools:        []ToolCall{{Name: "authenticate_customer"}},
 				}},
 			},
 			want: `{
@@ -100,7 +100,7 @@ func TestTraceDiff(t *testing.T) {
 				"b":{"id":"B","name":"agent-chat","iterations":1},
 				"routines":{"both":["bonus-chat"]},
 				"tools":{"both":["authenticate_customer"]},
-				"journey":[{"iteration":1,"a":["bonus-chat/first_tool"],"b":["bonus-chat/first_tool"]}]
+				"routine_steps":[{"iteration":1,"a":["bonus-chat/first_tool"],"b":["bonus-chat/first_tool"]}]
 			}`,
 		},
 		{
@@ -122,7 +122,7 @@ func TestTraceDiff(t *testing.T) {
 			}`,
 		},
 		{
-			name: "no journey steps yields no journey section",
+			name: "no routine steps yields no section",
 			a:    &TraceSummaryModel{Name: "agent-chat", Iterations: []Iteration{{Number: 1}}},
 			b:    &TraceSummaryModel{Name: "agent-chat", Iterations: []Iteration{{Number: 1}}},
 			want: `{
@@ -132,22 +132,22 @@ func TestTraceDiff(t *testing.T) {
 			}`,
 		},
 		{
-			name: "repeated iteration numbers preserve every journey occurrence",
+			name: "repeated iteration numbers preserve every routine step occurrence",
 			a: &TraceSummaryModel{Iterations: []Iteration{
-				{Number: 1, Journey: []JourneyStep{{Routine: "checkout", Step: "collect"}}},
-				{Number: 2, Journey: []JourneyStep{{Routine: "payment", Step: "charge"}}},
-				{Number: 1, Journey: []JourneyStep{{Routine: "checkout", Step: "confirm"}}},
+				{Number: 1, RoutineSteps: []RoutineStep{{Routine: "checkout", Step: "collect"}}},
+				{Number: 2, RoutineSteps: []RoutineStep{{Routine: "payment", Step: "charge"}}},
+				{Number: 1, RoutineSteps: []RoutineStep{{Routine: "checkout", Step: "confirm"}}},
 			}},
 			b: &TraceSummaryModel{Iterations: []Iteration{
-				{Number: 1, Journey: []JourneyStep{{Routine: "checkout", Step: "skip"}}},
-				{Number: 2, Journey: []JourneyStep{{Routine: "payment", Step: "charge"}}},
-				{Number: 1, Journey: []JourneyStep{{Routine: "checkout", Step: "confirm"}}},
+				{Number: 1, RoutineSteps: []RoutineStep{{Routine: "checkout", Step: "skip"}}},
+				{Number: 2, RoutineSteps: []RoutineStep{{Routine: "payment", Step: "charge"}}},
+				{Number: 1, RoutineSteps: []RoutineStep{{Routine: "checkout", Step: "confirm"}}},
 			}},
 			want: `{
 				"a":{"id":"A","iterations":3},
 				"b":{"id":"B","iterations":3},
 				"routines":{},"tools":{},
-				"journey":[
+				"routine_steps":[
 					{"iteration":1,"a":["checkout/collect"],"b":["checkout/skip"],"diverged":true},
 					{"iteration":1,"a":["checkout/confirm"],"b":["checkout/confirm"]},
 					{"iteration":2,"a":["payment/charge"],"b":["payment/charge"]}
