@@ -19,6 +19,11 @@ import (
 // doAndRead executes a request, checks status, and returns the raw body.
 func (c *APIClient) doAndRead(req *http.Request, action string) ([]byte, error) {
 	return c.doAndReadWith(req, action, func(status int, body []byte) error {
+		if status == http.StatusServiceUnavailable && gatewayLostAnswer(string(body)) {
+			return &lostAnswerError{
+				fmt.Errorf("failed to %s: the connection to the platform dropped", action),
+			}
+		}
 		if msg := clients.ExtractServerMessage(body); msg != "" {
 			return errors.New(msg)
 		}
@@ -26,6 +31,18 @@ func (c *APIClient) doAndRead(req *http.Request, action string) ([]byte, error) 
 			"failed to %s: server returned %d %s", action, status, http.StatusText(status),
 		)
 	})
+}
+
+// lostAnswerError marks a call that ended without a complete answer, unlike one the platform refused.
+type lostAnswerError struct{ error }
+
+func (e *lostAnswerError) Unwrap() error { return e.error }
+
+// gatewayLostAnswer reports whether the gateway answered for a platform that dropped after the call was sent.
+func gatewayLostAnswer(body string) bool {
+	return strings.HasPrefix(body, "upstream connect error or disconnect/reset before headers") &&
+		(strings.Contains(body, "reset reason: connection termination") ||
+			strings.Contains(body, "reset reason: remote reset"))
 }
 
 // doAndReadWith is doAndRead with refusal building the error for a non-2xx response.
@@ -36,13 +53,15 @@ func (c *APIClient) doAndReadWith(
 ) ([]byte, error) {
 	resp, err := c.do(req)
 	if err != nil {
-		return nil, fmt.Errorf("failed to %s: %w", action, err)
+		return nil, &lostAnswerError{fmt.Errorf("failed to %s: %w", action, err)}
 	}
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read response (HTTP %d): %w", resp.StatusCode, err)
+		return nil, &lostAnswerError{
+			fmt.Errorf("failed to read response (HTTP %d): %w", resp.StatusCode, err),
+		}
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {

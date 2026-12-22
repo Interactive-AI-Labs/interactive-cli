@@ -78,6 +78,14 @@ func NewAPIClient(
 	return client, nil
 }
 
+func (c *APIClient) WithTimeout(timeout time.Duration) *APIClient {
+	slow := *c
+	httpClient := *c.httpClient
+	httpClient.Timeout = timeout
+	slow.httpClient = &httpClient
+	return &slow
+}
+
 const maxRetries = 4
 
 const retryBaseDelay = time.Second
