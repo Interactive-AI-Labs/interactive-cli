@@ -155,6 +155,19 @@ func TestValidateMcpBackendFlags(t *testing.T) {
 			flag:    "clear-schedule=true",
 			wantErr: "--clear-schedule only applies to a self-hosted mcp",
 		},
+		{name: "internal replicas", backend: platform.McpBackendInternal, flag: "replicas"},
+		{
+			name:    "external replicas",
+			backend: platform.McpBackendExternal,
+			flag:    "replicas",
+			wantErr: "--replicas only applies to a self-hosted mcp",
+		},
+		{
+			name:    "external healthcheck path",
+			backend: platform.McpBackendExternal,
+			flag:    "healthcheck-path",
+			wantErr: "--healthcheck-path only applies to a self-hosted mcp",
+		},
 		{name: "external client id", backend: platform.McpBackendExternal, flag: "client-id"},
 		{
 			name:    "internal client id",
@@ -184,6 +197,7 @@ func TestValidateMcpBackendFlags(t *testing.T) {
 				"image-name", "image-tag", "image-type", "port", "path", "memory", "cpu",
 				"stack-id", "auth-header", "auth-header-prefix", "client-id", "client-secret",
 				"schedule-uptime", "schedule-downtime", "schedule-timezone",
+				"replicas", "healthcheck-path",
 			} {
 				cmd.Flags().StringVar(&value, name, "", "")
 			}

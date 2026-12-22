@@ -75,6 +75,10 @@ type McpSchema struct {
 	SecretRefs []string     `json:"secret_refs,omitempty"`
 	Image      *McpImage    `json:"image,omitempty"`
 	Schedule   *McpSchedule `json:"schedule,omitempty"`
+	// Nil when autoscaled.
+	Replicas    *int            `json:"replicas,omitempty"`
+	Autoscaling *McpAutoscaling `json:"autoscaling,omitempty"`
+	Healthcheck *McpHealthcheck `json:"healthcheck,omitempty"`
 }
 
 // Personal reports whether each member connects their own account; HasCredential is then the caller's.
@@ -156,6 +160,20 @@ type McpSchedule struct {
 	Timezone string `json:"timezone,omitempty"`
 }
 
+// McpAutoscaling leaves unset fields out, so an update can carry only some of them.
+type McpAutoscaling struct {
+	MinReplicas      *int `json:"min_replicas,omitempty"`
+	MaxReplicas      *int `json:"max_replicas,omitempty"`
+	CPUPercentage    *int `json:"cpu_percentage,omitempty"`
+	MemoryPercentage *int `json:"memory_percentage,omitempty"`
+}
+
+// McpHealthcheck leaves unset fields out, so an update can carry only some of them.
+type McpHealthcheck struct {
+	Path                *string `json:"path,omitempty"`
+	InitialDelaySeconds *int    `json:"initial_delay_seconds,omitempty"`
+}
+
 type McpCreateWorkload struct {
 	Image    any         `json:"image"` // McpImage, or the deprecated "name:tag" string for an internal image
 	Port     int         `json:"port"`
@@ -166,8 +184,11 @@ type McpCreateWorkload struct {
 	StackId  string      `json:"stack_id,omitempty"`
 	Env      []McpEnvVar `json:"env,omitempty"`
 	// Secret names, never values.
-	SecretRefs []string     `json:"secret_refs,omitempty"`
-	Schedule   *McpSchedule `json:"schedule,omitempty"`
+	SecretRefs  []string        `json:"secret_refs,omitempty"`
+	Schedule    *McpSchedule    `json:"schedule,omitempty"`
+	Replicas    *int            `json:"replicas,omitempty"`
+	Autoscaling *McpAutoscaling `json:"autoscaling,omitempty"`
+	Healthcheck *McpHealthcheck `json:"healthcheck,omitempty"`
 }
 
 type McpCreateRequest struct {

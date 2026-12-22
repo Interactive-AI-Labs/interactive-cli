@@ -11,6 +11,7 @@ import (
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/deployment"
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/platform"
+	"github.com/Interactive-AI-Labs/interactive-cli/internal/utils"
 )
 
 func PrintMcpList(out io.Writer, mcps []platform.McpSchema) error {
@@ -159,6 +160,9 @@ func PrintMcpDetail(out io.Writer, m *platform.McpSchema) error {
 			fmt.Fprintf(w, "  Repository:\t%s\n", m.Image.Repository)
 		}
 	}
+	if m.Replicas != nil {
+		fmt.Fprintf(w, "Replicas:\t%d\n", *m.Replicas)
+	}
 	if m.VerifyStatus != nil {
 		fmt.Fprintf(w, "Verify Status:\t%s\n", *m.VerifyStatus)
 	}
@@ -189,6 +193,20 @@ func PrintMcpDetail(out io.Writer, m *platform.McpSchema) error {
 	}
 	if len(m.AttachedAgents) > 0 {
 		fmt.Fprintf(w, "Attached Agents:\t%s\n", strings.Join(m.AttachedAgents, ", "))
+	}
+	if as := m.Autoscaling; as != nil {
+		printAutoscaling(w, deployment.Autoscaling{
+			MinReplicas:      utils.OrZero(as.MinReplicas),
+			MaxReplicas:      utils.OrZero(as.MaxReplicas),
+			CPUPercentage:    as.CPUPercentage,
+			MemoryPercentage: as.MemoryPercentage,
+		})
+	}
+	if hc := m.Healthcheck; hc != nil {
+		printHealthcheck(w, deployment.Healthcheck{
+			Path:                utils.OrZero(hc.Path),
+			InitialDelaySeconds: hc.InitialDelaySeconds,
+		})
 	}
 	if len(m.Env) > 0 {
 		fmt.Fprintln(w)

@@ -49,6 +49,9 @@ mcps:
       memory: "128M"
       cpu: "250m"
     endpoint: true
+    replicas: 1
+    healthcheck:
+      path: /health
     auth:
       type: none
   # The catalog entry supplies the endpoint and the auth headers.

@@ -622,6 +622,50 @@ func TestPrintMcpDetailRendersWorkloadBlocks(t *testing.T) {
 				"  Timezone:   Europe/Berlin\n",
 		},
 		{
+			name: "fixed replicas and a healthcheck",
+			mcp: platform.McpSchema{
+				Name:     "scaled",
+				Backend:  platform.McpBackendInternal,
+				Replicas: utils.ToPtr(3),
+				Healthcheck: &platform.McpHealthcheck{
+					Path:                utils.ToPtr("/health"),
+					InitialDelaySeconds: utils.ToPtr(5),
+				},
+			},
+			want: "Name:             scaled\n" +
+				"Type:             self-hosted\n" +
+				"Replicas:         3\n" +
+				"Credential Set:   false\n" +
+				"Tools:            0 (see 'iai mcps tools scaled')\n" +
+				"\n" +
+				"Healthcheck:\n" +
+				"  Path:            /health\n" +
+				"  Initial Delay:   5s\n",
+		},
+		{
+			name: "autoscaling",
+			mcp: platform.McpSchema{
+				Name:    "scaled",
+				Backend: platform.McpBackendInternal,
+				Autoscaling: &platform.McpAutoscaling{
+					MinReplicas: utils.ToPtr(
+						1,
+					),
+					MaxReplicas:   utils.ToPtr(3),
+					CPUPercentage: utils.ToPtr(70),
+				},
+			},
+			want: "Name:             scaled\n" +
+				"Type:             self-hosted\n" +
+				"Credential Set:   false\n" +
+				"Tools:            0 (see 'iai mcps tools scaled')\n" +
+				"\n" +
+				"Autoscaling:\n" +
+				"  Min Replicas:   1\n" +
+				"  Max Replicas:   3\n" +
+				"  CPU%:           70\n",
+		},
+		{
 			name: "an mcp with neither renders neither block",
 			mcp: platform.McpSchema{
 				Name:    "plain",

@@ -31,6 +31,58 @@ func McpCreateSchedule(uptime, downtime, timezone string) *platform.McpSchedule 
 	return &platform.McpSchedule{Uptime: uptime, Downtime: downtime, Timezone: timezone}
 }
 
+type McpScaleInput struct {
+	Replicas                          int
+	AutoscalingMin, AutoscalingMax    int
+	AutoscalingCPU, AutoscalingMemory int
+}
+
+// ResolveMcpScale keeps only the values whose flags were set; the server validates them.
+func ResolveMcpScale(
+	in McpScaleInput,
+	changed func(string) bool,
+) (*int, *platform.McpAutoscaling, error) {
+	f := ServiceUpdateFlags
+	autoscaled := anyChanged(
+		changed, f.AutoscalingMin, f.AutoscalingMax, f.AutoscalingCPU, f.AutoscalingMemory,
+	)
+	if changed(f.Replicas) && autoscaled {
+		return nil, nil, fmt.Errorf("--replicas and --autoscaling-* flags are mutually exclusive")
+	}
+	if !autoscaled {
+		return ifChanged(changed, f.Replicas, in.Replicas), nil, nil
+	}
+	return nil, &platform.McpAutoscaling{
+		MinReplicas:      ifChanged(changed, f.AutoscalingMin, in.AutoscalingMin),
+		MaxReplicas:      ifChanged(changed, f.AutoscalingMax, in.AutoscalingMax),
+		CPUPercentage:    ifChanged(changed, f.AutoscalingCPU, in.AutoscalingCPU),
+		MemoryPercentage: ifChanged(changed, f.AutoscalingMemory, in.AutoscalingMemory),
+	}, nil
+}
+
+// ResolveMcpHealthcheck is nil when no --healthcheck-* flag was set.
+func ResolveMcpHealthcheck(
+	path string,
+	initialDelay int,
+	changed func(string) bool,
+) *platform.McpHealthcheck {
+	f := ServiceUpdateFlags
+	if !anyChanged(changed, f.HealthcheckPath, f.HealthcheckDelay) {
+		return nil
+	}
+	return &platform.McpHealthcheck{
+		Path:                ifChanged(changed, f.HealthcheckPath, path),
+		InitialDelaySeconds: ifChanged(changed, f.HealthcheckDelay, initialDelay),
+	}
+}
+
+func ifChanged[T any](changed func(string) bool, flag string, value T) *T {
+	if !changed(flag) {
+		return nil
+	}
+	return &value
+}
+
 // McpCreateImage builds the create workload image; internal images keep the
 // "name:tag" string until every backend accepts the object form.
 func McpCreateImage(imageType, name, tag string) any {
@@ -53,6 +105,10 @@ type McpUpdateInput struct {
 	ScheduleUptime, ScheduleDowntime    string
 	ScheduleTimezone                    string
 	ClearSchedule                       bool
+	Scale                               McpScaleInput
+	HealthcheckPath                     string
+	HealthcheckInitialDelay             int
+	ClearHealthcheck                    bool
 }
 
 // BuildMcpUpdatePatch keeps omitted fields distinct from explicit empty values.
@@ -145,6 +201,27 @@ func BuildMcpUpdatePatch(
 	}
 	if value, ok := schedule["schedule"]; ok {
 		workload["schedule"] = value
+	}
+
+	replicas, autoscaling, err := ResolveMcpScale(in.Scale, changed)
+	if err != nil {
+		return nil, err
+	}
+	if replicas != nil {
+		workload["replicas"] = replicas
+	}
+	if autoscaling != nil {
+		workload["autoscaling"] = autoscaling
+	}
+
+	healthcheck := ResolveMcpHealthcheck(in.HealthcheckPath, in.HealthcheckInitialDelay, changed)
+	switch {
+	case in.ClearHealthcheck && healthcheck != nil:
+		return nil, fmt.Errorf("--clear-healthcheck cannot be combined with --healthcheck-* flags")
+	case in.ClearHealthcheck:
+		workload["healthcheck"] = nil
+	case healthcheck != nil:
+		workload["healthcheck"] = healthcheck
 	}
 
 	env, err := ResolveMcpEnvVars(in.EnvVars, changed("env"), in.ClearEnv)

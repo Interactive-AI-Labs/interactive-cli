@@ -62,6 +62,11 @@ type CreateMcpBody struct {
 	Headers  map[string]string `json:"headers,omitempty"`
 	StackId  string            `json:"stackId,omitempty"`
 	Schedule *Schedule         `json:"schedule,omitempty"`
+
+	// internal only; replicas is a pointer so an explicit 0 is refused instead of read as unset.
+	Replicas    *int         `json:"replicas,omitempty"`
+	Autoscaling *Autoscaling `json:"autoscaling,omitempty"`
+	Healthcheck *Healthcheck `json:"healthcheck,omitempty"`
 }
 
 // McpAuthBody is the auth block of a create/update request.
@@ -121,6 +126,9 @@ type DescribeMcpResponse struct {
 	Env           []EnvVar          `json:"env,omitempty"`
 	SecretRefs    []SecretRef       `json:"secretRefs,omitempty"`
 	Schedule      *Schedule         `json:"schedule,omitempty"`
+	Replicas      *int              `json:"replicas,omitempty"`
+	Autoscaling   *Autoscaling      `json:"autoscaling,omitempty"`
+	Healthcheck   *Healthcheck      `json:"healthcheck,omitempty"`
 	// Tool count is in Verify.ToolCount; the full list comes from GetMcpTools.
 }
 
