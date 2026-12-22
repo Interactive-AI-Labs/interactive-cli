@@ -15,7 +15,7 @@ func TestSessionSummary(t *testing.T) {
 		want      string
 	}{
 		{
-			name:      "transcript with tools and a journey",
+			name:      "transcript with tools and a routine",
 			sessionID: "s_abc",
 			traces: []platform.TraceInfo{
 				{
@@ -41,7 +41,7 @@ func TestSessionSummary(t *testing.T) {
 				"id":"s_abc","agents":["driveaway-agent"],"turn_count":2,"duration":"2m0s",
 				"turns":[
 					{"number":1,"customer":"I want to rent a car next weekend","agent":"Great! We have 3 cars available...","tools":["check_availability"]},
-					{"number":2,"customer":"Downtown","agent":"Booked! Confirmation #1234","tools":["create_booking"],"journeys":["rental"]}
+					{"number":2,"customer":"Downtown","agent":"Booked! Confirmation #1234","tools":["create_booking"],"routines":["rental"]}
 				]
 			}`,
 		},

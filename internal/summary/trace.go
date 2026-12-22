@@ -29,10 +29,10 @@ type ToolCall struct {
 	ErrMsg  string          `json:"error,omitempty"`
 }
 
-// JourneyStep is a routine node the matcher selected this iteration — the
-// reachable follow-up that won at a routine fork. The sequence of journey steps
+// RoutineStep is a routine node the matcher selected this iteration — the
+// reachable follow-up that won at a routine fork. The sequence of routine steps
 // across iterations is the turn's decision path.
-type JourneyStep struct {
+type RoutineStep struct {
 	Routine   string `json:"routine"`
 	Step      string `json:"step"`
 	Condition string `json:"condition,omitempty"`
@@ -40,12 +40,12 @@ type JourneyStep struct {
 
 // Iteration is one engine preparation iteration within a turn.
 type Iteration struct {
-	Number     int           `json:"number"`
-	Routines   []string      `json:"routines,omitempty"`
-	Journey    []JourneyStep `json:"journey,omitempty"`
-	Conditions []Condition   `json:"conditions,omitempty"`
-	Decisions  []string      `json:"decisions,omitempty"`
-	Tools      []ToolCall    `json:"tools,omitempty"`
+	Number       int           `json:"number"`
+	Routines     []string      `json:"routines,omitempty"`
+	RoutineSteps []RoutineStep `json:"routine_steps,omitempty"`
+	Conditions   []Condition   `json:"conditions,omitempty"`
+	Decisions    []string      `json:"decisions,omitempty"`
+	Tools        []ToolCall    `json:"tools,omitempty"`
 }
 
 // KBRetrieval summarizes knowledge-base documents retrieved during a turn.
@@ -94,7 +94,7 @@ var (
 // Guideline match types the engine emits in match_guidelines output.
 const (
 	matchTypeRoutine     = "routine"      // a routine activation
-	matchTypeRoutineNode = "routine_node" // a selected journey follow-up
+	matchTypeRoutineNode = "routine_node" // a selected routine step
 )
 
 var iterationNameRe = regexp.MustCompile(`^(?:preparation_iteration_|Iteration: )(\d+)$`)
@@ -225,7 +225,7 @@ func summarizeIteration(children map[string][]platform.ObservationInfo, it iterN
 	// Keep first-seen condition order and the highest score per condition.
 	condScore := map[string]int{}
 	var condOrder []string
-	stepSeen := map[string]bool{} // journey steps keyed by (routine, step)
+	stepSeen := map[string]bool{} // routine steps keyed by (routine, step)
 	var routines, decisions []string
 
 	for _, d := range descendants(children, it.id) {
@@ -247,7 +247,7 @@ func summarizeIteration(children map[string][]platform.ObservationInfo, it iterN
 					key := mm.RoutineID + "\x00" + mm.StepID
 					if mm.StepID != "" && !stepSeen[key] {
 						stepSeen[key] = true
-						iteration.Journey = append(iteration.Journey, JourneyStep{
+						iteration.RoutineSteps = append(iteration.RoutineSteps, RoutineStep{
 							Routine:   mm.RoutineID,
 							Step:      mm.StepID,
 							Condition: CollapseWS(mm.Condition),
@@ -401,7 +401,7 @@ func descendants(
 	return out
 }
 
-// decisionRationale returns the rationale when a real journey transition fired.
+// decisionRationale returns the rationale when a real routine transition fired.
 // applied_condition_id "", "0", or "None" mean none did, so there's no decision.
 func decisionRationale(raw json.RawMessage) string {
 	if len(raw) == 0 {

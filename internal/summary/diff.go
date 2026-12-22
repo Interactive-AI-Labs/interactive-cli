@@ -12,10 +12,10 @@ type SetDiff struct {
 	BOnly []string `json:"b_only,omitempty"`
 }
 
-// JourneyDiff compares the journey follow-ups selected in one iteration across
+// RoutineStepDiff compares the routine steps selected in one iteration across
 // two turns. Diverged is true when the two sides took different routine nodes —
 // the fork where the agents' decision paths split.
-type JourneyDiff struct {
+type RoutineStepDiff struct {
 	Iteration int      `json:"iteration"`
 	A         []string `json:"a,omitempty"`
 	B         []string `json:"b,omitempty"`
@@ -32,23 +32,23 @@ type DiffSide struct {
 }
 
 // TraceDiffModel compares two turn summaries: routine activations, tools, and
-// the per-iteration journey decision path.
+// the per-iteration routine decision path.
 type TraceDiffModel struct {
-	A        DiffSide      `json:"a"`
-	B        DiffSide      `json:"b"`
-	Routines SetDiff       `json:"routines"`
-	Tools    SetDiff       `json:"tools"`
-	Journey  []JourneyDiff `json:"journey,omitempty"`
+	A            DiffSide          `json:"a"`
+	B            DiffSide          `json:"b"`
+	Routines     SetDiff           `json:"routines"`
+	Tools        SetDiff           `json:"tools"`
+	RoutineSteps []RoutineStepDiff `json:"routine_steps,omitempty"`
 }
 
 // TraceDiff compares two trace summaries side by side.
 func TraceDiff(idA string, a *TraceSummaryModel, idB string, b *TraceSummaryModel) *TraceDiffModel {
 	return &TraceDiffModel{
-		A:        diffSide(idA, a),
-		B:        diffSide(idB, b),
-		Routines: setDiff(traceRoutines(a), traceRoutines(b)),
-		Tools:    setDiff(traceTools(a), traceTools(b)),
-		Journey:  journeyDiff(a, b),
+		A:            diffSide(idA, a),
+		B:            diffSide(idB, b),
+		Routines:     setDiff(traceRoutines(a), traceRoutines(b)),
+		Tools:        setDiff(traceTools(a), traceTools(b)),
+		RoutineSteps: routineStepDiff(a, b),
 	}
 }
 
@@ -114,8 +114,8 @@ func setDiff(a, b []string) SetDiff {
 	return d
 }
 
-func journeyDiff(a, b *TraceSummaryModel) []JourneyDiff {
-	aByNum, bByNum := journeyLabelsByIter(a), journeyLabelsByIter(b)
+func routineStepDiff(a, b *TraceSummaryModel) []RoutineStepDiff {
+	aByNum, bByNum := routineStepLabelsByIter(a), routineStepLabelsByIter(b)
 	nums := map[int]bool{}
 	for n := range aByNum {
 		nums[n] = true
@@ -125,7 +125,7 @@ func journeyDiff(a, b *TraceSummaryModel) []JourneyDiff {
 	}
 	ordered := slices.Sorted(maps.Keys(nums))
 
-	out := make([]JourneyDiff, 0, len(ordered))
+	out := make([]RoutineStepDiff, 0, len(ordered))
 	for _, n := range ordered {
 		aOccurrences, bOccurrences := aByNum[n], bByNum[n]
 		for i := range max(len(aOccurrences), len(bOccurrences)) {
@@ -136,7 +136,7 @@ func journeyDiff(a, b *TraceSummaryModel) []JourneyDiff {
 			if i < len(bOccurrences) {
 				bl = bOccurrences[i]
 			}
-			out = append(out, JourneyDiff{
+			out = append(out, RoutineStepDiff{
 				Iteration: n,
 				A:         al,
 				B:         bl,
@@ -147,11 +147,11 @@ func journeyDiff(a, b *TraceSummaryModel) []JourneyDiff {
 	return out
 }
 
-func journeyLabelsByIter(m *TraceSummaryModel) map[int][][]string {
+func routineStepLabelsByIter(m *TraceSummaryModel) map[int][][]string {
 	out := map[int][][]string{}
 	for _, it := range m.Iterations {
 		var labels []string
-		for _, j := range it.Journey {
+		for _, j := range it.RoutineSteps {
 			labels = append(labels, j.Routine+"/"+j.Step)
 		}
 		if len(labels) > 0 {

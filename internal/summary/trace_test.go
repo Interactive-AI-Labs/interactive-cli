@@ -95,7 +95,7 @@ func TestTraceSummary(t *testing.T) {
 			}`,
 		},
 		{
-			name: "journey path, routine activation, policy, and decision rationale",
+			name: "routine path, routine activation, policy, and decision rationale",
 			trace: &platform.TraceDetail{TraceInfo: platform.TraceInfo{
 				Name:   "agent-chat",
 				Level:  "DEFAULT",
@@ -130,7 +130,7 @@ func TestTraceSummary(t *testing.T) {
 				"name":"agent-chat","level":"DEFAULT","input":"first bet refund?","reply":"transfer",
 				"iterations":[{"number":1,
 					"routines":["bonus-chat"],
-					"journey":[
+					"routine_steps":[
 						{"routine":"bonus-chat","step":"first_tool"},
 						{"routine":"bonus-chat","step":"elig_inquiry_not_eligible","condition":"MainMoneyBet OR decommission"}
 					],
@@ -295,7 +295,7 @@ func TestTraceSummary(t *testing.T) {
 				"knowledge_base":{"docs":["Documents refusés","Vérification KYC"],"count":2},
 				"iterations":[{"number":1,
 					"routines":["kyc-status-update-chat"],
-					"journey":[{"routine":"kyc-status-update-chat","step":"check_status","condition":"player_info available"}],
+					"routine_steps":[{"routine":"kyc-status-update-chat","step":"check_status","condition":"player_info available"}],
 					"conditions":[{"text":"Always applies.","score":10}],
 					"decisions":["player is authenticated, check the status"]
 				}]
@@ -338,7 +338,7 @@ func TestTraceSummary(t *testing.T) {
 			want: `{
 				"name":"agent-kyc","level":"DEFAULT","input":"{\"applicantId\":\"a1\"}",
 				"iterations":[{"number":2,
-					"journey":[{"routine":"verify-kyc-l1","step":"l1_name_check","condition":"rejectLabels does NOT contain WRONG_ADDRESS"}],
+					"routine_steps":[{"routine":"verify-kyc-l1","step":"l1_name_check","condition":"rejectLabels does NOT contain WRONG_ADDRESS"}],
 					"decisions":["proceed to name validation"],
 					"tools":[{"name":"get_applicant_data","args":{"party_id":"302110"},"result":{"ok":true}}]
 				}]

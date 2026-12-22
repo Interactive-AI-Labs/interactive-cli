@@ -270,12 +270,12 @@ var tracesDiffCmd = &cobra.Command{
 	Use:   "diff <trace-id-a> <trace-id-b>",
 	Short: "Compare two turns and show where their decision paths diverge",
 	Long: `Compare two traces side by side: routine activations, tools called, and the
-per-iteration journey decision path. Highlights the iteration where the agents
+per-iteration routine decision path. Highlights the iteration where the agents
 selected different routine follow-ups — i.e. where their behavior diverged.
 
 Uses the platform API with dual authentication (API key or session).`,
 	Example: `  iai traces diff abc123 def456
-  iai traces diff abc123 def456 --json | jq '.journey'`,
+  iai traces diff abc123 def456 --json | jq '.routine_steps'`,
 	Args: cobra.ExactArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		out := cmd.OutOrStdout()
