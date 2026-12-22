@@ -10,6 +10,9 @@ Pass arguments as a JSON object with --args or --args-file (mutually exclusive);
 omit both to send an empty object. If the tool itself returns an error, its
 message is printed after the error class and the command exits non-zero.
 
+If no answer arrives in time, the tool may still be running: the command says so
+and exits non-zero. Check whether it took effect before running it again.
+
 ```
 iai mcps run-tool <mcp_name> <tool_name> [flags]
 ```

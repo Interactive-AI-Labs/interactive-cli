@@ -3,11 +3,14 @@ package platform
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptrace"
 	"net/url"
 	"slices"
 	"strings"
+	"sync/atomic"
 )
 
 type McpBackend string
@@ -417,9 +420,23 @@ func (c *APIClient) RunMcpTool(
 	arguments map[string]any,
 ) (*McpToolCallData, json.RawMessage, error) {
 	path := c.mcpPath(orgID, projectID, name) + "/tools/" + url.PathEscape(tool) + "/run"
+	var sent atomic.Bool
+	ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{
+		GetConn:      func(string) { sent.Store(false) }, // a retry starts over
+		WroteRequest: func(info httptrace.WroteRequestInfo) { sent.Store(info.Err == nil) },
+	})
 	data, raw, err := doCreate[McpToolCallData](
 		c, ctx, path, map[string]any{"arguments": arguments}, "run mcp tool",
 	)
+	var lost *lostAnswerError
+	if sent.Load() && errors.As(err, &lost) {
+		return nil, nil, fmt.Errorf(
+			"tool %q on mcp %q may still be running; check whether it took effect before running it again: %w",
+			tool,
+			name,
+			err,
+		)
+	}
 	if err != nil {
 		return nil, nil, err
 	}
