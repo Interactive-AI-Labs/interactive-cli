@@ -35,7 +35,7 @@ services:
 
 > **Note:** `image.type` is `internal` (the project's registry) or `external` (`repository` required) for services and jobs; self-hosted mcps also accept `platform`, a self-hosted image from `iai mcps catalog` with no `repository`.
 
-> **Note:** `replicas` and `autoscaling` are mutually exclusive for services. To use autoscaling instead:
+> **Note:** `replicas` and `autoscaling` are mutually exclusive for services and self-hosted mcps. A self-hosted mcp with neither runs one replica; keep it at one if the server holds sessions in memory. To use autoscaling instead:
 
 ```yaml
     autoscaling:
@@ -61,6 +61,9 @@ mcps:
       cpu: "250m"
     auth:
       type: none
+    replicas: 2
+    healthcheck:
+      path: /health
     schedule:
       downtime: "Sat-Sun 00:00-24:00"
       timezone: "Europe/Berlin"

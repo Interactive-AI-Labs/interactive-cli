@@ -63,6 +63,7 @@ iai mcps create <mcp_name> [flags]
   iai mcps create my-tool --image-name my-mcp-server --image-tag v1 --port 8080 --memory 512M --cpu 250m --path /api/mcp --endpoint
   iai mcps create my-tool --image-name my-mcp-server --image-tag v1 --env ENV=dev --env SILENT_MODE=true --secret platform-dev
   iai mcps create my-tool --image-name my-mcp-server --image-tag v1 --schedule-uptime "Mon-Fri 07:30-20:30" --schedule-timezone Europe/Berlin
+  iai mcps create my-tool --image-name my-mcp-server --image-tag v1 --replicas 2 --healthcheck-path /health
   iai mcps create acme --remote-url https://mcp.acme.com/mcp --credential "$ACME_TOKEN"
   iai mcps create acme --remote-url https://mcp.acme.com/mcp --credential "$ACME_TOKEN" --auth-header X-Token --auth-header-prefix "Token "
   iai mcps create github --catalog-id github --credential "$GITHUB_TOKEN"
@@ -76,34 +77,41 @@ iai mcps create <mcp_name> [flags]
 ### Options
 
 ```
-      --auth-header string          Header used for custom authentication
-      --auth-header-prefix string   Optional credential prefix for custom authentication (e.g. "Token ")
-      --auth-type string            Authentication type, inferred on create; bearer sends Authorization: Bearer, api_key sends X-API-Key (bearer|api_key|custom|none|oauth|client_credentials)
-      --catalog-id string           Catalog entry id (see 'iai mcps catalog'); derives endpoint + auth (catalog remote mcp)
-      --client-id string            Client ID of an app you registered at the provider; requires --catalog-id (oauth or client_credentials)
-      --client-secret string        Client secret of that app; write-only. Rotatable on oauth via update, delete-and-recreate on client_credentials. Prefer --client-secret-stdin
-      --client-secret-stdin         Read the client secret from stdin, keeping it out of shell history and the process list
-      --cpu string                  CPU cores or millicores (e.g. 0.5, 1, 2, 500m, 1000m) (self-hosted, default 100m)
-      --credential string           Credential the mcp server requires; a self-hosted mcp's server reads it from MCP_API_KEY
-      --credential-stdin            Read the credential from stdin instead of --credential
-      --description string          Human-readable description of the mcp
-      --endpoint                    Expose the mcp publicly at <mcp-name>-<project-hash>.interactive.ai (self-hosted)
-      --env stringArray             Environment variable (NAME=VALUE); can be repeated (self-hosted)
-  -h, --help                        help for create
-      --image-name string           Container image name; a catalog id for --image-type platform (self-hosted)
-      --image-tag string            Container image tag (self-hosted)
-      --image-type string           Self-hosted image type, internal by default on create; internal is the project's registry, platform is an image from 'iai mcps catalog' (internal|platform)
-      --memory string               Memory in megabytes (M) or gigabytes (G) (e.g. 128M, 512M, 1G, 1.5G) (self-hosted, default 128M)
-      --path string                 Endpoint path the mcp's own server exposes (self-hosted, default "/mcp")
-      --personal                    Personal mcp: each member connects their own account, used only for their own calls. Requires --catalog-id with an entry that signs in through the InteractiveAI app; implies --auth-type oauth. Can't be changed after create
-      --port int                    Port the mcp's own server listens on (self-hosted, default 3000)
-      --remote-url string           Remote MCP server URL — not platform-owned, dialed directly (custom remote mcp)
-      --schedule-downtime string    When the mcp should be scaled down (mutually exclusive with --schedule-uptime). Format: comma-separated entries of DAY_FROM-DAY_TO HH:MM-HH:MM. Example: 'Sat-Sun 00:00-24:00' (self-hosted)
-      --schedule-timezone string    IANA timezone for the schedule (e.g. Europe/Berlin, US/Eastern, UTC); required with --schedule-uptime or --schedule-downtime (self-hosted)
-      --schedule-uptime string      When the mcp should be running (mutually exclusive with --schedule-downtime). Format: comma-separated entries of DAY_FROM-DAY_TO HH:MM-HH:MM. Example: 'Mon-Fri 07:30-20:30' (self-hosted)
-      --secret stringArray          Existing project secret whose keys become environment variables; repeatable (self-hosted)
-      --stack-id string             Stack ID to assign the mcp to (self-hosted)
-      --type string                 Mcp type; inferred from other flags if omitted (self-hosted|remote)
+      --auth-header string                  Header used for custom authentication
+      --auth-header-prefix string           Optional credential prefix for custom authentication (e.g. "Token ")
+      --auth-type string                    Authentication type, inferred on create; bearer sends Authorization: Bearer, api_key sends X-API-Key (bearer|api_key|custom|none|oauth|client_credentials)
+      --autoscaling-cpu-percentage int      CPU percentage threshold for autoscaling; turning autoscaling on needs min, max, and a CPU or memory target (self-hosted)
+      --autoscaling-max-replicas int        Maximum number of replicas for autoscaling; turning autoscaling on needs min, max, and a CPU or memory target (self-hosted)
+      --autoscaling-memory-percentage int   Memory percentage threshold for autoscaling; turning autoscaling on needs min, max, and a CPU or memory target (self-hosted)
+      --autoscaling-min-replicas int        Minimum number of replicas for autoscaling; turning autoscaling on needs min, max, and a CPU or memory target (self-hosted)
+      --catalog-id string                   Catalog entry id (see 'iai mcps catalog'); derives endpoint + auth (catalog remote mcp)
+      --client-id string                    Client ID of an app you registered at the provider; requires --catalog-id (oauth or client_credentials)
+      --client-secret string                Client secret of that app; write-only. Rotatable on oauth via update, delete-and-recreate on client_credentials. Prefer --client-secret-stdin
+      --client-secret-stdin                 Read the client secret from stdin, keeping it out of shell history and the process list
+      --cpu string                          CPU cores or millicores (e.g. 0.5, 1, 2, 500m, 1000m) (self-hosted, default 100m)
+      --credential string                   Credential the mcp server requires; a self-hosted mcp's server reads it from MCP_API_KEY
+      --credential-stdin                    Read the credential from stdin instead of --credential
+      --description string                  Human-readable description of the mcp
+      --endpoint                            Expose the mcp publicly at <mcp-name>-<project-hash>.interactive.ai (self-hosted)
+      --env stringArray                     Environment variable (NAME=VALUE); can be repeated (self-hosted)
+      --healthcheck-initial-delay int       Initial delay in seconds before starting healthchecks (self-hosted)
+      --healthcheck-path string             HTTP path for healthcheck endpoint (e.g. /health), called without the mcp's credential; without it, an open port is enough (self-hosted)
+  -h, --help                                help for create
+      --image-name string                   Container image name; a catalog id for --image-type platform (self-hosted)
+      --image-tag string                    Container image tag (self-hosted)
+      --image-type string                   Self-hosted image type, internal by default on create; internal is the project's registry, platform is an image from 'iai mcps catalog' (internal|platform)
+      --memory string                       Memory in megabytes (M) or gigabytes (G) (e.g. 128M, 512M, 1G, 1.5G) (self-hosted, default 128M)
+      --path string                         Endpoint path the mcp's own server exposes (self-hosted, default "/mcp")
+      --personal                            Personal mcp: each member connects their own account, used only for their own calls. Requires --catalog-id with an entry that signs in through the InteractiveAI app; implies --auth-type oauth. Can't be changed after create
+      --port int                            Port the mcp's own server listens on (self-hosted, default 3000)
+      --remote-url string                   Remote MCP server URL — not platform-owned, dialed directly (custom remote mcp)
+      --replicas int                        Number of replicas (mutually exclusive with autoscaling); keep 1 if the server holds sessions in memory (self-hosted, default 1)
+      --schedule-downtime string            When the mcp should be scaled down (mutually exclusive with --schedule-uptime). Format: comma-separated entries of DAY_FROM-DAY_TO HH:MM-HH:MM. Example: 'Sat-Sun 00:00-24:00' (self-hosted)
+      --schedule-timezone string            IANA timezone for the schedule (e.g. Europe/Berlin, US/Eastern, UTC); required with --schedule-uptime or --schedule-downtime (self-hosted)
+      --schedule-uptime string              When the mcp should be running (mutually exclusive with --schedule-downtime). Format: comma-separated entries of DAY_FROM-DAY_TO HH:MM-HH:MM. Example: 'Mon-Fri 07:30-20:30' (self-hosted)
+      --secret stringArray                  Existing project secret whose keys become environment variables; repeatable (self-hosted)
+      --stack-id string                     Stack ID to assign the mcp to (self-hosted)
+      --type string                         Mcp type; inferred from other flags if omitted (self-hosted|remote)
 ```
 
 ### Options inherited from parent commands

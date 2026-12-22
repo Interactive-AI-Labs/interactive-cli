@@ -213,6 +213,53 @@ mcps:
 			},
 		},
 		{
+			name: "self-hosted mcp with autoscaling and a healthcheck",
+			content: `organization: test-org
+project: test-project
+stack-id: stack-123
+mcps:
+  tools:
+    type: self-hosted
+    port: 8080
+    autoscaling:
+      minReplicas: 1
+      maxReplicas: 3
+      cpuPercentage: 70
+      memoryPercentage: 80
+    healthcheck:
+      path: /health
+      initialDelaySeconds: 5
+    auth:
+      type: none
+`,
+			want: &StackConfig{
+				Organization: "test-org",
+				Project:      "test-project",
+				StackId:      "stack-123",
+				Services:     map[string]ServiceConfig{},
+				Agents:       map[string]AgentConfig{},
+				Databases:    map[string]DatabaseConfig{},
+				Mcps: map[string]McpConfig{
+					"tools": {
+						Type: "self-hosted",
+						Port: 8080,
+						Autoscaling: &deployment.Autoscaling{
+							MinReplicas:      1,
+							MaxReplicas:      3,
+							CPUPercentage:    utils.ToPtr(70),
+							MemoryPercentage: utils.ToPtr(80),
+						},
+						Healthcheck: &deployment.Healthcheck{
+							Path:                "/health",
+							InitialDelaySeconds: utils.ToPtr(5),
+						},
+						Auth: deployment.McpAuthBody{Type: "none"},
+					},
+				},
+				Jobs: map[string]JobConfig{},
+			},
+		},
+		{
 			name:           "file does not exist",
 			useNonexistent: true,
 			wantErr:        true,
@@ -395,10 +442,15 @@ mcps:
     schedule:
       uptime: Mon-Fri 07:30-20:30
       timezone: UTC
+    replicas: 2
+    autoscaling:
+      minReplicas: 1
+    healthcheck:
+      path: /health
     auth:
       type: none
 `,
-			errContains: `mcp "docs": port, image, endpoint, schedule not allowed for remote mcps`,
+			errContains: `mcp "docs": port, image, endpoint, schedule, replicas, autoscaling, healthcheck not allowed for remote mcps`,
 		},
 		{
 			name: "remote mcp without auth type",
@@ -726,25 +778,29 @@ func TestMcpConfigToCreateRequest(t *testing.T) {
 		{
 			name: "self-hosted is sent as the older value",
 			input: McpConfig{
-				Type:      "self-hosted",
-				Port:      8080,
-				Path:      "/mcp",
-				Image:     deployment.ImageSpec{Type: "internal", Name: "my-mcp", Tag: "v1"},
-				Resources: deployment.Resources{CPU: "250m", Memory: "512M"},
-				Endpoint:  true,
-				Schedule:  &deployment.Schedule{Uptime: "Mon-Fri 07:30-20:30", Timezone: "UTC"},
-				Auth:      deployment.McpAuthBody{Type: "none"},
+				Type:        "self-hosted",
+				Port:        8080,
+				Path:        "/mcp",
+				Image:       deployment.ImageSpec{Type: "internal", Name: "my-mcp", Tag: "v1"},
+				Resources:   deployment.Resources{CPU: "250m", Memory: "512M"},
+				Endpoint:    true,
+				Replicas:    utils.ToPtr(2),
+				Healthcheck: &deployment.Healthcheck{Path: "/health"},
+				Schedule:    &deployment.Schedule{Uptime: "Mon-Fri 07:30-20:30", Timezone: "UTC"},
+				Auth:        deployment.McpAuthBody{Type: "none"},
 			},
 			want: deployment.CreateMcpBody{
-				Type:      "internal",
-				Port:      8080,
-				Path:      "/mcp",
-				Image:     deployment.ImageSpec{Type: "internal", Name: "my-mcp", Tag: "v1"},
-				Resources: deployment.Resources{CPU: "250m", Memory: "512M"},
-				Endpoint:  true,
-				Schedule:  &deployment.Schedule{Uptime: "Mon-Fri 07:30-20:30", Timezone: "UTC"},
-				Auth:      deployment.McpAuthBody{Type: "none"},
-				StackId:   "stack-123",
+				Type:        "internal",
+				Port:        8080,
+				Path:        "/mcp",
+				Image:       deployment.ImageSpec{Type: "internal", Name: "my-mcp", Tag: "v1"},
+				Resources:   deployment.Resources{CPU: "250m", Memory: "512M"},
+				Endpoint:    true,
+				Replicas:    utils.ToPtr(2),
+				Healthcheck: &deployment.Healthcheck{Path: "/health"},
+				Schedule:    &deployment.Schedule{Uptime: "Mon-Fri 07:30-20:30", Timezone: "UTC"},
+				Auth:        deployment.McpAuthBody{Type: "none"},
+				StackId:     "stack-123",
 			},
 		},
 		{
@@ -1038,7 +1094,13 @@ func TestMcpConfigFromDescribe(t *testing.T) {
 				Image:     deployment.ImageSpec{Type: "internal", Name: "my-mcp", Tag: "v1"},
 				Resources: deployment.Resources{CPU: "250m", Memory: "512M"},
 				Env:       []deployment.EnvVar{{Name: "K", Value: "V"}},
-				Schedule:  &deployment.Schedule{Downtime: "Sat-Sun 00:00-24:00", Timezone: "UTC"},
+				Autoscaling: &deployment.Autoscaling{
+					MinReplicas:   1,
+					MaxReplicas:   3,
+					CPUPercentage: utils.ToPtr(70),
+				},
+				Healthcheck: &deployment.Healthcheck{Path: "/health"},
+				Schedule:    &deployment.Schedule{Downtime: "Sat-Sun 00:00-24:00", Timezone: "UTC"},
 			},
 			want: McpConfig{
 				Type:      "self-hosted",
@@ -1047,8 +1109,14 @@ func TestMcpConfigFromDescribe(t *testing.T) {
 				Image:     deployment.ImageSpec{Type: "internal", Name: "my-mcp", Tag: "v1"},
 				Resources: deployment.Resources{CPU: "250m", Memory: "512M"},
 				Env:       []deployment.EnvVar{{Name: "K", Value: "V"}},
-				Schedule:  &deployment.Schedule{Downtime: "Sat-Sun 00:00-24:00", Timezone: "UTC"},
-				Auth:      deployment.McpAuthBody{Type: "none"},
+				Autoscaling: &deployment.Autoscaling{
+					MinReplicas:   1,
+					MaxReplicas:   3,
+					CPUPercentage: utils.ToPtr(70),
+				},
+				Healthcheck: &deployment.Healthcheck{Path: "/health"},
+				Schedule:    &deployment.Schedule{Downtime: "Sat-Sun 00:00-24:00", Timezone: "UTC"},
+				Auth:        deployment.McpAuthBody{Type: "none"},
 			},
 		},
 		{

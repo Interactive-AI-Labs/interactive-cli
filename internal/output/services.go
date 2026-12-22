@@ -28,6 +28,28 @@ func PrintServiceList(out io.Writer, services []deployment.ServiceOutput) error 
 	return PrintTable(out, headers, rows)
 }
 
+func printAutoscaling(w io.Writer, as deployment.Autoscaling) {
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Autoscaling:")
+	fmt.Fprintf(w, "  Min Replicas:\t%d\n", as.MinReplicas)
+	fmt.Fprintf(w, "  Max Replicas:\t%d\n", as.MaxReplicas)
+	if as.CPUPercentage != nil {
+		fmt.Fprintf(w, "  CPU%%:\t%d\n", *as.CPUPercentage)
+	}
+	if as.MemoryPercentage != nil {
+		fmt.Fprintf(w, "  Memory%%:\t%d\n", *as.MemoryPercentage)
+	}
+}
+
+func printHealthcheck(w io.Writer, hc deployment.Healthcheck) {
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Healthcheck:")
+	fmt.Fprintf(w, "  Path:\t%s\n", hc.Path)
+	if hc.InitialDelaySeconds != nil {
+		fmt.Fprintf(w, "  Initial Delay:\t%ds\n", *hc.InitialDelaySeconds)
+	}
+}
+
 func PrintServiceDescribe(out io.Writer, svc *deployment.DescribeServiceResponse) error {
 	w := NewDescribeWriter(out)
 	fmt.Fprintf(w, "Name:\t%s\n", svc.Name)
@@ -58,16 +80,7 @@ func PrintServiceDescribe(out io.Writer, svc *deployment.DescribeServiceResponse
 	fmt.Fprintf(w, "  Memory:\t%s\n", svc.Resources.Memory)
 
 	if svc.Autoscaling != nil {
-		fmt.Fprintln(w)
-		fmt.Fprintln(w, "Autoscaling:")
-		fmt.Fprintf(w, "  Min Replicas:\t%d\n", svc.Autoscaling.MinReplicas)
-		fmt.Fprintf(w, "  Max Replicas:\t%d\n", svc.Autoscaling.MaxReplicas)
-		if svc.Autoscaling.CPUPercentage != nil {
-			fmt.Fprintf(w, "  CPU%%:\t%d\n", *svc.Autoscaling.CPUPercentage)
-		}
-		if svc.Autoscaling.MemoryPercentage != nil {
-			fmt.Fprintf(w, "  Memory%%:\t%d\n", *svc.Autoscaling.MemoryPercentage)
-		}
+		printAutoscaling(w, *svc.Autoscaling)
 	} else {
 		fmt.Fprintf(w, "Replicas:\t%d\n", svc.Replicas)
 	}
@@ -75,12 +88,7 @@ func PrintServiceDescribe(out io.Writer, svc *deployment.DescribeServiceResponse
 	printEndpoint(w, svc.Endpoint)
 
 	if svc.Healthcheck != nil {
-		fmt.Fprintln(w)
-		fmt.Fprintln(w, "Healthcheck:")
-		fmt.Fprintf(w, "  Path:\t%s\n", svc.Healthcheck.Path)
-		if svc.Healthcheck.InitialDelaySeconds != nil {
-			fmt.Fprintf(w, "  Initial Delay:\t%ds\n", *svc.Healthcheck.InitialDelaySeconds)
-		}
+		printHealthcheck(w, *svc.Healthcheck)
 	}
 
 	if len(svc.Env) > 0 {
@@ -143,16 +151,7 @@ func PrintServiceRevision(out io.Writer, rev *deployment.ServiceRevisionResponse
 	fmt.Fprintf(w, "  Memory:\t%s\n", rev.Resources.Memory)
 
 	if rev.Autoscaling != nil {
-		fmt.Fprintln(w)
-		fmt.Fprintln(w, "Autoscaling:")
-		fmt.Fprintf(w, "  Min Replicas:\t%d\n", rev.Autoscaling.MinReplicas)
-		fmt.Fprintf(w, "  Max Replicas:\t%d\n", rev.Autoscaling.MaxReplicas)
-		if rev.Autoscaling.CPUPercentage != nil {
-			fmt.Fprintf(w, "  CPU%%:\t%d\n", *rev.Autoscaling.CPUPercentage)
-		}
-		if rev.Autoscaling.MemoryPercentage != nil {
-			fmt.Fprintf(w, "  Memory%%:\t%d\n", *rev.Autoscaling.MemoryPercentage)
-		}
+		printAutoscaling(w, *rev.Autoscaling)
 	} else {
 		fmt.Fprintf(w, "Replicas:\t%d\n", rev.Replicas)
 	}
@@ -160,12 +159,7 @@ func PrintServiceRevision(out io.Writer, rev *deployment.ServiceRevisionResponse
 	printEndpoint(w, rev.Endpoint)
 
 	if rev.Healthcheck != nil {
-		fmt.Fprintln(w)
-		fmt.Fprintln(w, "Healthcheck:")
-		fmt.Fprintf(w, "  Path:\t%s\n", rev.Healthcheck.Path)
-		if rev.Healthcheck.InitialDelaySeconds != nil {
-			fmt.Fprintf(w, "  Initial Delay:\t%ds\n", *rev.Healthcheck.InitialDelaySeconds)
-		}
+		printHealthcheck(w, *rev.Healthcheck)
 	}
 
 	if len(rev.Env) > 0 {

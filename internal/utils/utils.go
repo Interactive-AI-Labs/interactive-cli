@@ -11,3 +11,12 @@ func NilIfZero[T comparable](v T) *T {
 	}
 	return &v
 }
+
+// OrZero returns the value v points to, or the zero value when v is nil.
+func OrZero[T any](v *T) T {
+	var zero T
+	if v == nil {
+		return zero
+	}
+	return *v
+}

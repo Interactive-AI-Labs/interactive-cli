@@ -72,19 +72,22 @@ type AgentConfig struct {
 }
 
 type McpConfig struct {
-	Type        string                 `yaml:"type,omitempty"        json:"type,omitempty"`
-	Port        int                    `yaml:"port,omitempty"        json:"port,omitempty"`
-	Path        string                 `yaml:"path,omitempty"        json:"path,omitempty"`
-	Image       deployment.ImageSpec   `yaml:"image,omitempty"       json:"image,omitempty"`
-	Resources   deployment.Resources   `yaml:"resources,omitempty"   json:"resources,omitempty"`
-	Env         []deployment.EnvVar    `yaml:"env,omitempty"         json:"env,omitempty"`
-	SecretRefs  []deployment.SecretRef `yaml:"secretRefs,omitempty"  json:"secretRefs,omitempty"`
-	Endpoint    bool                   `yaml:"endpoint,omitempty"    json:"endpoint,omitempty"`
-	Schedule    *deployment.Schedule   `yaml:"schedule,omitempty"    json:"schedule,omitempty"`
-	EndpointURL string                 `yaml:"endpointUrl,omitempty" json:"endpointUrl,omitempty"`
-	CatalogID   string                 `yaml:"catalogId,omitempty"   json:"catalogId,omitempty"`
-	Auth        deployment.McpAuthBody `yaml:"auth,omitempty"        json:"auth"`
-	Headers     map[string]string      `yaml:"headers,omitempty"     json:"headers,omitempty"`
+	Type        string                  `yaml:"type,omitempty"        json:"type,omitempty"`
+	Port        int                     `yaml:"port,omitempty"        json:"port,omitempty"`
+	Path        string                  `yaml:"path,omitempty"        json:"path,omitempty"`
+	Image       deployment.ImageSpec    `yaml:"image,omitempty"       json:"image,omitempty"`
+	Resources   deployment.Resources    `yaml:"resources,omitempty"   json:"resources,omitempty"`
+	Env         []deployment.EnvVar     `yaml:"env,omitempty"         json:"env,omitempty"`
+	SecretRefs  []deployment.SecretRef  `yaml:"secretRefs,omitempty"  json:"secretRefs,omitempty"`
+	Endpoint    bool                    `yaml:"endpoint,omitempty"    json:"endpoint,omitempty"`
+	Schedule    *deployment.Schedule    `yaml:"schedule,omitempty"    json:"schedule,omitempty"`
+	Replicas    *int                    `yaml:"replicas,omitempty"    json:"replicas,omitempty"`
+	Autoscaling *deployment.Autoscaling `yaml:"autoscaling,omitempty" json:"autoscaling,omitempty"`
+	Healthcheck *deployment.Healthcheck `yaml:"healthcheck,omitempty" json:"healthcheck,omitempty"`
+	EndpointURL string                  `yaml:"endpointUrl,omitempty" json:"endpointUrl,omitempty"`
+	CatalogID   string                  `yaml:"catalogId,omitempty"   json:"catalogId,omitempty"`
+	Auth        deployment.McpAuthBody  `yaml:"auth,omitempty"        json:"auth"`
+	Headers     map[string]string       `yaml:"headers,omitempty"     json:"headers,omitempty"`
 }
 
 // JobConfig references script job files by path; loading reads them into Script and Pyproject.
@@ -252,6 +255,9 @@ func (m McpConfig) ToCreateRequest(stackId string) deployment.CreateMcpBody {
 		SecretRefs:  m.SecretRefs,
 		Endpoint:    m.Endpoint,
 		Schedule:    m.Schedule,
+		Replicas:    m.Replicas,
+		Autoscaling: m.Autoscaling,
+		Healthcheck: m.Healthcheck,
 		EndpointURL: m.EndpointURL,
 		CatalogID:   m.CatalogID,
 		Auth:        m.Auth,
@@ -283,6 +289,9 @@ func validateRemoteMcp(name string, mcp McpConfig) error {
 		{"secretRefs", len(mcp.SecretRefs) > 0},
 		{"endpoint", mcp.Endpoint},
 		{"schedule", mcp.Schedule != nil},
+		{"replicas", mcp.Replicas != nil},
+		{"autoscaling", mcp.Autoscaling != nil},
+		{"healthcheck", mcp.Healthcheck != nil},
 	} {
 		if field.set {
 			selfHostedOnly = append(selfHostedOnly, field.key)
@@ -444,17 +453,20 @@ func McpConfigFromDescribe(mcp *deployment.DescribeMcpResponse) McpConfig {
 		return McpConfig{Type: mcpType, EndpointURL: mcp.EndpointURL, Auth: auth}
 	}
 	return McpConfig{
-		Type:       mcpType,
-		Port:       mcp.Port,
-		Path:       mcp.Path,
-		Image:      mcp.Image,
-		Resources:  mcp.Resources,
-		Env:        mcp.Env,
-		SecretRefs: mcp.SecretRefs,
-		Endpoint:   mcp.Endpoint != nil && mcp.Endpoint.Public != "",
-		Schedule:   mcp.Schedule,
-		Auth:       auth,
-		Headers:    mcp.Headers,
+		Type:        mcpType,
+		Port:        mcp.Port,
+		Path:        mcp.Path,
+		Image:       mcp.Image,
+		Resources:   mcp.Resources,
+		Env:         mcp.Env,
+		SecretRefs:  mcp.SecretRefs,
+		Endpoint:    mcp.Endpoint != nil && mcp.Endpoint.Public != "",
+		Schedule:    mcp.Schedule,
+		Replicas:    mcp.Replicas,
+		Autoscaling: mcp.Autoscaling,
+		Healthcheck: mcp.Healthcheck,
+		Auth:        auth,
+		Headers:     mcp.Headers,
 	}
 }
 

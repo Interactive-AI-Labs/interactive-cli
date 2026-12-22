@@ -54,6 +54,10 @@ var (
 	mcpScheduleDowntime  string
 	mcpScheduleTimezone  string
 	mcpClearSchedule     bool
+	mcpScale             inputs.McpScaleInput
+	mcpHealthcheckPath   string
+	mcpHealthcheckDelay  int
+	mcpClearHealthcheck  bool
 )
 
 var mcpForce bool
@@ -211,6 +215,7 @@ Machine authentication (--auth-type client_credentials):
   iai mcps create my-tool --image-name my-mcp-server --image-tag v1 --port 8080 --memory 512M --cpu 250m --path /api/mcp --endpoint
   iai mcps create my-tool --image-name my-mcp-server --image-tag v1 --env ENV=dev --env SILENT_MODE=true --secret platform-dev
   iai mcps create my-tool --image-name my-mcp-server --image-tag v1 --schedule-uptime "Mon-Fri 07:30-20:30" --schedule-timezone Europe/Berlin
+  iai mcps create my-tool --image-name my-mcp-server --image-tag v1 --replicas 2 --healthcheck-path /health
   iai mcps create acme --remote-url https://mcp.acme.com/mcp --credential "$ACME_TOKEN"
   iai mcps create acme --remote-url https://mcp.acme.com/mcp --credential "$ACME_TOKEN" --auth-header X-Token --auth-header-prefix "Token "
   iai mcps create github --catalog-id github --credential "$GITHUB_TOKEN"
@@ -306,6 +311,10 @@ Machine authentication (--auth-type client_credentials):
 			if refErr != nil {
 				return refErr
 			}
+			replicas, autoscaling, scaleErr := inputs.ResolveMcpScale(mcpScale, cmd.Flags().Changed)
+			if scaleErr != nil {
+				return scaleErr
+			}
 			workload = &platform.McpCreateWorkload{
 				Image:      inputs.McpCreateImage(mcpImageType, mcpImageName, mcpImageTag),
 				Port:       port,
@@ -318,6 +327,11 @@ Machine authentication (--auth-type client_credentials):
 				SecretRefs: secretRefs,
 				Schedule: inputs.McpCreateSchedule(
 					mcpScheduleUptime, mcpScheduleDowntime, mcpScheduleTimezone,
+				),
+				Replicas:    replicas,
+				Autoscaling: autoscaling,
+				Healthcheck: inputs.ResolveMcpHealthcheck(
+					mcpHealthcheckPath, mcpHealthcheckDelay, cmd.Flags().Changed,
 				),
 			}
 		}
@@ -452,8 +466,13 @@ For schedules, passing --schedule-uptime auto-clears any existing downtime,
 and --schedule-downtime auto-clears any existing uptime. Pass --schedule-timezone
 alongside either to change the timezone.
 
-Use --clear-env, --clear-secret, --clear-schedule, or --clear-stack-id to remove
-those configurations entirely.
+Replicas and autoscaling are mutually exclusive: passing --replicas disables
+autoscaling, and passing any --autoscaling-* flag switches back to autoscaling.
+Any replica can get any request, so keep one replica if the server holds
+sessions in memory.
+
+Use --clear-env, --clear-secret, --clear-healthcheck, --clear-schedule, or
+--clear-stack-id to remove those configurations entirely.
 
 The type (self-hosted/remote) and, for remote mcps, the URL/catalog cannot
 change — delete and recreate instead. Self-hosted workload flags can be updated
@@ -472,6 +491,9 @@ mcp's server reads the new value from MCP_API_KEY.`,
   iai mcps update my-tool --clear-stack-id
   iai mcps update my-tool --schedule-uptime "Mon-Fri 07:30-20:30" --schedule-timezone Europe/Berlin
   iai mcps update my-tool --clear-schedule
+  iai mcps update my-tool --replicas 3 --healthcheck-path /health
+  iai mcps update my-tool --autoscaling-min-replicas 1 --autoscaling-max-replicas 3 --autoscaling-cpu-percentage 70
+  iai mcps update my-tool --clear-healthcheck
   iai mcps update my-tool --credential-stdin < token.txt
   iai mcps update acme --auth-type bearer --credential "$NEW_TOKEN"
   iai mcps update acme --auth-type custom --credential "$NEW_TOKEN" --auth-header X-Token --auth-header-prefix "Token "
@@ -516,6 +538,8 @@ mcp's server reads the new value from MCP_API_KEY.`,
 			ClearEnv: mcpClearEnv, ClearSecret: mcpClearSecret, ClearStackID: mcpClearStackID,
 			ScheduleUptime: mcpScheduleUptime, ScheduleDowntime: mcpScheduleDowntime,
 			ScheduleTimezone: mcpScheduleTimezone, ClearSchedule: mcpClearSchedule,
+			Scale: mcpScale, HealthcheckPath: mcpHealthcheckPath,
+			HealthcheckInitialDelay: mcpHealthcheckDelay, ClearHealthcheck: mcpClearHealthcheck,
 		}, cmd.Flags().Changed)
 		if err != nil {
 			return err
@@ -841,6 +865,9 @@ func validateMcpBackendFlags(cmd *cobra.Command, backend platform.McpBackend) er
 			"endpoint",
 			"env", "secret", "clear-env", "clear-secret", "clear-stack-id",
 			"schedule-uptime", "schedule-downtime", "schedule-timezone", "clear-schedule",
+			"replicas", "autoscaling-min-replicas", "autoscaling-max-replicas",
+			"autoscaling-cpu-percentage", "autoscaling-memory-percentage",
+			"healthcheck-path", "healthcheck-initial-delay", "clear-healthcheck",
 		}
 		appliesTo = "a self-hosted"
 	}
@@ -1162,6 +1189,20 @@ func init() {
 		c.Flags().
 			StringVar(&mcpScheduleTimezone, "schedule-timezone", "", "IANA timezone for the schedule (e.g. Europe/Berlin, US/Eastern, UTC); required with --schedule-uptime or --schedule-downtime (self-hosted)")
 		c.Flags().
+			IntVar(&mcpScale.Replicas, "replicas", 0, "Number of replicas (mutually exclusive with autoscaling); keep 1 if the server holds sessions in memory (self-hosted, default 1)")
+		c.Flags().
+			IntVar(&mcpScale.AutoscalingMin, "autoscaling-min-replicas", 0, "Minimum number of replicas for autoscaling; turning autoscaling on needs min, max, and a CPU or memory target (self-hosted)")
+		c.Flags().
+			IntVar(&mcpScale.AutoscalingMax, "autoscaling-max-replicas", 0, "Maximum number of replicas for autoscaling; turning autoscaling on needs min, max, and a CPU or memory target (self-hosted)")
+		c.Flags().
+			IntVar(&mcpScale.AutoscalingCPU, "autoscaling-cpu-percentage", 0, "CPU percentage threshold for autoscaling; turning autoscaling on needs min, max, and a CPU or memory target (self-hosted)")
+		c.Flags().
+			IntVar(&mcpScale.AutoscalingMemory, "autoscaling-memory-percentage", 0, "Memory percentage threshold for autoscaling; turning autoscaling on needs min, max, and a CPU or memory target (self-hosted)")
+		c.Flags().
+			StringVar(&mcpHealthcheckPath, "healthcheck-path", "", "HTTP path for healthcheck endpoint (e.g. /health), called without the mcp's credential; without it, an open port is enough (self-hosted)")
+		c.Flags().
+			IntVar(&mcpHealthcheckDelay, "healthcheck-initial-delay", 0, "Initial delay in seconds before starting healthchecks (self-hosted)")
+		c.Flags().
 			StringArrayVar(&mcpEnvVars, "env", nil, "Environment variable (NAME=VALUE); can be repeated (self-hosted)")
 		c.Flags().
 			StringArrayVar(&mcpSecretRefs, "secret", nil, "Existing project secret whose keys become environment variables; repeatable (self-hosted)")
@@ -1176,6 +1217,8 @@ func init() {
 		BoolVar(&mcpClearSecret, "clear-secret", false, "Remove all secret references from the mcp (self-hosted)")
 	mcpUpdateCmd.Flags().
 		BoolVar(&mcpClearStackID, "clear-stack-id", false, "Remove the mcp from its stack (self-hosted)")
+	mcpUpdateCmd.Flags().
+		BoolVar(&mcpClearHealthcheck, "clear-healthcheck", false, "Remove the healthcheck configuration from the mcp (self-hosted)")
 	mcpUpdateCmd.Flags().
 		BoolVar(&mcpClearSchedule, "clear-schedule", false, "Remove the schedule configuration from the mcp (self-hosted)")
 
