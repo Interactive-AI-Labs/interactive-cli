@@ -12,7 +12,7 @@ import (
 
 const (
 	installPkgBase = "github.com/Interactive-AI-Labs/interactive-cli/cmd/iai"
-	minGoVersion   = "1.25.1"
+	minGoVersion   = "1.26.0"
 )
 
 var updateCmd = &cobra.Command{
