@@ -31,6 +31,19 @@ func TestPrintAgentDescribe(t *testing.T) {
 				"Status:     Running (deployed)\n",
 		},
 		{
+			name: "draft has no revision",
+			agent: &deployment.DescribeAgentResponse{
+				Name:    "wip",
+				Id:      "interactive-agent",
+				Version: "0.1.0",
+				Status:  "draft",
+			},
+			want: "Name:      wip\n" +
+				"Id:        interactive-agent\n" +
+				"Version:   0.1.0\n" +
+				"Status:    Draft\n",
+		},
+		{
 			name: "agent with identity",
 			agent: &deployment.DescribeAgentResponse{
 				Name:        "chat-agent",
@@ -151,6 +164,16 @@ func TestPrintAgentList(t *testing.T) {
 			want: "NAME      REVISION   STATUS         UPDATED\n" +
 				"agent-a   1          Running        \n" +
 				"agent-b   5          Provisioning   \n",
+		},
+		{
+			name: "draft has no revision",
+			agents: []deployment.AgentOutput{
+				{Name: "live", Revision: 1, Status: "deployed"},
+				{Name: "wip", Status: "draft"},
+			},
+			want: "NAME   REVISION   STATUS    UPDATED\n" +
+				"live   1          Running   \n" +
+				"wip    -          Draft     \n",
 		},
 		{
 			name: "selected agent is marked",

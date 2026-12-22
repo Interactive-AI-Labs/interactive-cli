@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/deployment"
 )
 
 func TestPrintStructuredYAML(t *testing.T) {
@@ -90,6 +92,40 @@ func TestPrintStructuredJSON(t *testing.T) {
 				TotalCount int `json:"totalCount"`
 			}{TotalCount: 2},
 			want: "{\n  \"totalCount\": 2\n}\n",
+		},
+		{
+			name: "draft in agent list has no revision",
+			value: []deployment.AgentOutput{
+				{Name: "live", ProjectId: "p", Revision: 1, Status: "deployed"},
+				{Name: "wip", ProjectId: "p", Status: "draft"},
+			},
+			want: `[
+  {
+    "name": "live",
+    "projectId": "p",
+    "revision": 1,
+    "status": "deployed"
+  },
+  {
+    "name": "wip",
+    "projectId": "p",
+    "status": "draft"
+  }
+]
+`,
+		},
+		{
+			name:  "described draft has no revision",
+			value: deployment.DescribeAgentResponse{Name: "wip", ProjectId: "p", Status: "draft"},
+			want: `{
+  "name": "wip",
+  "projectId": "p",
+  "status": "draft",
+  "id": "",
+  "version": "",
+  "agentConfig": null
+}
+`,
 		},
 	}
 
