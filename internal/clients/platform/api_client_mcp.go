@@ -3,7 +3,9 @@ package platform
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"slices"
@@ -400,9 +402,22 @@ func (c *APIClient) RunMcpTool(
 		c, ctx, path, map[string]any{"arguments": arguments}, "run mcp tool",
 	)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, runMcpToolError(name, tool, err)
 	}
 	return &data, raw, nil
+}
+
+// runMcpToolError reports a timed-out wait as a tool that is still running, unless the platform was never reached.
+func runMcpToolError(name, tool string, err error) error {
+	var op *net.OpError
+	unreached := errors.As(err, &op) && op.Op == "dial"
+	if unreached || !errors.Is(err, context.DeadlineExceeded) {
+		return err
+	}
+	return fmt.Errorf(
+		"tool %q on mcp %q is still running; check whether it took effect before running it again",
+		tool, name,
+	)
 }
 
 func (c *APIClient) DeleteMcp(

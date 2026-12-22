@@ -17,6 +17,9 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// mcpRunToolTimeout outlasts the platform's own wait, so its answer always arrives.
+const mcpRunToolTimeout = 100 * time.Second
+
 var (
 	mcpProject      string
 	mcpOrganization string
@@ -1015,7 +1018,10 @@ var mcpRunToolCmd = &cobra.Command{
 
 Pass arguments as a JSON object with --args or --args-file (mutually exclusive);
 omit both to send an empty object. If the tool itself returns an error, its
-message is printed after the error class and the command exits non-zero.`,
+message is printed after the error class and the command exits non-zero.
+
+A tool that takes longer than about a minute is reported as still running, and
+the command exits non-zero. Check whether it took effect before running it again.`,
 	Example: `  iai mcps run-tool github search_repositories --args '{"query":"interactiveai"}'
   iai mcps run-tool github search_repositories --args-file ./args.json`,
 	Args: cobra.ExactArgs(2),
@@ -1029,7 +1035,10 @@ message is printed after the error class and the command exits non-zero.`,
 			return err
 		}
 
-		pCtx, apiClient, _, err := resolveProject(cmd.Context(), mcpOrganization, mcpProject)
+		pCtx, apiClient, _, err := resolveProject(
+			cmd.Context(), mcpOrganization, mcpProject,
+			resolveOpts{deployTimeout: defaultHTTPTimeout, apiTimeout: mcpRunToolTimeout},
+		)
 		if err != nil {
 			return err
 		}
