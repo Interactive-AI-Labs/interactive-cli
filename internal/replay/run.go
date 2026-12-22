@@ -68,9 +68,13 @@ func Run(ctx context.Context, deps Deps, opts Options) error {
 			return fmt.Errorf("failed to describe agent %q: %w", opts.AgentName, err)
 		}
 		version = described.Version
+		var revision int
+		if described.Revision != nil {
+			revision = *described.Revision
+		}
 		fmt.Fprintf(
 			deps.Stderr, "%s  %s  rev %d\n",
-			opts.AgentName, described.Version, described.Revision,
+			opts.AgentName, described.Version, revision,
 		)
 	} else {
 		fmt.Fprintf(deps.Stderr, "%s  local agent at %s\n", opts.AgentName, opts.AgentURL)

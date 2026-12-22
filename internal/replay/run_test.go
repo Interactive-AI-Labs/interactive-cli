@@ -3,11 +3,13 @@ package replay
 import (
 	"context"
 	"errors"
+	"io"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/deployment"
+	"github.com/Interactive-AI-Labs/interactive-cli/internal/inputs"
 )
 
 func TestRefusalError(t *testing.T) {
@@ -296,6 +298,44 @@ func TestFollowUntilVerdict(t *testing.T) {
 					tt.wantCalls,
 					tt.wantErr,
 				)
+			}
+		})
+	}
+}
+
+type canceledFollow struct{ ReplayAPI }
+
+func (canceledFollow) FollowReplay(
+	context.Context, string, string, string, string, func(*deployment.ReplayRun),
+) (*deployment.ReplayRun, error) {
+	return nil, context.Canceled
+}
+
+func TestRunNamesRelease(t *testing.T) {
+	tests := []struct {
+		name     string
+		revision *int
+		want     string
+	}{
+		{"recorded revision", new(7), "bot  1.2.3  rev 7"},
+		{"first revision not recorded yet", new(0), "bot  1.2.3  rev 0"},
+		{"no revision", nil, "bot  1.2.3  rev 0"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var stderr strings.Builder
+			described := &deployment.DescribeAgentResponse{Version: "1.2.3", Revision: tt.revision}
+			err := Run(context.Background(), Deps{
+				Deploy: canceledFollow{},
+				Describe: func(context.Context) (*deployment.DescribeAgentResponse, error) {
+					return described, nil
+				},
+				Stdout: io.Discard,
+				Stderr: &stderr,
+			}, Options{AgentName: "bot", Input: inputs.ReplayInput{RunID: "r1"}, Timeout: time.Minute})
+			got, _, _ := strings.Cut(stderr.String(), "\n")
+			if err != nil || got != tt.want {
+				t.Errorf("Run() = %v, first line %q, want %q", err, got, tt.want)
 			}
 		})
 	}

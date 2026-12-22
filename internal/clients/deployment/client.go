@@ -1465,7 +1465,7 @@ type CreateAgentBody struct {
 type AgentOutput struct {
 	Name      string `json:"name"`
 	ProjectId string `json:"projectId"`
-	Revision  int    `json:"revision"`
+	Revision  *int   `json:"revision,omitempty"` // nil for a draft
 	Status    string `json:"status"`
 	Updated   string `json:"updated,omitempty"`
 }
@@ -1473,7 +1473,7 @@ type AgentOutput struct {
 type DescribeAgentResponse struct {
 	Name        string           `json:"name"`
 	ProjectId   string           `json:"projectId"`
-	Revision    int              `json:"revision"`
+	Revision    *int             `json:"revision,omitempty"` // nil for a draft
 	Status      string           `json:"status"`
 	Message     string           `json:"message,omitempty"`
 	Updated     string           `json:"updated,omitempty"`
