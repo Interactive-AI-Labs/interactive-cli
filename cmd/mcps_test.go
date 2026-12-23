@@ -677,7 +677,7 @@ func TestMcpConnectedMessage(t *testing.T) {
 		{
 			name: "not counted",
 			mcp:  platform.McpSchema{Name: "notion"},
-			want: "Connected notion.",
+			want: "Connected notion, but its tools could not be listed. Run 'iai mcps tools notion' to see why.",
 		},
 		{
 			name:      "personal, counted",
@@ -688,7 +688,7 @@ func TestMcpConnectedMessage(t *testing.T) {
 		{
 			name: "personal, not counted",
 			mcp:  personal,
-			want: "Connected your account to gmail.",
+			want: "Connected your account to gmail, but its tools could not be listed. Run 'iai mcps tools gmail' to see why.",
 		},
 	}
 	for _, tt := range tests {

@@ -831,7 +831,10 @@ func mcpConnectedMessage(m platform.McpSchema) string {
 		done = "Connected your account to " + m.Name
 	}
 	if m.ToolCount == nil {
-		return done + "."
+		return fmt.Sprintf(
+			"%s, but its tools could not be listed. Run 'iai mcps tools %s' to see why.",
+			done, m.Name,
+		)
 	}
 	return fmt.Sprintf("%s — %d tool(s) available.", done, *m.ToolCount)
 }
