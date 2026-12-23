@@ -250,10 +250,10 @@ work). The update is refused when it would downgrade or remove a live
 content pin, or drop live env vars or secret refs via --env/--secret; pass
 --force to apply anyway. --clear-env and --clear-secret never trigger the
 gate: clearing is explicit intent. Changes in unrecognized pin-shaped config
-sections warn without blocking. The checks fail open when live state cannot
-be fetched; use --expect-revision to fail instead when the live revision
-differs from what you expect, and --show-diff for a full live-vs-incoming
-config diff.`,
+sections warn without blocking. An agent that is not deployed is refused;
+otherwise the checks fail open when live state cannot be fetched. Use
+--expect-revision to fail instead when the live revision differs from what
+you expect, and --show-diff for a full live-vs-incoming config diff.`,
 	Example: `  iai agents update chat-agent --version 0.0.3
   iai agents update chat-agent --file agent-config.yaml
   iai agents update chat-agent --file agent-config.yaml --expect-revision 13
@@ -286,7 +286,11 @@ config diff.`,
 			return err
 		}
 
-		pCtx, _, deployClient, err := resolveProject(cmd.Context(), agentOrganization, agentProject)
+		pCtx, apiClient, deployClient, err := resolveProject(
+			cmd.Context(),
+			agentOrganization,
+			agentProject,
+		)
 		if err != nil {
 			return err
 		}
@@ -328,6 +332,12 @@ config diff.`,
 		live, liveErr := deployClient.DescribeAgent(
 			cmd.Context(), pCtx.orgId, pCtx.projectId, agentName,
 		)
+		if err := notDeployedError(agentName, pCtx, liveErr, func() error {
+			_, err := apiClient.GetAgentDraft(cmd.Context(), pCtx.projectId, agentName)
+			return err
+		}); err != nil {
+			return err
+		}
 
 		if mcpOverlay {
 			if liveErr != nil {
@@ -356,7 +366,10 @@ config diff.`,
 		var liveRevision int
 		var liveUpdated string
 		if liveErr == nil {
-			liveRevision, liveUpdated = live.Revision, live.Updated
+			liveUpdated = live.Updated
+			if live.Revision != nil {
+				liveRevision = *live.Revision
+			}
 		}
 		if err := runUpdatePreflight(
 			errW, liveRevision, liveUpdated, liveErr,
@@ -1330,7 +1343,7 @@ func init() {
 	agentUpdateCmd.Flags().
 		StringArrayVar(&agentDetachMcpNames, "detach-mcp", nil, "Detach an MCP by name, whatever prefix it has; can be repeated. Without --file, removes from the agent's current mcps, before --mcp, so both together swap one for another. Detach an MCP before deleting it: 'iai mcps delete' blocks while an agent still references it")
 	agentUpdateCmd.Flags().
-		IntVar(&agentExpectRevision, "expect-revision", 0, "Fail without applying unless the live revision equals this value; 0 is valid and matches a never-updated agent (opt-in staleness guard)")
+		IntVar(&agentExpectRevision, "expect-revision", 0, "Fail without applying unless the live revision equals this value; a newly created agent is at revision 1 and a draft has none (opt-in staleness guard)")
 	agentUpdateCmd.Flags().
 		BoolVar(&agentShowDiff, "show-diff", false, "Print a live-vs-incoming agent config diff to stderr before applying; requires --file, --mcp, or --detach-mcp")
 	agentUpdateCmd.Flags().
@@ -1549,6 +1562,25 @@ func describeAgentOrDraft(
 		Version: draft.AgentVersion, Description: draft.Description,
 		AgentConfig: draft.AgentConfig,
 	}, nil
+}
+
+// notDeployedError passes other failures: the update checks fail open on them.
+func notDeployedError(
+	name string, pCtx *projectContext, liveErr error, getDraft func() error,
+) error {
+	if !errors.As(liveErr, new(deployment.NotFoundError)) {
+		return nil
+	}
+	if getDraft() != nil {
+		return liveErr
+	}
+	return fmt.Errorf(
+		"agent %q is an undeployed draft; deploy it with 'iai agents create %s -o %q -p %q --id <agent_type> --version <version> --file <file>'",
+		name,
+		name,
+		pCtx.orgName,
+		pCtx.projectName,
+	)
 }
 
 func withDrafts(

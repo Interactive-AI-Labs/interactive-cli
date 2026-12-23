@@ -41,10 +41,10 @@ work). The update is refused when it would downgrade or remove a live
 content pin, or drop live env vars or secret refs via --env/--secret; pass
 --force to apply anyway. --clear-env and --clear-secret never trigger the
 gate: clearing is explicit intent. Changes in unrecognized pin-shaped config
-sections warn without blocking. The checks fail open when live state cannot
-be fetched; use --expect-revision to fail instead when the live revision
-differs from what you expect, and --show-diff for a full live-vs-incoming
-config diff.
+sections warn without blocking. An agent that is not deployed is refused;
+otherwise the checks fail open when live state cannot be fetched. Use
+--expect-revision to fail instead when the live revision differs from what
+you expect, and --show-diff for a full live-vs-incoming config diff.
 
 ```
 iai agents update <agent_name> [flags]
@@ -84,7 +84,7 @@ iai agents update <agent_name> [flags]
       --detach-mcp stringArray       Detach an MCP by name, whatever prefix it has; can be repeated. Without --file, removes from the agent's current mcps, before --mcp, so both together swap one for another. Detach an MCP before deleting it: 'iai mcps delete' blocks while an agent still references it
       --endpoint                     Expose the agent publicly at <agent-name>-<project-hash>.interactive.ai
       --env stringArray              Replaces the environment variables (NAME=VALUE); repeat for every entry to keep; dropping entries requires --force
-      --expect-revision int          Fail without applying unless the live revision equals this value; 0 is valid and matches a never-updated agent (opt-in staleness guard)
+      --expect-revision int          Fail without applying unless the live revision equals this value; a newly created agent is at revision 1 and a draft has none (opt-in staleness guard)
       --file string                  Path to YAML file matching the agent_config schema (run 'iai agents schema' to see it)
       --force                        Apply even when the update would downgrade/remove live content pins or drop live env vars or secret refs
   -h, --help                         help for update

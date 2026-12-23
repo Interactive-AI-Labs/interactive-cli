@@ -3,6 +3,7 @@ package output
 import (
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/deployment"
@@ -60,13 +61,17 @@ func PrintAgentList(out io.Writer, agents []deployment.AgentOutput, selectedAgen
 	headers := []string{"NAME", "REVISION", "STATUS", "UPDATED"}
 	rows := make([][]string, len(agents))
 	for i, a := range agents {
+		revision := "-"
+		if a.Revision != nil {
+			revision = strconv.Itoa(*a.Revision)
+		}
 		displayName := a.Name
 		if selectedAgent != "" && strings.EqualFold(a.Name, selectedAgent) {
 			displayName = displayName + " *"
 		}
 		rows[i] = []string{
 			displayName,
-			fmt.Sprintf("%d", a.Revision),
+			revision,
 			AgentStatus(a.Status),
 			LocalTime(a.Updated),
 		}
@@ -84,7 +89,9 @@ func PrintAgentDescribe(out io.Writer, agent *deployment.DescribeAgentResponse) 
 	printAgentIdentity(w, agent.Description, agent.Appearance)
 	fmt.Fprintf(w, "Id:\t%s\n", agent.Id)
 	fmt.Fprintf(w, "Version:\t%s\n", agent.Version)
-	fmt.Fprintf(w, "Revision:\t%d\n", agent.Revision)
+	if agent.Revision != nil {
+		fmt.Fprintf(w, "Revision:\t%d\n", *agent.Revision)
+	}
 	status := AgentStatus(agent.Status)
 	if !strings.EqualFold(status, agent.Status) {
 		status += " (" + agent.Status + ")"

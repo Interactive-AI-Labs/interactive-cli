@@ -1,6 +1,9 @@
 package cmd
 
 import (
+	"errors"
+	"fmt"
+	"reflect"
 	"testing"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/deployment"
@@ -59,7 +62,7 @@ func TestAgentCollection(t *testing.T) {
 }
 
 func TestWithDrafts(t *testing.T) {
-	live := deployment.AgentOutput{Name: "live", Status: "Running", Revision: 2}
+	live := deployment.AgentOutput{Name: "live", Status: "Running", Revision: new(2)}
 	tests := []struct {
 		name   string
 		agents []deployment.AgentOutput
@@ -95,6 +98,32 @@ func TestWithDrafts(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if diff := cmp.Diff(tt.want, withDrafts(tt.agents, tt.drafts)); diff != "" {
 				t.Errorf("agents (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestNotDeployedError(t *testing.T) {
+	notFound := deployment.NotFoundError{}
+	pCtx := &projectContext{orgName: "Acme Inc", projectName: "prod"}
+	const draft = `agent "wip" is an undeployed draft; deploy it with 'iai agents create wip -o "Acme Inc" -p "prod" --id <agent_type> --version <version> --file <file>'`
+	tests := []struct {
+		name     string
+		liveErr  error
+		draftErr error
+		want     error
+	}{
+		{"deployed", nil, nil, nil},
+		{"live state unavailable", errors.New("boom"), nil, nil},
+		{"draft", notFound, nil, fmt.Errorf("%s", draft)},
+		{"neither deployed nor a draft", notFound, errors.New("no draft"), notFound},
+		{"draft lookup failed", notFound, errors.New("timeout"), notFound},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := notDeployedError("wip", pCtx, tt.liveErr, func() error { return tt.draftErr })
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("notDeployedError() = %#v, want %#v", got, tt.want)
 			}
 		})
 	}

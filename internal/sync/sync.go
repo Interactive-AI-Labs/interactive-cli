@@ -297,7 +297,11 @@ func Agents(
 				return err
 			},
 			banner: func(w io.Writer, a deployment.AgentOutput) {
-				preflight.PrintUpdateBanner(w, "agent "+a.Name, a.Revision, a.Updated)
+				var revision int
+				if a.Revision != nil {
+					revision = *a.Revision
+				}
+				preflight.PrintUpdateBanner(w, "agent "+a.Name, revision, a.Updated)
 			},
 		},
 	)
