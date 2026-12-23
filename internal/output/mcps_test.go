@@ -146,7 +146,7 @@ func TestPrintMcpList(t *testing.T) {
 			mcp: platform.McpSchema{
 				Name: "tools", Backend: "internal",
 				Status: utils.ToPtr("healthy"), VerifyStatus: utils.ToPtr("ok"),
-				ToolCount: 3, StackId: utils.ToPtr("stack-123"),
+				ToolCount: utils.ToPtr(3), StackId: utils.ToPtr("stack-123"),
 			},
 			want: "NAME    TYPE          STATUS    VERIFY   TOOLS   ACCOUNT   CREDENTIAL   STACK\n" +
 				"tools   self-hosted   healthy   ok       3       -         none         stack-123\n",
@@ -155,6 +155,7 @@ func TestPrintMcpList(t *testing.T) {
 			name: "self-hosted mcp ignores a credential scope",
 			mcp: platform.McpSchema{
 				Name: "tools", Backend: "internal", CredentialScope: utils.ToPtr("per_user"),
+				ToolCount: utils.ToPtr(0),
 			},
 			want: "NAME    TYPE          STATUS   VERIFY   TOOLS   ACCOUNT   CREDENTIAL   STACK\n" +
 				"tools   self-hosted   -        -        0       -         none         -\n",
@@ -166,13 +167,14 @@ func TestPrintMcpList(t *testing.T) {
 				CredentialScope: utils.ToPtr("shared"),
 			},
 			want: "NAME     TYPE     STATUS   VERIFY          TOOLS   ACCOUNT   CREDENTIAL   STACK\n" +
-				"notion   remote   -        needs sign-in   0       shared    none         -\n",
+				"notion   remote   -        needs sign-in   -       shared    none         -\n",
 		},
 		{
 			name: "personal mcp the caller connected",
 			mcp: platform.McpSchema{
 				Name: "gmail", Backend: "external", AuthType: utils.ToPtr("oauth"),
-				CredentialScope: utils.ToPtr("per_user"), HasCredential: true, ToolCount: 5,
+				CredentialScope: utils.ToPtr("per_user"), HasCredential: true,
+				ToolCount: utils.ToPtr(5),
 			},
 			want: "NAME    TYPE     STATUS   VERIFY   TOOLS   ACCOUNT    CREDENTIAL   STACK\n" +
 				"gmail   remote   -        -        5       personal   yours        -\n",
@@ -184,7 +186,7 @@ func TestPrintMcpList(t *testing.T) {
 				CredentialScope: utils.ToPtr("per_user"),
 			},
 			want: "NAME    TYPE     STATUS   VERIFY          TOOLS   ACCOUNT    CREDENTIAL   STACK\n" +
-				"gmail   remote   -        needs sign-in   0       personal   none         -\n",
+				"gmail   remote   -        needs sign-in   -       personal   none         -\n",
 		},
 	}
 	for _, tt := range tests {
@@ -401,6 +403,7 @@ func TestPrintMcpDetail(t *testing.T) {
 				Backend:       platform.McpBackendInternal,
 				Status:        utils.ToPtr("Healthy"),
 				StatusMessage: utils.ToPtr("Scaled down to zero replicas"),
+				ToolCount:     utils.ToPtr(0),
 			},
 			want: "Name:             asleep\n" +
 				"Type:             self-hosted\n" +
@@ -420,7 +423,7 @@ func TestPrintMcpDetail(t *testing.T) {
 				"Type:             remote\n" +
 				"Auth Type:        oauth\n" +
 				"Credential Set:   false\n" +
-				"Tools:            0 (needs a sign-in first — run 'iai mcps connect asana')\n",
+				"Tools:            - (needs a sign-in first — run 'iai mcps connect asana')\n",
 		},
 		{
 			name: "connected oauth mcp is told where the tools are",
@@ -429,7 +432,7 @@ func TestPrintMcpDetail(t *testing.T) {
 				Backend:       "external",
 				AuthType:      utils.ToPtr("oauth"),
 				HasCredential: true,
-				ToolCount:     46,
+				ToolCount:     utils.ToPtr(46),
 			},
 			want: "Name:             asana\n" +
 				"Type:             remote\n" +
@@ -451,7 +454,7 @@ func TestPrintMcpDetail(t *testing.T) {
 				"Auth Type:        oauth\n" +
 				"Account:          shared\n" +
 				"Credential Set:   true\n" +
-				"Tools:            0 (see 'iai mcps tools asana')\n",
+				"Tools:            - (see 'iai mcps tools asana')\n",
 		},
 		{
 			name: "personal mcp the caller connected",
@@ -461,7 +464,7 @@ func TestPrintMcpDetail(t *testing.T) {
 				AuthType:        utils.ToPtr("oauth"),
 				CredentialScope: utils.ToPtr("per_user"),
 				HasCredential:   true,
-				ToolCount:       5,
+				ToolCount:       utils.ToPtr(5),
 			},
 			want: "Name:              gmail\n" +
 				"Type:              remote\n" +
@@ -483,7 +486,7 @@ func TestPrintMcpDetail(t *testing.T) {
 				"Auth Type:         oauth\n" +
 				"Account:           personal (each member connects their own account)\n" +
 				"Your Connection:   not connected\n" +
-				"Tools:             0 (needs a sign-in first — run 'iai mcps connect gmail')\n",
+				"Tools:             - (needs a sign-in first — run 'iai mcps connect gmail')\n",
 		},
 		{
 			name: "static credential mcp is never told to connect",
@@ -497,7 +500,7 @@ func TestPrintMcpDetail(t *testing.T) {
 				"Type:             remote\n" +
 				"Auth Type:        bearer\n" +
 				"Credential Set:   true\n" +
-				"Tools:            0 (see 'iai mcps tools acme')\n",
+				"Tools:            - (see 'iai mcps tools acme')\n",
 		},
 		{
 			name: "custom auth routing",
@@ -514,7 +517,7 @@ func TestPrintMcpDetail(t *testing.T) {
 				"Auth Header:          X-Token\n" +
 				"Auth Header Prefix:   \"Token \"\n" +
 				"Credential Set:       false\n" +
-				"Tools:                0 (see 'iai mcps tools acme')\n",
+				"Tools:                - (see 'iai mcps tools acme')\n",
 		},
 		{
 			name: "self-hosted mcp shows the image it runs",
@@ -528,6 +531,7 @@ func TestPrintMcpDetail(t *testing.T) {
 					Name:       "tools-mcp",
 					Tag:        "0.1.56",
 				},
+				ToolCount: utils.ToPtr(0),
 			},
 			want: "Name:     tools-mcp\n" +
 				"Type:     self-hosted\n" +
@@ -543,9 +547,10 @@ func TestPrintMcpDetail(t *testing.T) {
 		{
 			name: "image without a repository omits the repository line",
 			mcp: platform.McpSchema{
-				Name:    "tools-mcp",
-				Backend: platform.McpBackendInternal,
-				Image:   &platform.McpImage{Type: "internal", Name: "tools-mcp", Tag: "1.2.0"},
+				Name:      "tools-mcp",
+				Backend:   platform.McpBackendInternal,
+				Image:     &platform.McpImage{Type: "internal", Name: "tools-mcp", Tag: "1.2.0"},
+				ToolCount: utils.ToPtr(0),
 			},
 			want: "Name:   tools-mcp\n" +
 				"Type:   self-hosted\n" +
@@ -588,6 +593,7 @@ func TestPrintMcpDetailRendersWorkloadBlocks(t *testing.T) {
 					{Name: "DEBUG", Value: "1"},
 				},
 				SecretRefs: []string{"smoke-token", "smoke-basic"},
+				ToolCount:  utils.ToPtr(0),
 			},
 			want: "Name:             smoke-mcp\n" +
 				"Type:             self-hosted\n" +
@@ -609,6 +615,7 @@ func TestPrintMcpDetailRendersWorkloadBlocks(t *testing.T) {
 				Schedule: &platform.McpSchedule{
 					Uptime: "Mon-Fri 07:30-20:30", Timezone: "Europe/Berlin",
 				},
+				ToolCount: utils.ToPtr(0),
 			},
 			want: "Name:             scheduled\n" +
 				"Type:             self-hosted\n" +
@@ -631,6 +638,7 @@ func TestPrintMcpDetailRendersWorkloadBlocks(t *testing.T) {
 					Path:                utils.ToPtr("/health"),
 					InitialDelaySeconds: utils.ToPtr(5),
 				},
+				ToolCount: utils.ToPtr(0),
 			},
 			want: "Name:             scaled\n" +
 				"Type:             self-hosted\n" +
@@ -654,6 +662,7 @@ func TestPrintMcpDetailRendersWorkloadBlocks(t *testing.T) {
 					MaxReplicas:   utils.ToPtr(3),
 					CPUPercentage: utils.ToPtr(70),
 				},
+				ToolCount: utils.ToPtr(0),
 			},
 			want: "Name:             scaled\n" +
 				"Type:             self-hosted\n" +
@@ -674,14 +683,15 @@ func TestPrintMcpDetailRendersWorkloadBlocks(t *testing.T) {
 			want: "Name:             plain\n" +
 				"Type:             remote\n" +
 				"Credential Set:   false\n" +
-				"Tools:            0 (see 'iai mcps tools plain')\n",
+				"Tools:            - (see 'iai mcps tools plain')\n",
 		},
 		{
 			name: "env without secret refs renders only the environment block",
 			mcp: platform.McpSchema{
-				Name:    "envonly",
-				Backend: platform.McpBackendInternal,
-				Env:     []platform.McpEnvVar{{Name: "A", Value: "b"}},
+				Name:      "envonly",
+				Backend:   platform.McpBackendInternal,
+				Env:       []platform.McpEnvVar{{Name: "A", Value: "b"}},
+				ToolCount: utils.ToPtr(0),
 			},
 			want: "Name:             envonly\n" +
 				"Type:             self-hosted\n" +
@@ -697,6 +707,7 @@ func TestPrintMcpDetailRendersWorkloadBlocks(t *testing.T) {
 				Name:       "secretonly",
 				Backend:    platform.McpBackendInternal,
 				SecretRefs: []string{"one", "two"},
+				ToolCount:  utils.ToPtr(0),
 			},
 			want: "Name:             secretonly\n" +
 				"Type:             self-hosted\n" +

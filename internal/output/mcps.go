@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/deployment"
@@ -51,7 +50,7 @@ func PrintMcpList(out io.Writer, mcps []platform.McpSchema) error {
 			deployment.McpTypeName(string(m.Backend)),
 			status,
 			verify,
-			strconv.Itoa(m.ToolCount),
+			formatInt(m.ToolCount),
 			mcpAccount(m),
 			credential,
 			stack,
@@ -184,12 +183,12 @@ func PrintMcpDetail(out io.Writer, m *platform.McpSchema) error {
 	if NeedsSignIn(*m) {
 		fmt.Fprintf(
 			w,
-			"Tools:\t%d (needs a sign-in first — run 'iai mcps connect %s')\n",
-			m.ToolCount,
+			"Tools:\t%s (needs a sign-in first — run 'iai mcps connect %s')\n",
+			formatInt(m.ToolCount),
 			m.Name,
 		)
 	} else {
-		fmt.Fprintf(w, "Tools:\t%d (see 'iai mcps tools %s')\n", m.ToolCount, m.Name)
+		fmt.Fprintf(w, "Tools:\t%s (see 'iai mcps tools %s')\n", formatInt(m.ToolCount), m.Name)
 	}
 	if len(m.AttachedAgents) > 0 {
 		fmt.Fprintf(w, "Attached Agents:\t%s\n", strings.Join(m.AttachedAgents, ", "))
