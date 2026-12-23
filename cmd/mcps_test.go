@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/platform"
+	"github.com/Interactive-AI-Labs/interactive-cli/internal/utils"
 	"github.com/google/go-cmp/cmp"
 	"github.com/spf13/cobra"
 )
@@ -644,6 +645,57 @@ func TestPersonalAuthType(t *testing.T) {
 			}
 			if got != tt.want {
 				t.Fatalf("auth type = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestMcpConnectedMessage(t *testing.T) {
+	personal := platform.McpSchema{
+		Name:            "gmail",
+		Backend:         platform.McpBackendExternal,
+		CredentialScope: utils.ToPtr(platform.McpCredentialPerUser),
+	}
+	tests := []struct {
+		name      string
+		mcp       platform.McpSchema
+		toolCount *int
+		want      string
+	}{
+		{
+			name:      "counted",
+			mcp:       platform.McpSchema{Name: "notion"},
+			toolCount: utils.ToPtr(3),
+			want:      "Connected notion — 3 tool(s) available.",
+		},
+		{
+			name:      "counted zero",
+			mcp:       platform.McpSchema{Name: "notion"},
+			toolCount: utils.ToPtr(0),
+			want:      "Connected notion — 0 tool(s) available.",
+		},
+		{
+			name: "not counted",
+			mcp:  platform.McpSchema{Name: "notion"},
+			want: "Connected notion.",
+		},
+		{
+			name:      "personal, counted",
+			mcp:       personal,
+			toolCount: utils.ToPtr(5),
+			want:      "Connected your account to gmail — 5 tool(s) available.",
+		},
+		{
+			name: "personal, not counted",
+			mcp:  personal,
+			want: "Connected your account to gmail.",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.mcp.ToolCount = tt.toolCount
+			if got := mcpConnectedMessage(tt.mcp); got != tt.want {
+				t.Errorf("mcpConnectedMessage() = %q, want %q", got, tt.want)
 			}
 		})
 	}

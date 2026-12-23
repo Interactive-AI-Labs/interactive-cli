@@ -66,7 +66,7 @@ type McpSchema struct {
 	Status           *string     `json:"status,omitempty"`
 	StatusMessage    *string     `json:"status_message,omitempty"`
 	VerifyStatus     *string     `json:"verify_status,omitempty"`
-	ToolCount        int         `json:"tool_count"`
+	ToolCount        *int        `json:"tool_count"` // nil when the platform has not counted
 	AttachedAgents   []string    `json:"attached_agents"`
 	StackId          *string     `json:"stack_id,omitempty"`
 	CredentialScope  *string     `json:"credential_scope,omitempty"`

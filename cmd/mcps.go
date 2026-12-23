@@ -820,13 +820,20 @@ member connects their own account, and only their own calls use it.`,
 		if err != nil {
 			return err
 		}
-		done := "Connected " + mcpName
-		if res.Personal() {
-			done = "Connected your account to " + mcpName
-		}
-		fmt.Fprintf(out, "%s — %d tool(s) available.\n", done, res.ToolCount)
+		fmt.Fprintln(out, mcpConnectedMessage(*res))
 		return nil
 	},
+}
+
+func mcpConnectedMessage(m platform.McpSchema) string {
+	done := "Connected " + m.Name
+	if m.Personal() {
+		done = "Connected your account to " + m.Name
+	}
+	if m.ToolCount == nil {
+		return done + "."
+	}
+	return fmt.Sprintf("%s — %d tool(s) available.", done, *m.ToolCount)
 }
 
 func mcpCatalogRemoteEntry(
