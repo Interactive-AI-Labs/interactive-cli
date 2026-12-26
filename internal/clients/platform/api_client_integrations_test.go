@@ -2,6 +2,7 @@ package platform
 
 import (
 	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/google/go-querystring/query"
@@ -126,5 +127,52 @@ func TestIntegrationNeedsConnect(t *testing.T) {
 		if got := (Integration{Status: status}).NeedsConnect(); got != want {
 			t.Errorf("%s: got %t, want %t", status, got, want)
 		}
+	}
+}
+
+func TestIntegrationListRefusal(t *testing.T) {
+	const notHere = `{"detail":"Integrations are not available in this environment"}`
+	tests := []struct {
+		name            string
+		status          int
+		body, want      string
+		wantUnavailable bool
+	}{
+		{
+			"not configured",
+			503,
+			notHere,
+			"Integrations are not available in this environment",
+			true,
+		},
+		{"older platform", 404, `{"detail":"Not Found"}`, "Not Found", true},
+		{
+			"service down", 503, `{"detail":"The integrations service did not answer"}`,
+			"The integrations service did not answer", false,
+		},
+		{
+			"connection lost",
+			503,
+			"upstream connect error or disconnect/reset before headers. reset reason: connection termination",
+			"failed to list integrations: the connection to the platform dropped",
+			false,
+		},
+		{"refused", 403, `{"detail":"Missing permission"}`, "Missing permission", false},
+		{
+			"broken", 500, "",
+			"failed to list integrations: server returned 500 Internal Server Error", false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := integrationListRefusal("list integrations")(tt.status, []byte(tt.body))
+			var unavailable *IntegrationsUnavailableError
+			if got := errors.As(err, &unavailable); got != tt.wantUnavailable {
+				t.Errorf("unavailable = %t, want %t", got, tt.wantUnavailable)
+			}
+			if err.Error() != tt.want {
+				t.Errorf("error = %q, want %q", err, tt.want)
+			}
+		})
 	}
 }

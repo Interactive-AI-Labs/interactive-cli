@@ -282,12 +282,45 @@ func FindIntegrationCatalogEntry(
 	return nil, fmt.Errorf("no catalog entry %q — see 'iai integrations catalog'", id)
 }
 
+// integrationsNotOffered is the platform's own answer where integrations are not set up.
+const integrationsNotOffered = "Integrations are not available in this environment"
+
+// IntegrationsUnavailableError marks a platform that offers no integrations here.
+type IntegrationsUnavailableError struct{ error }
+
+func (e *IntegrationsUnavailableError) Unwrap() error { return e.error }
+
 func (c *APIClient) ListIntegrations(
 	ctx context.Context, orgID, projectID string,
 ) ([]Integration, json.RawMessage, error) {
-	return listIntegrationItems[Integration](
-		c, ctx, integrationPath(orgID, projectID, "integrations"), nil, "list integrations",
+	const action = "list integrations"
+	req, err := c.newRequest(
+		ctx, http.MethodGet, integrationPath(orgID, projectID, "integrations"),
 	)
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to create request: %w", err)
+	}
+	body, err := c.doAndReadWith(req, action, integrationListRefusal(action))
+	if err != nil {
+		return nil, nil, err
+	}
+	var list integrationItems[Integration]
+	if err := json.Unmarshal(body, &list); err != nil {
+		return nil, nil, fmt.Errorf("failed to decode %s response: %w", action, err)
+	}
+	return list.Items, body, nil
+}
+
+// integrationListRefusal types an older platform's 404 and that answer; any other 503 is an outage to report.
+func integrationListRefusal(action string) func(status int, body []byte) error {
+	return func(status int, body []byte) error {
+		err := serverRefusal(action)(status, body)
+		if status == http.StatusNotFound ||
+			status == http.StatusServiceUnavailable && err.Error() == integrationsNotOffered {
+			return &IntegrationsUnavailableError{err}
+		}
+		return err
+	}
 }
 
 func (c *APIClient) GetIntegration(

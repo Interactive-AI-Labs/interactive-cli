@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -34,6 +35,8 @@ type StackConfig struct {
 	Databases    map[string]DatabaseConfig `yaml:"databases"    json:"databases"`
 	Mcps         map[string]McpConfig      `yaml:"mcps"         json:"mcps"`
 	Jobs         map[string]JobConfig      `yaml:"jobs"         json:"jobs"`
+	// Nil when the file has no integrations key: a sync then leaves live ones alone.
+	Integrations IntegrationConfigs `yaml:"integrations,omitempty" json:"integrations,omitzero"`
 }
 
 type ServiceConfig struct {
@@ -125,10 +128,10 @@ func LoadStackConfig(path string) (*StackConfig, error) {
 	}
 
 	if (len(cfg.Services) > 0 || len(cfg.Agents) > 0 || len(cfg.Databases) > 0 || len(cfg.Mcps) > 0 ||
-		len(cfg.Jobs) > 0) &&
+		len(cfg.Jobs) > 0 || len(cfg.Integrations) > 0) &&
 		cfg.StackId == "" {
 		return nil, fmt.Errorf(
-			"stack-id is required when services, agents, databases, mcps, or jobs are defined in config file",
+			"stack-id is required when services, agents, databases, mcps, jobs, or integrations are defined in config file",
 		)
 	}
 
@@ -167,6 +170,12 @@ func LoadStackConfig(path string) (*StackConfig, error) {
 			return nil, fmt.Errorf("job %q: %w", name, err)
 		}
 		cfg.Jobs[name] = job
+	}
+
+	for _, name := range slices.Sorted(maps.Keys(cfg.Integrations)) {
+		if err := validateIntegration(name, cfg.Integrations[name], cfg.Agents); err != nil {
+			return nil, err
+		}
 	}
 
 	return &cfg, nil

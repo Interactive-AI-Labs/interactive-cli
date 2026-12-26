@@ -18,7 +18,12 @@ import (
 
 // doAndRead executes a request, checks status, and returns the raw body.
 func (c *APIClient) doAndRead(req *http.Request, action string) ([]byte, error) {
-	return c.doAndReadWith(req, action, func(status int, body []byte) error {
+	return c.doAndReadWith(req, action, serverRefusal(action))
+}
+
+// serverRefusal builds the default error for a non-2xx response.
+func serverRefusal(action string) func(status int, body []byte) error {
+	return func(status int, body []byte) error {
 		if status == http.StatusServiceUnavailable && gatewayLostAnswer(string(body)) {
 			return &lostAnswerError{
 				fmt.Errorf("failed to %s: the connection to the platform dropped", action),
@@ -30,7 +35,7 @@ func (c *APIClient) doAndRead(req *http.Request, action string) ([]byte, error) 
 		return fmt.Errorf(
 			"failed to %s: server returned %d %s", action, status, http.StatusText(status),
 		)
-	})
+	}
 }
 
 // lostAnswerError marks a call that ended without a complete answer, unlike one the platform refused.

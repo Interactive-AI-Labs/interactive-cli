@@ -50,24 +50,26 @@ var stackCmd = &cobra.Command{
 	Aliases: []string{"stack", "st"},
 	Short:   "Declarative resource sync from config files",
 	GroupID: groupInfra,
-	Long:    `Manage stacks and their resources (services, agents, databases, mcps, jobs) from stack configuration files.`,
+	Long:    `Manage stacks and their resources (services, agents, databases, mcps, jobs, integrations) from stack configuration files.`,
 }
 
 var stackSyncCmd = &cobra.Command{
 	Use:   "sync",
-	Short: "Sync services, agents, databases, mcps, and jobs from a stack config file",
-	Long: `Sync services, agents, databases, mcps, and jobs in a project from a stack configuration file.
+	Short: "Sync services, agents, databases, mcps, jobs, and integrations from a stack config file",
+	Long: `Sync services, agents, databases, mcps, jobs, and integrations in a project from a stack
+configuration file.
 
-Services, agents, databases, mcps, and jobs are created and updated to match the config
-file. Resources the config file no longer mentions are NOT deleted by
+Services, agents, databases, mcps, jobs, and integrations are created and updated to match
+the config file. Resources the config file no longer mentions are NOT deleted by
 default: a config that omits a resource looks identical to a stale one, so
 the sync refuses each deletion, reports it on stderr, and continues with the
 creates and updates. Pass --allow-delete with the resource types you intend
-to decommission (services, agents, databases, mcps, jobs, or all) to delete them;
+to decommission (services, agents, databases, mcps, jobs,
+integrations, or all) to delete them;
 within each resource type, deletes run after that type's creates and updates.
 
 Resource types sync in order: services, databases, mcps, then agents once
-the self-hosted mcps are ready, and finally jobs. Remote mcps are registered
+the self-hosted mcps are ready, jobs, and finally integrations. Remote mcps are registered
 on the platform.
 
 The sync stops if it would break agents attached to a self-hosted mcp:
@@ -87,6 +89,14 @@ requires all its runs to finish.
 
 Script jobs reference their files with scriptFile and pyprojectFile, resolved
 relative to the config file.
+
+An integration belongs to the stack of its agent, which must be in the same file.
+Its credentials never go in the file: the sync creates it, names the
+'iai integrations connect' commands still to run, and turns on those already
+connected that say active: true. Settings the file leaves out keep their live
+values; 'iai integrations update' restores a default. A file without an integrations
+key leaves live integrations alone; one with it treats those it omits like any other
+resource.
 
 Use --dry-run to preview changes without applying anything.
 
@@ -199,6 +209,23 @@ The organization and project are read from the config file, flags, or resolved v
 			stop()
 			fmt.Fprintln(out)
 			return sync.PrintResult(out, label, result, err)
+		}
+
+		// Read before the agents sync, which may delete an agent whose integrations go too.
+		var integrationAgents map[string]bool
+		if cfg.Integrations != nil {
+			integrationAgents, err = files.StackAgentNames(
+				cmd.Context(), deployClient, orgId, projectId, cfg.StackId, cfg.Agents,
+			)
+			if err != nil {
+				return err
+			}
+			// They sync last, so a mistake in them must stop the sync before anything changes.
+			if err := sync.CheckIntegrations(
+				cmd.Context(), apiClient, orgId, projectId, integrationAgents, cfg.Integrations,
+			); err != nil {
+				return err
+			}
 		}
 
 		svcBodies := make(map[string]deployment.CreateServiceBody)
@@ -421,6 +448,24 @@ The organization and project are read from the config file, flags, or resolved v
 			}
 		}
 
+		if cfg.Integrations != nil {
+			err := runPhase("integrations", func(opts sync.Options) (*sync.Result, error) {
+				return sync.Integrations(
+					cmd.Context(),
+					cmd.ErrOrStderr(),
+					apiClient.WithTimeout(integrationProviderTimeout),
+					orgId,
+					projectId,
+					integrationAgents,
+					cfg.Integrations,
+					opts,
+				)
+			})
+			if err != nil {
+				return err
+			}
+		}
+
 		if !ranSync {
 			fmt.Fprintf(out, "No resources to sync for stack %q.\n", cfg.StackId)
 		}
@@ -432,14 +477,15 @@ The organization and project are read from the config file, flags, or resolved v
 var stackGetCmd = &cobra.Command{
 	Use:   "get",
 	Short: "Export live stack configuration",
-	Long: `Fetch the live services, agents, databases, mcps, and jobs for a stack and
-write them as a stack configuration file.
+	Long: `Fetch the live services, agents, databases, mcps, jobs, and integrations for a
+stack and write them as a stack configuration file.
 
 Use this to rebase your local stack config on the live state before making
 changes. MCP credentials are never exported. Existing self-hosted MCPs keep
 omitted credentials when their authentication settings are unchanged.
 Supply required credentials when creating MCPs or changing authentication.
-Remote custom-auth updates also require a credential.
+Remote custom-auth updates also require a credential. Integration credentials
+are never exported either; give them to 'iai integrations connect'.
 
 With --file, each script job's files are written to jobs/<name>/main.py and
 jobs/<name>/pyproject.toml next to the config file, overwriting existing
@@ -480,6 +526,19 @@ organizations select' / 'iai projects select'.`,
 		)
 		if err != nil {
 			return err
+		}
+
+		available, err := files.AddLiveIntegrations(
+			cmd.Context(), apiClient, pCtx.orgId, pCtx.projectId, liveCfg,
+		)
+		if err != nil {
+			return err
+		}
+		if !available {
+			fmt.Fprintln(
+				cmd.ErrOrStderr(),
+				"Note: integrations are not available here, so they are not in this export.",
+			)
 		}
 
 		liveCfg.Organization = pCtx.orgName
@@ -534,7 +593,8 @@ the stack ID in that file.
 Existing resources are validated as replacements; rejected replacements
 fail the diff. Agent plans depending on changing MCPs are deferred until
 those changes are applied. Supplied remote MCP credentials count as updates
-but are never displayed.
+but are never displayed. Integrations are compared only when the file has an
+integrations key.
 
 Use --json for machine-readable output in CI pipelines.`,
 	Example: `  iai stacks diff --file stack.yaml --stack-id my-stack
@@ -601,7 +661,7 @@ var stackListCmd = &cobra.Command{
 	Aliases: []string{"ls"},
 	Short:   "List stacks in a project",
 	Long: `List stacks and their resource counts (services, agents, databases, mcps,
-jobs) in a project. Stacks are discovered from the live resources that belong
+jobs, integrations) in a project. Stacks are discovered from the live resources that belong
 to them.
 
 The organization and project are read from flags or resolved via
@@ -642,7 +702,15 @@ The organization and project are read from flags or resolved via
 			return nil
 		}
 
-		headers := []string{"STACK ID", "SERVICES", "AGENTS", "DATABASES", "MCPS", "JOBS"}
+		headers := []string{
+			"STACK ID",
+			"SERVICES",
+			"AGENTS",
+			"DATABASES",
+			"MCPS",
+			"JOBS",
+			"INTEGRATIONS",
+		}
 		rows := make([][]string, len(stacks))
 		for i, s := range stacks {
 			rows[i] = []string{
@@ -652,6 +720,7 @@ The organization and project are read from flags or resolved via
 				fmt.Sprintf("%d", s.DatabaseCount),
 				fmt.Sprintf("%d", s.McpCount),
 				fmt.Sprintf("%d", s.JobCount),
+				fmt.Sprintf("%d", s.IntegrationCount),
 			}
 		}
 		return output.PrintTable(out, headers, rows)
@@ -666,7 +735,7 @@ func init() {
 	stackSyncCmd.Flags().
 		StringVarP(&stackSyncOrganization, "organization", "o", "", "Organization name that owns the project")
 	stackSyncCmd.Flags().
-		StringSliceVar(&stackSyncAllowDelete, "allow-delete", nil, "Resource types the sync may delete when the config omits them (services, agents, databases, mcps, jobs, or all); deletions are refused otherwise")
+		StringSliceVar(&stackSyncAllowDelete, "allow-delete", nil, "Resource types the sync may delete when the config omits them (services, agents, databases, mcps, jobs, integrations, or all); deletions are refused otherwise")
 	stackSyncCmd.Flags().
 		BoolVar(&stackSyncDryRun, "dry-run", false, "Preview creates, updates, deletes, and refused deletions without applying; agent validation and update decisions are deferred when referenced mcps are changing")
 	stackSyncCmd.Flags().

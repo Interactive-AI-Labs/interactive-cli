@@ -648,6 +648,14 @@ func TestPrintResult(t *testing.T) {
 				"Use --allow-delete=databases to delete them.\n",
 		},
 		{
+			name:   "integrations still to connect",
+			label:  "integrations",
+			result: &Result{Created: []string{"bot"}, NeedConnect: []string{"bot"}},
+			want: "Created integrations: bot\n" +
+				"\nIntegrations to connect before they can be turned on:\n" +
+				"  iai integrations connect bot\n",
+		},
+		{
 			name:    "error with partial result",
 			label:   "services",
 			result:  &Result{Created: []string{"svc-a"}},

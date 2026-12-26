@@ -13,7 +13,8 @@ the stack ID in that file.
 Existing resources are validated as replacements; rejected replacements
 fail the diff. Agent plans depending on changing MCPs are deferred until
 those changes are applied. Supplied remote MCP credentials count as updates
-but are never displayed.
+but are never displayed. Integrations are compared only when the file has an
+integrations key.
 
 Use --json for machine-readable output in CI pipelines.
 

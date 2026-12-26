@@ -2,6 +2,7 @@ package files
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 
@@ -11,16 +12,17 @@ import (
 
 // StackInfo holds summary info for a stack discovered from live resources.
 type StackInfo struct {
-	StackID       string `json:"stackId"`
-	ServiceCount  int    `json:"serviceCount"`
-	AgentCount    int    `json:"agentCount"`
-	DatabaseCount int    `json:"databaseCount"`
-	McpCount      int    `json:"mcpCount"`
-	JobCount      int    `json:"jobCount"`
+	StackID          string `json:"stackId"`
+	ServiceCount     int    `json:"serviceCount"`
+	AgentCount       int    `json:"agentCount"`
+	DatabaseCount    int    `json:"databaseCount"`
+	McpCount         int    `json:"mcpCount"`
+	JobCount         int    `json:"jobCount"`
+	IntegrationCount int    `json:"integrationCount"`
 }
 
 // ListStacks discovers stacks and their resource counts from live services,
-// agents, databases, mcps, and jobs. Resources without a stackId are skipped.
+// agents, databases, mcps, jobs, and integrations. Resources without a stackId are skipped.
 func ListStacks(
 	ctx context.Context,
 	deployClient *deployment.DeploymentClient,
@@ -28,6 +30,7 @@ func ListStacks(
 	orgId, projectId string,
 ) ([]StackInfo, error) {
 	stacks := make(map[string]*StackInfo)
+	agentStacks := make(map[string]*StackInfo)
 
 	svcs, err := deployClient.ListServices(ctx, orgId, projectId, "")
 	if err != nil {
@@ -67,6 +70,7 @@ func ListStacks(
 			stacks[desc.StackId] = s
 		}
 		s.AgentCount++
+		agentStacks[a.Name] = s
 	}
 
 	dbs, err := deployClient.ListDatabases(ctx, orgId, projectId, "")
@@ -140,6 +144,17 @@ func ListStacks(
 			stacks[desc.StackId] = s
 		}
 		s.JobCount++
+	}
+
+	integrations, _, err := apiClient.ListIntegrations(ctx, orgId, projectId)
+	var unavailable *platform.IntegrationsUnavailableError
+	if err != nil && !errors.As(err, &unavailable) {
+		return nil, fmt.Errorf("failed to list integrations: %w", err)
+	}
+	for _, n := range integrations {
+		if s, ok := agentStacks[n.Agent]; ok {
+			s.IntegrationCount++
+		}
 	}
 
 	result := make([]StackInfo, 0, len(stacks))

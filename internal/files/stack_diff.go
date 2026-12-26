@@ -13,12 +13,13 @@ import (
 
 // StackPlan holds server predictions and agent plans deferred by changing MCPs.
 type StackPlan struct {
-	StackId   string
-	Services  ResourcePlan[ServiceConfig]
-	Agents    ResourcePlan[AgentConfig]
-	Databases ResourcePlan[DatabaseConfig]
-	Mcps      ResourcePlan[McpConfig]
-	Jobs      ResourcePlan[JobConfig]
+	StackId      string
+	Services     ResourcePlan[ServiceConfig]
+	Agents       ResourcePlan[AgentConfig]
+	Databases    ResourcePlan[DatabaseConfig]
+	Mcps         ResourcePlan[McpConfig]
+	Jobs         ResourcePlan[JobConfig]
+	Integrations ResourcePlan[IntegrationConfig]
 }
 
 // ResourcePlan holds planned configurations, changed names, and dependencies that defer a plan.
@@ -30,12 +31,13 @@ type ResourcePlan[T any] struct {
 
 // StackDiff holds the result of comparing two StackConfig values.
 type StackDiff struct {
-	StackID   string           `json:"stackId"`
-	Services  ResourceTypeDiff `json:"services"`
-	Agents    ResourceTypeDiff `json:"agents"`
-	Databases ResourceTypeDiff `json:"databases"`
-	Mcps      ResourceTypeDiff `json:"mcps"`
-	Jobs      ResourceTypeDiff `json:"jobs"`
+	StackID      string           `json:"stackId"`
+	Services     ResourceTypeDiff `json:"services"`
+	Agents       ResourceTypeDiff `json:"agents"`
+	Databases    ResourceTypeDiff `json:"databases"`
+	Mcps         ResourceTypeDiff `json:"mcps"`
+	Jobs         ResourceTypeDiff `json:"jobs"`
+	Integrations ResourceTypeDiff `json:"integrations"`
 }
 
 // ResourceTypeDiff lists predicted creates, updates, deletes, and plans awaiting their dependencies.
@@ -77,6 +79,8 @@ func DiffStackConfigs(plan *StackPlan, live *StackConfig) *StackDiff {
 		func(a, b McpConfig) []fieldChange { return diffFields(a, b) })
 	d.Jobs = diffResourceMap(plan.Jobs, live.Jobs,
 		func(a, b JobConfig) []fieldChange { return diffFields(jobDiffView(a), jobDiffView(b)) })
+	d.Integrations = diffResourceMap(plan.Integrations, live.Integrations,
+		func(a, b IntegrationConfig) []fieldChange { return diffFields(a, b) })
 	return d
 }
 
@@ -103,7 +107,8 @@ func (d *StackDiff) HasChanges() bool {
 		len(d.Agents.Created)+len(d.Agents.Updated)+len(d.Agents.Deleted)+len(d.Agents.Deferred)+
 		len(d.Databases.Created)+len(d.Databases.Updated)+len(d.Databases.Deleted)+
 		len(d.Mcps.Created)+len(d.Mcps.Updated)+len(d.Mcps.Deleted)+
-		len(d.Jobs.Created)+len(d.Jobs.Updated)+len(d.Jobs.Deleted) > 0
+		len(d.Jobs.Created)+len(d.Jobs.Updated)+len(d.Jobs.Deleted)+
+		len(d.Integrations.Created)+len(d.Integrations.Updated)+len(d.Integrations.Deleted) > 0
 }
 
 func diffResourceMap[T any](
@@ -157,6 +162,7 @@ func PrintStackDiffDetailed(
 	printSection(out, "database", d.Databases)
 	printSection(out, "mcp", d.Mcps)
 	printSection(out, "job", d.Jobs)
+	printSection(out, "integration", d.Integrations)
 
 	return nil
 }
