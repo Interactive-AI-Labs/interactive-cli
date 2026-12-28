@@ -84,7 +84,7 @@ var indexKinds = map[string][]string{
 	"read": {
 		"activity", "analytics", "backups", "batch", "by-id", "catalog",
 		"compatibility-matrix", "count", "describe", "diff", "download", "get", "hybrid", "info",
-		"list", "log-fields", "logs", "members", "observations", "overview", "progress",
+		"list", "log-fields", "logs", "members", "observations", "overview", "progress", "query",
 		"revisions", "schema", "search", "sessions", "stats", "tools", "traces", "versions",
 	},
 	"local": {"port-forward", "select"},
