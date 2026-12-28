@@ -95,7 +95,6 @@ func ReadReportDocument(path string, stdin io.Reader) (ReportDocument, error) {
 	return ParseReportDocument(data)
 }
 
-// ReadReportWidget reads one widget from path, or from stdin when path is "-".
 func ReadReportWidget(path string, stdin io.Reader) (map[string]any, error) {
 	data, err := readFileOrStdin(path, stdin)
 	if err != nil {
@@ -155,7 +154,6 @@ func ParseReportDocument(data []byte) (ReportDocument, error) {
 	return doc, nil
 }
 
-// ParseReportWidget reads one YAML or JSON widget, as a report's sections list it.
 func ParseReportWidget(data []byte) (map[string]any, error) {
 	widget, err := parseReportFields(data, "widget")
 	if err != nil {
@@ -170,7 +168,7 @@ func ParseReportWidget(data []byte) (map[string]any, error) {
 	return widget, nil
 }
 
-// parseReportFields decodes a YAML or JSON mapping; what names it in errors.
+// parseReportFields decodes one YAML or JSON object; what names it in errors.
 func parseReportFields(data []byte, what string) (map[string]any, error) {
 	trimmed := bytes.TrimSpace(data)
 	if len(trimmed) == 0 {
@@ -181,15 +179,19 @@ func parseReportFields(data []byte, what string) (map[string]any, error) {
 	if trimmed[0] == '{' {
 		dec := json.NewDecoder(bytes.NewReader(trimmed))
 		dec.UseNumber()
-		if dec.Decode(&fields) == nil {
+		if dec.Decode(&fields) == nil && dec.Decode(new(any)) == io.EOF {
 			return fields, nil
 		}
-		fields = nil
 	}
-	if err := yaml.Unmarshal(trimmed, &fields); err != nil {
+	var doc any
+	dec := yaml.NewDecoder(bytes.NewReader(trimmed))
+	if err := dec.Decode(&doc); err != nil && err != io.EOF {
 		return nil, fmt.Errorf("failed to parse %s: %s", what, oneLine(err))
 	}
-	fields, _ = stringifyKeys(fields).(map[string]any)
+	fields, ok := stringifyKeys(doc).(map[string]any)
+	if !ok || dec.Decode(new(any)) != io.EOF {
+		return nil, fmt.Errorf("--file must hold a single JSON or YAML %s object", what)
+	}
 	return fields, nil
 }
 

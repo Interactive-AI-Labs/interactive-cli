@@ -69,6 +69,7 @@ func TestWithDrafts(t *testing.T) {
 		drafts []platform.AgentDraft
 		want   []deployment.AgentOutput
 	}{
+		{"neither", nil, nil, nil},
 		{"no drafts", []deployment.AgentOutput{live}, nil, []deployment.AgentOutput{live}},
 		{
 			"draft appended with its update time",
