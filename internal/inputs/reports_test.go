@@ -379,3 +379,130 @@ func TestReportColumns(t *testing.T) {
 		}
 	}
 }
+
+func TestReportWidgetQuery(t *testing.T) {
+	const from, to = "2026-12-01T00:00:00Z", "2026-12-08T00:00:00+02:00"
+	const noView = "the widget has no view; pass one widget, not a whole report, " +
+		"as 'iai reports get <name> --yaml' lists it under a section's widgets"
+	tests := []struct {
+		name, widget, from string
+		agents             []string
+		want               string
+	}{
+		{
+			name:   "yaml for the whole project",
+			widget: "view: llms\nlimit: 5\ndimensions: [{field: origin}]",
+			from:   from,
+			want: `{"widget":{"dimensions":[{"field":"origin"}],"limit":5,"view":"llms"},` +
+				`"fromTimestamp":"2026-12-01T00:00:00Z","toTimestamp":"2026-12-08T00:00:00+02:00",` +
+				`"scope":{"agents":[]}}`,
+		},
+		{
+			name:   "json for two agents, numbers exact",
+			widget: `{"view":"llms","threshold":12345678901234567}`,
+			from:   from,
+			agents: []string{"a", "b"},
+			want: `{"widget":{"threshold":12345678901234567,"view":"llms"},` +
+				`"fromTimestamp":"2026-12-01T00:00:00Z","toTimestamp":"2026-12-08T00:00:00+02:00",` +
+				`"scope":{"agents":["a","b"]}}`,
+		},
+		{
+			name: "yaml flow mapping", widget: `{view: llms}`, from: from,
+			want: `{"widget":{"view":"llms"},"fromTimestamp":"2026-12-01T00:00:00Z",` +
+				`"toTimestamp":"2026-12-08T00:00:00+02:00","scope":{"agents":[]}}`,
+		},
+		{name: "a whole report", widget: `{"name":"Traffic","definition":{}}`, want: noView},
+		{name: "yaml null", widget: "null", want: noView},
+		{name: "empty", widget: " \n", want: "the widget is empty"},
+		{
+			name:   "a list",
+			widget: "- view: llms",
+			want:   "failed to parse widget: yaml: unmarshal errors: line 1: cannot unmarshal !!seq into map[string]interface {}",
+		},
+		{
+			name:   "a date without a time",
+			widget: "view: llms",
+			from:   "2026-12-01",
+			want:   `invalid from-timestamp "2026-12-01": must be ISO 8601 format (e.g. 2025-01-01T00:00:00Z)`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := ""
+			widget, err := ParseReportWidget([]byte(tt.widget))
+			if err == nil {
+				var body platform.QueryReportWidgetBody
+				body, err = ReportWidgetQueryOf(widget, tt.from, to, tt.agents)
+				data, _ := json.Marshal(body)
+				got = string(data)
+			}
+			if err != nil {
+				got = err.Error()
+			}
+			if got != tt.want {
+				t.Errorf("got  %s\nwant %s", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestScopeToReport(t *testing.T) {
+	filters := []any{map[string]any{"column": "environment", "operator": "=", "value": "prod"}}
+	tests := []struct {
+		name          string
+		report        platform.Report
+		agents        []string
+		projectAgents []string
+		want          string
+	}{
+		{name: "whole project", want: `{"agents":[]} null`},
+		{
+			name:   "filters",
+			report: platform.Report{Filters: filters},
+			want:   `{"agents":[]} [{"column":"environment","operator":"=","value":"prod"}]`,
+		},
+		{
+			name:   "its agents",
+			report: platform.Report{AgentIDs: []string{"a", "b"}},
+			want:   `{"agents":["a","b"]} null`,
+		},
+		{
+			name:          "all agents",
+			report:        platform.Report{AllAgents: true},
+			projectAgents: []string{"a", "c"},
+			want:          `{"agents":["a","c"]} null`,
+		},
+		{
+			name:   "all agents of a project with none",
+			report: platform.Report{AllAgents: true},
+			want:   "the report covers all agents, and the project has none",
+		},
+		{
+			name:   "named agents keep the filters",
+			report: platform.Report{AgentIDs: []string{"a", "b"}, Filters: filters},
+			agents: []string{"b"},
+			want:   `{"agents":["b"]} [{"column":"environment","operator":"=","value":"prod"}]`,
+		},
+		{
+			name:   "named agents of an all-agents report",
+			report: platform.Report{AllAgents: true},
+			agents: []string{"a"},
+			want:   `{"agents":["a"]} null`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			body := platform.QueryReportWidgetBody{Scope: platform.ReportScope{Agents: tt.agents}}
+			err := ScopeToReport(&body, &tt.report, tt.projectAgents)
+			scope, _ := json.Marshal(body.Scope)
+			filters, _ := json.Marshal(body.Filters)
+			got := string(scope) + " " + string(filters)
+			if err != nil {
+				got = err.Error()
+			}
+			if got != tt.want {
+				t.Errorf("got %s, want %s", got, tt.want)
+			}
+		})
+	}
+}

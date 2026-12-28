@@ -1,11 +1,14 @@
 package cmd
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
+	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/deployment"
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/platform"
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/inputs"
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/output"
@@ -36,11 +39,22 @@ var (
 
 	reportsDeleteForce bool
 
+	reportsQueryFile          string
+	reportsQueryFromTimestamp string
+	reportsQueryToTimestamp   string
+	reportsQueryAgents        []string
+	reportsQueryReport        string
+	reportsQueryJSON          bool
+	reportsQueryYAML          bool
+
 	reportsSchemaJSON bool
 	reportsSchemaYAML bool
 )
 
 const reportWrites = "report changes"
+
+// reportsQueryTimeout outlasts the platform's own wait, so its answer always arrives.
+const reportsQueryTimeout = 100 * time.Second
 
 func reportPath(projectID, reportID string) string {
 	return fmt.Sprintf("/project/%s/dashboards/%s", projectID, reportID)
@@ -422,6 +436,105 @@ can create it again.`,
 	},
 }
 
+var reportsQueryCmd = &cobra.Command{
+	Use:   "query",
+	Short: "Read the data a widget shows over a time range",
+	Long: `Read the data one widget shows over a time range: a widget of a saved report, copied from
+'iai reports get --yaml', or one written for the question. Nothing is saved.
+
+A widget reads the whole project unless --report names the report whose agents and filters
+apply, as on its page. 'iai reports schema' lists the legal widgets, and with --json the unit
+of each metric.`,
+	Example: `  iai reports query --file widget.yaml
+  iai reports query --file widget.yaml --report "Traffic summary"
+  iai reports query --file widget.yaml --agents my-agent --json
+  iai reports query --file widget.yaml --from-timestamp 2026-12-01T00:00:00Z
+
+  # widget.yaml
+  view: llms
+  metrics: [{measure: totalTokens, aggregation: sum}]
+  dimensions: [{field: origin}]
+  filters: [{column: model, operator: "=", value: my-model}]
+  chartType: TABLE`,
+	Args: cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		out := cmd.OutOrStdout()
+		widget, err := inputs.ReadReportWidget(reportsQueryFile, cmd.InOrStdin())
+		if err != nil {
+			return err
+		}
+		now := time.Now().UTC()
+		body, err := inputs.ReportWidgetQueryOf(
+			widget,
+			cmp.Or(reportsQueryFromTimestamp, now.Add(-7*24*time.Hour).Format(time.RFC3339)),
+			cmp.Or(reportsQueryToTimestamp, now.Format(time.RFC3339)),
+			reportsQueryAgents,
+		)
+		if err != nil {
+			return err
+		}
+		pCtx, client, deployClient, err := resolveProject(
+			cmd.Context(), reportsOrganization, reportsProject,
+		)
+		if err != nil {
+			return err
+		}
+		if cmd.Flags().Changed("report") {
+			err = applyReportScope(cmd.Context(), client, deployClient, pCtx, &body)
+			if err != nil {
+				return err
+			}
+		}
+		data, raw, err := client.WithTimeout(reportsQueryTimeout).QueryReportWidget(
+			cmd.Context(), pCtx.projectId, body,
+		)
+		if err != nil {
+			return err
+		}
+		unavailable := output.ReportWidgetError(data.UnavailableReason)
+		switch {
+		case reportsQueryJSON:
+			err = output.PrintRawJSON(out, raw)
+		case reportsQueryYAML:
+			err = output.PrintRawYAML(out, raw)
+		case unavailable == nil:
+			err = output.PrintReportWidgetData(out, widget, data, len(reportsQueryAgents) > 0)
+		}
+		return cmp.Or(err, unavailable)
+	},
+}
+
+// applyReportScope reads the --report report and limits body to it.
+func applyReportScope(
+	ctx context.Context,
+	client *platform.APIClient,
+	deployClient *deployment.DeploymentClient,
+	pCtx *projectContext,
+	body *platform.QueryReportWidgetBody,
+) error {
+	id, err := findReportID(ctx, client, pCtx.projectId, reportsQueryReport, true)
+	if err != nil {
+		return err
+	}
+	report, _, err := client.GetReportOrDraft(
+		ctx, pCtx.projectId, id, inputs.ReportsReadDraft(clientOrigin),
+	)
+	if err != nil {
+		return err
+	}
+	var current []string
+	if report.AllAgents && len(body.Scope.Agents) == 0 {
+		agents, err := deployClient.ListAgents(ctx, pCtx.orgId, pCtx.projectId, "")
+		if err != nil {
+			return err
+		}
+		for _, a := range agents {
+			current = append(current, a.Name)
+		}
+	}
+	return inputs.ScopeToReport(body, &report, current)
+}
+
 var reportsSchemaCmd = &cobra.Command{
 	Use:   "schema",
 	Short: "Show the legal widget selections and the report limits",
@@ -500,6 +613,25 @@ func init() {
 	reportsDeleteCmd.Flags().
 		BoolVarP(&reportsDeleteForce, "force", "f", false, "Skip the confirmation prompt")
 
+	reportsQueryCmd.Flags().
+		StringVar(&reportsQueryFile, "file", "", "Path to the YAML or JSON widget; - reads stdin")
+	reportsQueryCmd.Flags().
+		StringVar(&reportsQueryFromTimestamp, "from-timestamp", "", "Start of the range (ISO 8601, default: 7 days ago)")
+	reportsQueryCmd.Flags().
+		StringVar(&reportsQueryToTimestamp, "to-timestamp", "", "End of the range (ISO 8601, default: now)")
+	reportsQueryCmd.Flags().
+		StringArrayVar(&reportsQueryAgents, "agents", nil, "Only this agent's data (repeatable); defaults to the report's agents, or the whole project. A name that 'iai agents list' does not show matches nothing")
+	reportsQueryCmd.Flags().
+		StringVar(&reportsQueryReport, "report", "", "Apply this report's agents and filters (name or id)")
+	reportsQueryCmd.Flags().
+		BoolVar(&reportsQueryJSON, "json", false, "Output raw API response as JSON")
+	reportsQueryCmd.Flags().
+		BoolVar(&reportsQueryYAML, "yaml", false, "Output raw API response as YAML")
+	reportsQueryCmd.MarkFlagsMutuallyExclusive("json", "yaml")
+	_ = reportsQueryCmd.MarkFlagRequired("file")
+	indexFlag(reportsQueryCmd, "file", "- reads stdin")
+	indexFlag(reportsQueryCmd, "from-timestamp", "default: 7 days ago")
+
 	reportsSchemaCmd.Flags().
 		BoolVar(&reportsSchemaJSON, "json", false, "Output raw API response as JSON")
 	reportsSchemaCmd.Flags().
@@ -512,6 +644,7 @@ func init() {
 	reportsCmd.AddCommand(reportsUpdateCmd)
 	reportsCmd.AddCommand(reportsRestoreCmd)
 	reportsCmd.AddCommand(reportsDeleteCmd)
+	reportsCmd.AddCommand(reportsQueryCmd)
 	reportsCmd.AddCommand(reportsSchemaCmd)
 	rootCmd.AddCommand(reportsCmd)
 }

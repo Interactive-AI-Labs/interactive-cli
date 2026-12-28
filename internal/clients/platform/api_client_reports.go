@@ -337,3 +337,57 @@ func (c *APIClient) GetReportWidgetRules(
 		"get widget rules",
 	)
 }
+
+// QueryReportWidgetBody is the body of POST …/reports/execute.
+type QueryReportWidgetBody struct {
+	Widget        map[string]any `json:"widget"`
+	FromTimestamp string         `json:"fromTimestamp"`
+	ToTimestamp   string         `json:"toTimestamp"`
+	Scope         ReportScope    `json:"scope"`
+	Filters       []any          `json:"filters,omitempty"`
+}
+
+// ReportScope limits a query to agents; empty reads the whole project.
+type ReportScope struct {
+	Agents []string `json:"agents"`
+}
+
+// Reasons a widget has no data to show that the CLI explains.
+const (
+	ReportNoAccess             = "no_access"
+	ReportNoDataYet            = "no_data_yet"
+	ReportSourceUnavailable    = "source_unavailable"
+	ReportQueryTooLarge        = "query_too_large"
+	ReportUnsupportedWidget    = "unsupported_widget"
+	ReportMixedCurrency        = "mixed_currency"
+	ReportFXRateMissing        = "fx_rate_missing"
+	ReportBeforePricingHistory = "before_pricing_history"
+)
+
+// ReportWidgetData is what a widget shows over a time range.
+type ReportWidgetData struct {
+	Granularity string `json:"granularity"`
+	Currency    string `json:"currency"`
+	FullyPriced bool   `json:"fully_priced"`
+	Estimate    bool   `json:"estimate"`
+	// Rows hold the time bucket, the breakdown value and one <aggregation>_<measure> per metric.
+	Rows        []map[string]any  `json:"rows"`
+	Totals      map[string]any    `json:"totals"`
+	OthersCount json.Number       `json:"others_count"`
+	Labels      map[string]string `json:"labels"`
+	Segments    []any             `json:"segments"`
+	// Units and RowUnits name a metric's unit where it differs from the metric's own.
+	Units             map[string]string            `json:"units"`
+	RowUnits          map[string]map[string]string `json:"row_units"`
+	UnavailableReason string                       `json:"unavailable_reason"`
+}
+
+func (c *APIClient) QueryReportWidget(
+	ctx context.Context,
+	projectID string,
+	body QueryReportWidgetBody,
+) (ReportWidgetData, json.RawMessage, error) {
+	return reportsCall[ReportWidgetData](
+		c, ctx, http.MethodPost, reportsPath(projectID, "execute"), nil, body, "query widget",
+	)
+}

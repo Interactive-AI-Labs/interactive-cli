@@ -35,6 +35,7 @@ for a new one. Changing a report requires iai login or JWT authentication.
 * [iai reports delete](iai_reports_delete.md)	 - Delete a report
 * [iai reports get](iai_reports_get.md)	 - Show a report, or print it as a document to save
 * [iai reports list](iai_reports_list.md)	 - List a project's reports
+* [iai reports query](iai_reports_query.md)	 - Read the data a widget shows over a time range
 * [iai reports restore](iai_reports_restore.md)	 - Restore a report's previous saved version
 * [iai reports schema](iai_reports_schema.md)	 - Show the legal widget selections and the report limits
 * [iai reports update](iai_reports_update.md)	 - Replace a report with a document

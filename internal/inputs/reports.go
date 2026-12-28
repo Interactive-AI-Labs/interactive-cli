@@ -3,6 +3,7 @@ package inputs
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -87,6 +88,23 @@ type ReportDocument struct {
 
 // ReadReportDocument reads a report document from path, or from stdin when path is "-".
 func ReadReportDocument(path string, stdin io.Reader) (ReportDocument, error) {
+	data, err := readFileOrStdin(path, stdin)
+	if err != nil {
+		return ReportDocument{}, err
+	}
+	return ParseReportDocument(data)
+}
+
+// ReadReportWidget reads one widget from path, or from stdin when path is "-".
+func ReadReportWidget(path string, stdin io.Reader) (map[string]any, error) {
+	data, err := readFileOrStdin(path, stdin)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReportWidget(data)
+}
+
+func readFileOrStdin(path string, stdin io.Reader) ([]byte, error) {
 	var (
 		data []byte
 		err  error
@@ -97,37 +115,18 @@ func ReadReportDocument(path string, stdin io.Reader) (ReportDocument, error) {
 		data, err = os.ReadFile(path)
 	}
 	if err != nil {
-		return ReportDocument{}, fmt.Errorf("failed to read %s: %w", path, err)
+		return nil, fmt.Errorf("failed to read %s: %w", path, err)
 	}
-	return ParseReportDocument(data)
+	return data, nil
 }
 
 // ParseReportDocument reads a YAML or JSON report document, as 'iai reports get' prints
 // it or written by hand. Read-only fields are dropped; any other unknown field is an error.
 func ParseReportDocument(data []byte) (ReportDocument, error) {
 	var doc ReportDocument
-	trimmed := bytes.TrimSpace(data)
-	if len(trimmed) == 0 {
-		return doc, fmt.Errorf("the report document is empty")
-	}
-	var fields map[string]any
-	var err error
-	// JSON keeps big numbers exact; a YAML flow mapping also starts with '{', so it falls back.
-	isJSON := false
-	if trimmed[0] == '{' {
-		dec := json.NewDecoder(bytes.NewReader(trimmed))
-		dec.UseNumber()
-		isJSON = dec.Decode(&fields) == nil
-	}
-	if !isJSON {
-		fields = nil
-		err = yaml.Unmarshal(trimmed, &fields)
-		if err == nil {
-			fields, _ = stringifyKeys(fields).(map[string]any)
-		}
-	}
+	fields, err := parseReportFields(data, "report document")
 	if err != nil {
-		return doc, fmt.Errorf("failed to parse report document: %s", oneLine(err))
+		return doc, err
 	}
 	revision, err := reportDraftRevision(fields["draft_revision"])
 	if err != nil {
@@ -154,6 +153,86 @@ func ParseReportDocument(data []byte) (ReportDocument, error) {
 		}
 	}
 	return doc, nil
+}
+
+// ParseReportWidget reads one YAML or JSON widget, as a report's sections list it.
+func ParseReportWidget(data []byte) (map[string]any, error) {
+	widget, err := parseReportFields(data, "widget")
+	if err != nil {
+		return nil, err
+	}
+	if widget["view"] == nil {
+		return nil, fmt.Errorf(
+			"the widget has no view; pass one widget, not a whole report, " +
+				"as 'iai reports get <name> --yaml' lists it under a section's widgets",
+		)
+	}
+	return widget, nil
+}
+
+// parseReportFields decodes a YAML or JSON mapping; what names it in errors.
+func parseReportFields(data []byte, what string) (map[string]any, error) {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 {
+		return nil, fmt.Errorf("the %s is empty", what)
+	}
+	var fields map[string]any
+	// JSON keeps big numbers exact; a YAML flow mapping also starts with '{', so it falls back.
+	if trimmed[0] == '{' {
+		dec := json.NewDecoder(bytes.NewReader(trimmed))
+		dec.UseNumber()
+		if dec.Decode(&fields) == nil {
+			return fields, nil
+		}
+		fields = nil
+	}
+	if err := yaml.Unmarshal(trimmed, &fields); err != nil {
+		return nil, fmt.Errorf("failed to parse %s: %s", what, oneLine(err))
+	}
+	fields, _ = stringifyKeys(fields).(map[string]any)
+	return fields, nil
+}
+
+// ReportWidgetQueryOf is the request for a widget's data over a range; no agents means the project.
+func ReportWidgetQueryOf(
+	widget map[string]any,
+	from, to string,
+	agents []string,
+) (platform.QueryReportWidgetBody, error) {
+	if err := validateTimestamp(from, "from-timestamp"); err != nil {
+		return platform.QueryReportWidgetBody{}, err
+	}
+	if err := validateTimestamp(to, "to-timestamp"); err != nil {
+		return platform.QueryReportWidgetBody{}, err
+	}
+	return platform.QueryReportWidgetBody{
+		Widget:        widget,
+		FromTimestamp: from,
+		ToTimestamp:   to,
+		Scope:         platform.ReportScope{Agents: append([]string{}, agents...)},
+	}, nil
+}
+
+// ScopeToReport gives body the report's filters, and its agents unless body names some already.
+func ScopeToReport(
+	body *platform.QueryReportWidgetBody,
+	report *platform.Report,
+	projectAgents []string,
+) error {
+	body.Filters = report.Filters
+	if len(body.Scope.Agents) > 0 {
+		return nil
+	}
+	agents := report.AgentIDs
+	if report.AllAgents {
+		agents = projectAgents
+	}
+	// An empty scope would read the whole project.
+	if report.AllAgents && len(agents) == 0 {
+		return errors.New("the report covers all agents, and the project has none")
+	}
+	body.Scope.Agents = append([]string{}, agents...)
+	return nil
 }
 
 // reportDraftRevision is a document's draft_revision, nil when absent.
