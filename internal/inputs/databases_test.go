@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/deployment"
+	"github.com/Interactive-AI-Labs/interactive-cli/internal/utils"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -35,6 +36,7 @@ func TestBuildDatabaseRequestBody(t *testing.T) {
 				PostgresVersion: "16",
 				CPU:             "2",
 				Memory:          "4G",
+				MaxConnections:  utils.ToPtr(300),
 				StorageSize:     "50G",
 				Extensions:      []string{"vector", "pg_trgm"},
 				BackupSchedule:  "0 0 2 * * *",
@@ -44,6 +46,7 @@ func TestBuildDatabaseRequestBody(t *testing.T) {
 				Instances:       2,
 				PostgresVersion: "16",
 				Resources:       deployment.Resources{CPU: "2", Memory: "4G"},
+				MaxConnections:  utils.ToPtr(300),
 				Storage:         deployment.DatabaseStorageConfig{Size: "50G"},
 				Extensions:      []string{"vector", "pg_trgm"},
 				Backup: &deployment.DatabaseBackupConfig{
@@ -100,27 +103,63 @@ func TestBuildDatabaseRequestBody(t *testing.T) {
 }
 
 func TestBuildRestoreRequestBody(t *testing.T) {
-	got, err := BuildRestoreRequestBody(RestoreInput{
-		DatabaseInput: DatabaseInput{
-			Instances:   2,
-			CPU:         "1",
-			Memory:      "2G",
-			StorageSize: "20G",
+	tests := []struct {
+		name string
+		in   RestoreInput
+		want deployment.RestoreDatabaseBody
+	}{
+		{
+			name: "latest backup",
+			in: RestoreInput{
+				DatabaseInput: DatabaseInput{
+					Instances: 1, CPU: "1", Memory: "2G", StorageSize: "20G",
+				},
+				SourceDatabase: "my-source-db",
+			},
+			want: deployment.RestoreDatabaseBody{
+				CreateDatabaseBody: deployment.CreateDatabaseBody{
+					Instances: 1,
+					Resources: deployment.Resources{CPU: "1", Memory: "2G"},
+					Storage:   deployment.DatabaseStorageConfig{Size: "20G"},
+				},
+				SourceDatabase: "my-source-db",
+			},
 		},
-		SourceDatabase: "my-source-db",
-		TargetTime:     "2026-05-12T10:00:00Z",
-	})
-	if err != nil {
-		t.Fatalf("BuildRestoreRequestBody() error = %v", err)
+		{
+			name: "target time and max connections",
+			in: RestoreInput{
+				DatabaseInput: DatabaseInput{
+					Instances:      2,
+					CPU:            "1",
+					Memory:         "2G",
+					MaxConnections: utils.ToPtr(300),
+					StorageSize:    "20G",
+				},
+				SourceDatabase: "my-source-db",
+				TargetTime:     "2026-05-12T10:00:00Z",
+			},
+			want: deployment.RestoreDatabaseBody{
+				CreateDatabaseBody: deployment.CreateDatabaseBody{
+					Instances:      2,
+					Resources:      deployment.Resources{CPU: "1", Memory: "2G"},
+					MaxConnections: utils.ToPtr(300),
+					Storage:        deployment.DatabaseStorageConfig{Size: "20G"},
+				},
+				SourceDatabase: "my-source-db",
+				TargetTime:     "2026-05-12T10:00:00Z",
+			},
+		},
 	}
-	if got.SourceDatabase != "my-source-db" {
-		t.Errorf("SourceDatabase = %q, want %q", got.SourceDatabase, "my-source-db")
-	}
-	if got.TargetTime != "2026-05-12T10:00:00Z" {
-		t.Errorf("TargetTime = %q, want %q", got.TargetTime, "2026-05-12T10:00:00Z")
-	}
-	if got.Instances != 2 {
-		t.Errorf("Instances = %d, want 2", got.Instances)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := BuildRestoreRequestBody(tt.in)
+			if err != nil {
+				t.Fatalf("BuildRestoreRequestBody() error = %v", err)
+			}
+			if diff := cmp.Diff(tt.want, got); diff != "" {
+				t.Errorf("BuildRestoreRequestBody() mismatch (-want +got):\n%s", diff)
+			}
+		})
 	}
 }
 
@@ -153,6 +192,20 @@ func TestBuildDatabaseUpdatePatch(t *testing.T) {
 			in:       DatabaseInput{CPU: "2", Memory: "4G"},
 			changed:  map[string]bool{"cpu": true, "memory": true},
 			wantKeys: []string{"resources"},
+		},
+		{
+			name:       "max connections",
+			in:         DatabaseInput{MaxConnections: utils.ToPtr(300)},
+			changed:    map[string]bool{"max-connections": true},
+			wantKeys:   []string{"maxConnections"},
+			wantValues: map[string]string{"maxConnections": "300"},
+		},
+		{
+			name:       "zero max connections reaches the server",
+			in:         DatabaseInput{MaxConnections: utils.ToPtr(0)},
+			changed:    map[string]bool{"max-connections": true},
+			wantKeys:   []string{"maxConnections"},
+			wantValues: map[string]string{"maxConnections": "0"},
 		},
 		{
 			name:     "storage size",

@@ -54,6 +54,7 @@ type DatabaseConfig struct {
 	Instances       int                              `yaml:"instances"                 json:"instances"`
 	PostgresVersion string                           `yaml:"postgresVersion,omitempty" json:"postgresVersion,omitempty"`
 	Resources       deployment.Resources             `yaml:"resources"                 json:"resources"`
+	MaxConnections  *int                             `yaml:"maxConnections,omitempty"  json:"maxConnections,omitempty"`
 	Storage         deployment.DatabaseStorageConfig `yaml:"storage"                   json:"storage"`
 	Extensions      []string                         `yaml:"extensions,omitempty"      json:"extensions,omitempty"`
 	Backup          *deployment.DatabaseBackupConfig `yaml:"backup,omitempty"          json:"backup,omitempty"`
@@ -220,6 +221,7 @@ func (d DatabaseConfig) ToCreateRequest(stackId string) deployment.CreateDatabas
 		Instances:       d.Instances,
 		PostgresVersion: d.PostgresVersion,
 		Resources:       d.Resources,
+		MaxConnections:  d.MaxConnections,
 		Storage:         d.Storage,
 		Extensions:      d.Extensions,
 		Backup:          d.Backup,
@@ -425,6 +427,7 @@ func DatabaseConfigFromDescribe(db *deployment.DescribeDatabaseResponse) Databas
 		Instances:       db.Replicas,
 		PostgresVersion: db.PostgresVersion,
 		Resources:       db.Resources,
+		MaxConnections:  db.MaxConnections,
 		Storage:         db.Storage,
 		Extensions:      db.Extensions,
 		Backup:          backup,

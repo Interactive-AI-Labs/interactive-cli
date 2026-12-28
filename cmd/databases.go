@@ -30,6 +30,7 @@ var (
 	dbPostgresVersion string
 	dbCPU             string
 	dbMemory          string
+	dbMaxConnections  int
 	dbStorageSize     string
 	dbExtensions      []string
 	dbBackupSchedule  string
@@ -177,6 +178,7 @@ during the upgrade.`,
 			PostgresVersion: dbPostgresVersion,
 			CPU:             dbCPU,
 			Memory:          dbMemory,
+			MaxConnections:  changedMaxConnections(cmd),
 			StorageSize:     dbStorageSize,
 			Extensions:      dbExtensions,
 			BackupSchedule:  dbBackupSchedule,
@@ -222,6 +224,7 @@ downtime.
 Use --clear-stack-id to remove the database from its stack.`,
 	Example: `  iai databases update my-db --instances 3
   iai databases update my-db --cpu 2 --memory 4G
+  iai databases update my-db --max-connections 300 --memory 2G
   iai databases update my-db --storage-size 50G
   iai databases update my-db --backup-schedule "0 0 3 * * *" --backup-retention 60d
   iai databases update my-db --clear-backup
@@ -242,6 +245,7 @@ Use --clear-stack-id to remove the database from its stack.`,
 			PostgresVersion: dbPostgresVersion,
 			CPU:             dbCPU,
 			Memory:          dbMemory,
+			MaxConnections:  changedMaxConnections(cmd),
 			StorageSize:     dbStorageSize,
 			Extensions:      dbExtensions,
 			BackupSchedule:  dbBackupSchedule,
@@ -680,6 +684,7 @@ If omitted, the latest backup is restored.`,
 				PostgresVersion: dbPostgresVersion,
 				CPU:             dbCPU,
 				Memory:          dbMemory,
+				MaxConnections:  changedMaxConnections(cmd),
 				StorageSize:     dbStorageSize,
 				Extensions:      dbExtensions,
 				BackupSchedule:  dbBackupSchedule,
@@ -755,6 +760,13 @@ localhost:<local-port>.`,
 	},
 }
 
+func changedMaxConnections(cmd *cobra.Command) *int {
+	if !cmd.Flags().Changed("max-connections") {
+		return nil
+	}
+	return &dbMaxConnections
+}
+
 func addDatabaseResourceFlags(cmd *cobra.Command) {
 	cmd.Flags().
 		IntVar(&dbInstances, "instances", 0, "Number of PostgreSQL instances (minimum 1); values above 1 enable high availability")
@@ -766,6 +778,8 @@ func addDatabaseResourceFlags(cmd *cobra.Command) {
 	cmd.Flags().
 		StringVar(&dbMemory, "memory", "", "Memory in megabytes (M) or gigabytes (G) (e.g. 512M, 1G, 2G); max 15G")
 	indexFlag(cmd, "memory", "max 15G")
+	cmd.Flags().
+		IntVar(&dbMaxConnections, "max-connections", 0, "Maximum concurrent connections to each instance (10 to 262143); each open connection uses memory, so raise --memory along with it; changing it restarts the database; a new database gets 100 if omitted, a restored one gets the highest limit in its source's revisions and cannot go below the source's current one; a stack file without maxConnections keeps the current limit")
 	cmd.Flags().
 		StringVar(&dbStorageSize, "storage-size", "", "Storage size with G unit (e.g. 20G, 100G); must be between 6G and 200G; cannot be decreased")
 	cmd.Flags().

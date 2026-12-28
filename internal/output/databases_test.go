@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/deployment"
+	"github.com/Interactive-AI-Labs/interactive-cli/internal/utils"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -91,6 +92,7 @@ func TestPrintDatabaseDescribe(t *testing.T) {
 				Replicas:         2,
 				HighAvailability: true,
 				Resources:        deployment.Resources{CPU: "1", Memory: "2G"},
+				MaxConnections:   utils.ToPtr(300),
 				Storage:          deployment.DatabaseStorageConfig{Size: "20G"},
 				Extensions:       []string{"vector", "pg_trgm"},
 				Backup: deployment.DatabaseBackupStatus{
@@ -112,6 +114,7 @@ func TestPrintDatabaseDescribe(t *testing.T) {
 				"PostgreSQL Version:   17\n" +
 				"Replicas:             2\n" +
 				"High Availability:    Yes\n" +
+				"Max Connections:      300\n" +
 				"Resources:\n" +
 				"  CPU:      1\n" +
 				"  Memory:   2G\n" +

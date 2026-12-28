@@ -11,6 +11,7 @@ type DatabaseInput struct {
 	PostgresVersion string
 	CPU             string
 	Memory          string
+	MaxConnections  *int
 	StorageSize     string
 	Extensions      []string
 	BackupSchedule  string
@@ -32,6 +33,7 @@ func BuildDatabaseRequestBody(in DatabaseInput) (deployment.CreateDatabaseBody, 
 			CPU:    in.CPU,
 			Memory: in.Memory,
 		},
+		MaxConnections: in.MaxConnections,
 		Storage: deployment.DatabaseStorageConfig{
 			Size: in.StorageSize,
 		},
@@ -68,6 +70,7 @@ var DatabaseUpdateFlags = struct {
 	PostgresVersion string
 	CPU             string
 	Memory          string
+	MaxConnections  string
 	StorageSize     string
 	Extensions      string
 	BackupSchedule  string
@@ -78,6 +81,7 @@ var DatabaseUpdateFlags = struct {
 	PostgresVersion: "postgres-version",
 	CPU:             "cpu",
 	Memory:          "memory",
+	MaxConnections:  "max-connections",
 	StorageSize:     "storage-size",
 	Extensions:      "extensions",
 	BackupSchedule:  "backup-schedule",
@@ -121,6 +125,12 @@ func BuildDatabaseUpdatePatch(
 			res["memory"] = in.Memory
 		}
 		if err := setJSON(patch, "resources", res); err != nil {
+			return nil, err
+		}
+	}
+
+	if changed(f.MaxConnections) {
+		if err := setJSON(patch, "maxConnections", in.MaxConnections); err != nil {
 			return nil, err
 		}
 	}

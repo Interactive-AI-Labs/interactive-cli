@@ -134,6 +134,7 @@ databases:
     resources:
       cpu: "1"
       memory: "2G"
+    maxConnections: 300
     storage:
       size: "20G"
     extensions:
@@ -154,6 +155,7 @@ databases:
 						Instances:       2,
 						PostgresVersion: "16",
 						Resources:       deployment.Resources{CPU: "1", Memory: "2G"},
+						MaxConnections:  utils.ToPtr(300),
 						Storage:         deployment.DatabaseStorageConfig{Size: "20G"},
 						Extensions:      []string{"vector", "pg_trgm"},
 						Backup: &deployment.DatabaseBackupConfig{
@@ -655,6 +657,7 @@ func TestDatabaseConfigToCreateRequest(t *testing.T) {
 				Instances:       2,
 				PostgresVersion: "16",
 				Resources:       deployment.Resources{CPU: "1", Memory: "2G"},
+				MaxConnections:  utils.ToPtr(300),
 				Storage:         deployment.DatabaseStorageConfig{Size: "20G"},
 				Extensions:      []string{"vector", "pg_trgm"},
 				Backup: &deployment.DatabaseBackupConfig{
@@ -667,6 +670,7 @@ func TestDatabaseConfigToCreateRequest(t *testing.T) {
 				Instances:       2,
 				PostgresVersion: "16",
 				Resources:       deployment.Resources{CPU: "1", Memory: "2G"},
+				MaxConnections:  utils.ToPtr(300),
 				Storage:         deployment.DatabaseStorageConfig{Size: "20G"},
 				Extensions:      []string{"vector", "pg_trgm"},
 				Backup: &deployment.DatabaseBackupConfig{
@@ -1034,6 +1038,7 @@ func TestDatabaseConfigFromDescribe(t *testing.T) {
 				Replicas:        2,
 				PostgresVersion: "16",
 				Resources:       deployment.Resources{CPU: "1", Memory: "2G"},
+				MaxConnections:  utils.ToPtr(300),
 				Storage:         deployment.DatabaseStorageConfig{Size: "20G"},
 				Extensions:      []string{"vector"},
 				Backup: deployment.DatabaseBackupStatus{
@@ -1048,6 +1053,7 @@ func TestDatabaseConfigFromDescribe(t *testing.T) {
 				Instances:       2,
 				PostgresVersion: "16",
 				Resources:       deployment.Resources{CPU: "1", Memory: "2G"},
+				MaxConnections:  utils.ToPtr(300),
 				Storage:         deployment.DatabaseStorageConfig{Size: "20G"},
 				Extensions:      []string{"vector"},
 				Backup: &deployment.DatabaseBackupConfig{
