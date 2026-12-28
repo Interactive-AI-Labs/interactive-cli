@@ -2316,6 +2316,7 @@ type CreateDatabaseBody struct {
 	Instances       int                   `json:"instances"`
 	PostgresVersion string                `json:"postgresVersion,omitempty"`
 	Resources       Resources             `json:"resources"`
+	MaxConnections  *int                  `json:"maxConnections,omitempty"`
 	Storage         DatabaseStorageConfig `json:"storage"`
 	Extensions      []string              `json:"extensions,omitempty"`
 	Backup          *DatabaseBackupConfig `json:"backup,omitempty"`
@@ -2336,6 +2337,7 @@ type DescribeDatabaseResponse struct {
 	HighAvailability  bool                  `json:"highAvailability"`
 	PostgresVersion   string                `json:"postgresVersion"`
 	Resources         Resources             `json:"resources"`
+	MaxConnections    *int                  `json:"maxConnections,omitempty"`
 	Storage           DatabaseStorageConfig `json:"storage"`
 	Extensions        []string              `json:"extensions,omitempty"`
 	Backup            DatabaseBackupStatus  `json:"backup"`

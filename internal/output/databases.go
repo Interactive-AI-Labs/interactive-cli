@@ -50,6 +50,10 @@ func PrintDatabaseDescribe(out io.Writer, db *deployment.DescribeDatabaseRespons
 	}
 	fmt.Fprintf(w, "High Availability:\t%s\n", highAvailability)
 
+	if db.MaxConnections != nil {
+		fmt.Fprintf(w, "Max Connections:\t%d\n", *db.MaxConnections)
+	}
+
 	fmt.Fprintln(w, "Resources:")
 	fmt.Fprintf(w, "  CPU:\t%s\n", db.Resources.CPU)
 	fmt.Fprintf(w, "  Memory:\t%s\n", db.Resources.Memory)

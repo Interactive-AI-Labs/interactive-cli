@@ -30,6 +30,7 @@ iai databases restore <database_name> [flags]
       --extensions stringArray    PostgreSQL extension to install (can be repeated); replaces the default list, so include "vector" explicitly if needed; defaults to [vector] if omitted
   -h, --help                      help for restore
       --instances int             Number of PostgreSQL instances (minimum 1); values above 1 enable high availability
+      --max-connections int       Maximum concurrent connections to each instance (10 to 262143); each open connection uses memory, so raise --memory along with it; changing it restarts the database; a new database gets 100 if omitted, a restored one gets the highest limit in its source's revisions and cannot go below the source's current one; a stack file without maxConnections keeps the current limit
       --memory string             Memory in megabytes (M) or gigabytes (G) (e.g. 512M, 1G, 2G); max 15G
   -o, --organization string       Organization name
       --postgres-version string   PostgreSQL major or major.minor version (e.g. 18, 17.6); supported range 15–18; defaults to latest if omitted
