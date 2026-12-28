@@ -1269,7 +1269,7 @@ func init() {
 	mcpCreateCmd.MarkFlagsMutuallyExclusive("catalog-id", "auth-header")
 	mcpCreateCmd.MarkFlagsMutuallyExclusive("catalog-id", "auth-header-prefix")
 	mcpCreateCmd.Flags().
-		BoolVar(&mcpPersonal, "personal", false, "Personal mcp: each member connects their own account, used only for their own calls. Requires --catalog-id with an entry that signs in through the InteractiveAI app; implies --auth-type oauth. Can't be changed after create")
+		BoolVar(&mcpPersonal, "personal", false, "Personal mcp: each member connects their own account, used only for their own calls. Requires --catalog-id with an entry that signs in through the InteractiveAI app or registers a sign-in client automatically; your own OAuth app can't be used. Implies --auth-type oauth. Can't be changed after create")
 	for _, other := range []string{
 		"client-id", "client-secret", "client-secret-stdin", "credential", "credential-stdin",
 		"remote-url", "external-url", "image-name",
