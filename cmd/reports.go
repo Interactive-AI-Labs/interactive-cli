@@ -4,11 +4,11 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
-	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/deployment"
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/platform"
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/inputs"
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/output"
@@ -53,7 +53,6 @@ var (
 
 const reportWrites = "report changes"
 
-// reportsQueryTimeout outlasts the platform's own wait, so its answer always arrives.
 const reportsQueryTimeout = 100 * time.Second
 
 func reportPath(projectID, reportID string) string {
@@ -86,6 +85,19 @@ func findReportID(
 	}
 	found, err := inputs.ResolveReport(reports, strings.TrimSpace(ref), byID)
 	return found.ID, err
+}
+
+// findReportOrDraft reads the report named ref or with id ref; in the Copilot, its open draft.
+func findReportOrDraft(
+	ctx context.Context,
+	client *platform.APIClient,
+	projectID, ref string,
+) (platform.Report, json.RawMessage, error) {
+	id, err := findReportID(ctx, client, projectID, ref, true)
+	if err != nil {
+		return platform.Report{}, nil, err
+	}
+	return client.GetReportOrDraft(ctx, projectID, id, inputs.ReportsReadDraft(clientOrigin))
 }
 
 // reportFolder is the name of the folder a report is in; empty for none.
@@ -198,13 +210,7 @@ it with its draft_revision.`,
 		if err != nil {
 			return err
 		}
-		id, err := findReportID(cmd.Context(), client, pCtx.projectId, args[0], true)
-		if err != nil {
-			return err
-		}
-		report, raw, err := client.GetReportOrDraft(
-			cmd.Context(), pCtx.projectId, id, inputs.ReportsReadDraft(clientOrigin),
-		)
+		report, raw, err := findReportOrDraft(cmd.Context(), client, pCtx.projectId, args[0])
 		if err != nil {
 			return err
 		}
@@ -480,14 +486,40 @@ of each metric.`,
 			return err
 		}
 		if cmd.Flags().Changed("report") {
-			err = applyReportScope(cmd.Context(), client, deployClient, pCtx, &body)
+			report, _, err := findReportOrDraft(
+				cmd.Context(), client, pCtx.projectId, reportsQueryReport,
+			)
 			if err != nil {
+				return err
+			}
+			var projectAgents []string
+			if report.AllAgents && len(body.Scope.Agents) == 0 {
+				agents, err := deployClient.ListAgents(
+					cmd.Context(), pCtx.orgId, pCtx.projectId, "",
+				)
+				if err != nil {
+					return err
+				}
+				drafts, err := client.ListAgentDrafts(cmd.Context(), pCtx.projectId)
+				if err != nil {
+					return err
+				}
+				for _, a := range withDrafts(agents, drafts) {
+					projectAgents = append(projectAgents, a.Name)
+				}
+			}
+			if err := inputs.ScopeToReport(&body, &report, projectAgents); err != nil {
 				return err
 			}
 		}
 		data, raw, err := client.WithTimeout(reportsQueryTimeout).QueryReportWidget(
 			cmd.Context(), pCtx.projectId, body,
 		)
+		if errors.Is(err, context.DeadlineExceeded) {
+			return errors.New(
+				"the query timed out; use a shorter range with --from-timestamp and --to-timestamp",
+			)
+		}
 		if err != nil {
 			return err
 		}
@@ -502,37 +534,6 @@ of each metric.`,
 		}
 		return cmp.Or(err, unavailable)
 	},
-}
-
-// applyReportScope reads the --report report and limits body to it.
-func applyReportScope(
-	ctx context.Context,
-	client *platform.APIClient,
-	deployClient *deployment.DeploymentClient,
-	pCtx *projectContext,
-	body *platform.QueryReportWidgetBody,
-) error {
-	id, err := findReportID(ctx, client, pCtx.projectId, reportsQueryReport, true)
-	if err != nil {
-		return err
-	}
-	report, _, err := client.GetReportOrDraft(
-		ctx, pCtx.projectId, id, inputs.ReportsReadDraft(clientOrigin),
-	)
-	if err != nil {
-		return err
-	}
-	var current []string
-	if report.AllAgents && len(body.Scope.Agents) == 0 {
-		agents, err := deployClient.ListAgents(ctx, pCtx.orgId, pCtx.projectId, "")
-		if err != nil {
-			return err
-		}
-		for _, a := range agents {
-			current = append(current, a.Name)
-		}
-	}
-	return inputs.ScopeToReport(body, &report, current)
 }
 
 var reportsSchemaCmd = &cobra.Command{

@@ -2,6 +2,8 @@ package output
 
 import (
 	"bytes"
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/platform"
@@ -30,6 +32,14 @@ Support      12345678901234567
 others (3)   1
 Total        12345678901234570
 `,
+		},
+		{
+			name: "others that can't be added up",
+			widget: `{"dimensions":[{"field":"agent"}],"metrics":[
+				{"measure":"latency","aggregation":"avg"}]}`,
+			data: `{"fully_priced":true,"others_count":3,"rows":[{"agent":"a-1","avg_latency":2}],
+				"totals":{"avg_latency":5}}`,
+			want: "AGENT   AVG LATENCY\na-1     2\nTotal   5\n\nGroups not listed: 3\n",
 		},
 		{
 			name: "metrics keep the widget's order",
@@ -133,6 +143,84 @@ Total                    5
 				t.Errorf("err %v, got\n%s\nwant\n%s", err, out.String(), tt.want)
 			}
 		})
+	}
+}
+
+func TestReportWidgetColumns(t *testing.T) {
+	tests := []struct {
+		name, widget, rows, want, breakdown string
+	}{
+		{
+			name: "time, breakdown, metrics in order, then the rest by name",
+			widget: `{"dimensions":[{"field":"model"}],"metrics":[
+				{"measure":"totalCost","aggregation":"sum"},{"measure":"count","aggregation":"count"}]}`,
+			rows: `[{"z":1,"count_count":1,"model":"m"},
+				{"a":1,"sum_totalCost":1,"time_dimension":"2026-12-21"}]`,
+			want:      "time_dimension model sum_totalCost count_count a z",
+			breakdown: "model",
+		},
+		{
+			name:      "no breakdown",
+			widget:    `{"metrics":[{"measure":"status","aggregation":"state"}]}`,
+			rows:      `[{"state_status":"running","workload":"api"}]`,
+			want:      "workload state_status",
+			breakdown: "workload",
+		},
+		{
+			name:      "malformed lists",
+			widget:    `{"dimensions":"model","metrics":[1]}`,
+			rows:      `[{"b":1,"a":1}]`,
+			want:      "a b",
+			breakdown: "workload",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			columns, breakdown := reportWidgetColumns(
+				decode[map[string]any](t, tt.widget), decode[[]map[string]any](t, tt.rows),
+			)
+			if got := strings.Join(columns, " "); got != tt.want || breakdown != tt.breakdown {
+				t.Errorf("got %q by %q, want %q by %q", got, breakdown, tt.want, tt.breakdown)
+			}
+		})
+	}
+}
+
+func TestReportColumnHeader(t *testing.T) {
+	tests := []struct{ col, currency, want string }{
+		{"time_dimension", "USD", "TIME"},
+		{"count_count", "", "COUNT"},
+		{"sum_totalTokens", "USD", "SUM TOTAL TOKENS"},
+		{"sum_totalCost", "USD", "SUM TOTAL COST (USD)"},
+		{"sum_cost", "USD", "SUM COST (USD)"},
+		{"sum_cost", "", "SUM COST"},
+		{"model\x1b", "", "MODEL\ufffd"},
+	}
+	for _, tt := range tests {
+		if got := reportColumnHeader(tt.col, tt.currency); got != tt.want {
+			t.Errorf("%q in %q: got %q, want %q", tt.col, tt.currency, got, tt.want)
+		}
+	}
+}
+
+func TestReportFigure(t *testing.T) {
+	tests := []struct {
+		value any
+		unit  string
+		want  string
+	}{
+		{nil, "gb_minutes", "-"},
+		{"running", "gb_minutes", "running"},
+		{json.Number("0"), "", "0"},
+		{json.Number("12345678901234567"), "", "12345678901234567"},
+		{json.Number("0.30000000000000004"), "", "0.3"},
+		{json.Number("1e-7"), "", "0.0000001"},
+		{json.Number("10.5"), "gb_minutes", "10.5 gb minutes"},
+	}
+	for _, tt := range tests {
+		if got := reportFigure(tt.value, tt.unit); got != tt.want {
+			t.Errorf("%v %q: got %q, want %q", tt.value, tt.unit, got, tt.want)
+		}
 	}
 }
 

@@ -47,7 +47,7 @@ func ReportWidgetError(reason string) error {
 	return fmt.Errorf("the widget has no data to show: %s", Printable(reason))
 }
 
-// PrintReportWidgetData prints a widget's rows and their total; agents says the query named some.
+// PrintReportWidgetData prints a widget's rows; agents says whether the query named some.
 func PrintReportWidgetData(
 	out io.Writer,
 	widget map[string]any,
@@ -71,14 +71,28 @@ func PrintReportWidgetData(
 		headers[i] = reportColumnHeader(col, data.Currency)
 	}
 	var rows [][]string
+	othersListed := false
 	for _, r := range data.Rows {
 		row := make([]string, len(columns))
 		for i, col := range columns {
 			switch col {
 			case reportTimeColumn:
-				row[i] = reportBucket(reportText(r[col]), data.Granularity)
+				start := reportText(r[col])
+				row[i] = LocalTime(start)
+				// Longer buckets start on a UTC date, which local time could show as the day before.
+				if t, ok := parseTimestamp(start); ok && data.Granularity != "hour" {
+					row[i] = t.UTC().Format("2006-01-02 MST")
+				}
 			case breakdown:
-				row[i] = reportBreakdownValue(r[col], data)
+				switch id := reportText(r[col]); id {
+				case "", "__none__":
+					row[i] = "(none)"
+				case "__others__":
+					othersListed = true
+					row[i] = fmt.Sprintf("others (%s)", data.OthersCount)
+				default:
+					row[i] = Printable(cmp.Or(data.Labels[id], id))
+				}
 			default:
 				unit := cmp.Or(data.RowUnits[reportText(r[breakdown])][col], data.Units[col])
 				row[i] = reportFigure(r[col], unit)
@@ -101,6 +115,10 @@ func PrintReportWidgetData(
 	if err := PrintTable(out, headers, rows); err != nil {
 		return err
 	}
+	// Values that can't be added up, such as averages, come without an others row.
+	if n, _ := data.OthersCount.Int64(); n > 0 && !othersListed {
+		fmt.Fprintf(out, "\nGroups not listed: %d\n", n)
+	}
 	if data.Estimate {
 		fmt.Fprintln(out, "\nToday's cost is an estimate.")
 	}
@@ -113,7 +131,6 @@ func PrintReportWidgetData(
 	return nil
 }
 
-// reportWidgetColumns orders the columns: time, the breakdown, then metrics in the widget's order.
 func reportWidgetColumns(
 	widget map[string]any,
 	rows []map[string]any,
@@ -178,25 +195,6 @@ func reportColumnHeader(col, currency string) string {
 		b.WriteString(" (" + Printable(currency) + ")")
 	}
 	return b.String()
-}
-
-// reportBucket shows an hour in local time, and a longer bucket as the UTC date it starts on.
-func reportBucket(start, granularity string) string {
-	if t, ok := parseTimestamp(start); ok && granularity != "hour" {
-		return t.UTC().Format("2006-01-02 MST")
-	}
-	return LocalTime(start)
-}
-
-func reportBreakdownValue(v any, data platform.ReportWidgetData) string {
-	switch id := reportText(v); id {
-	case "", "__none__":
-		return "(none)"
-	case "__others__":
-		return fmt.Sprintf("others (%s)", data.OthersCount)
-	default:
-		return Printable(cmp.Or(data.Labels[id], id))
-	}
 }
 
 func reportFigure(v any, unit string) string {

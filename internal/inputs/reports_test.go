@@ -9,6 +9,7 @@ import (
 
 func TestReportBody(t *testing.T) {
 	const def = "definition: {version: 1, sections: []}\n"
+	const notOneObject = "--file must hold a single JSON or YAML report document object"
 	const plain = `{"updated_via":"cli","name":"A","description":"","definition":{"sections":[],"version":1}}`
 	const replace = "updated_at: 2026-11-10T09:30:00.123456Z\nname: A\n" + def
 	tests := []struct {
@@ -151,8 +152,8 @@ func TestReportBody(t *testing.T) {
 			want: "failed to parse report document: json: cannot unmarshal array into " +
 				"Go struct field ReportDocument.name of type string",
 		},
-		{name: "not a mapping", in: "- a\n", want: "failed to parse report document: yaml: " +
-			"unmarshal errors: line 1: cannot unmarshal !!seq into map[string]interface {}"},
+		{name: "not a mapping", in: "- a\n", want: notOneObject},
+		{name: "two documents", in: "name: A\n" + def + "---\nname: B\n", want: notOneObject},
 		{name: "empty", in: " \n", want: "the report document is empty"},
 	}
 	for _, tt := range tests {
@@ -384,6 +385,7 @@ func TestReportWidgetQuery(t *testing.T) {
 	const from, to = "2026-12-01T00:00:00Z", "2026-12-08T00:00:00+02:00"
 	const noView = "the widget has no view; pass one widget, not a whole report, " +
 		"as 'iai reports get <name> --yaml' lists it under a section's widgets"
+	const notOneWidget = "--file must hold a single JSON or YAML widget object"
 	tests := []struct {
 		name, widget, from string
 		agents             []string
@@ -412,12 +414,23 @@ func TestReportWidgetQuery(t *testing.T) {
 				`"toTimestamp":"2026-12-08T00:00:00+02:00","scope":{"agents":[]}}`,
 		},
 		{name: "a whole report", widget: `{"name":"Traffic","definition":{}}`, want: noView},
-		{name: "yaml null", widget: "null", want: noView},
+		{name: "yaml null", widget: "null", want: notOneWidget},
+		{name: "a scalar", widget: "llms", want: notOneWidget},
+		{name: "a json list", widget: `[{"view":"llms"}]`, want: notOneWidget},
+		{name: "only a comment", widget: "# view: llms", want: notOneWidget},
+		{name: "two json objects", widget: `{"view":"llms"} {"view":"llms"}`, want: notOneWidget},
+		{name: "text after the json", widget: `{"view":"llms"} x`, want: notOneWidget},
+		{name: "two yaml documents", widget: "view: llms\n---\nview: llms", want: notOneWidget},
+		{
+			name:   "broken yaml",
+			widget: "view: [llms",
+			want:   "failed to parse widget: yaml: line 1: did not find expected ',' or ']'",
+		},
 		{name: "empty", widget: " \n", want: "the widget is empty"},
 		{
 			name:   "a list",
 			widget: "- view: llms",
-			want:   "failed to parse widget: yaml: unmarshal errors: line 1: cannot unmarshal !!seq into map[string]interface {}",
+			want:   notOneWidget,
 		},
 		{
 			name:   "a date without a time",
