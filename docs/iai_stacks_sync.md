@@ -18,6 +18,16 @@ Resource types sync in order: services, databases, mcps, then agents once
 the self-hosted mcps are ready, and finally jobs. Remote mcps are registered
 on the platform.
 
+The sync stops if it would break agents attached to a self-hosted mcp:
+  - changing its path, headers or auth settings (other than the credential)
+    while any agent is attached
+  - changing its port while an agent reaches it on the private endpoint
+  - turning off its public endpoint while an agent uses it
+Detach the mcp from those agents with
+'iai agents update <agent> --detach-mcp <mcp_name>', then sync again. The sync
+attaches it again to agents whose config file entry lists it; for the others, run
+'iai agents update <agent> --mcp <mcp_name>'.
+
 Updates replace the whole live spec of each resource. For every service, agent,
 mcp, or job that changes, the live revision being replaced is printed to stderr
 so a sync from a stale config file is visible. Changing or deleting a job
