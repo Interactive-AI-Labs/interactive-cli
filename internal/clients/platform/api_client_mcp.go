@@ -224,6 +224,7 @@ type McpCatalogEntry struct {
 	PermissionsAreAMenu *bool           `json:"permissions_are_a_menu,omitempty"`
 	ScopesSelectable    *bool           `json:"scopes_selectable,omitempty"`
 	SelfRegisters       map[string]bool `json:"self_registers,omitempty"`
+	PersonalOnly        bool            `json:"personal_only,omitempty"`
 	TokenRenewal        string          `json:"token_renewal,omitempty"`
 }
 

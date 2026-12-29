@@ -159,6 +159,18 @@ func TestDecodeMcpCatalog(t *testing.T) {
 			want: McpCatalogListData{Entries: []McpCatalogEntry{}},
 		},
 		{
+			name: "personal-only entry",
+			body: `{"success":true,"data":{"images":[],"images_available":true,"entries":[{"id":"interactiveai","type":"remote","personal_only":true},{"id":"github","type":"remote","personal_only":false}]}}`,
+			want: McpCatalogListData{
+				ImagesAvailable: true,
+				Images:          []McpCatalogImage{},
+				Entries: []McpCatalogEntry{
+					{ID: "interactiveai", Type: "remote", PersonalOnly: true},
+					{ID: "github", Type: "remote"},
+				},
+			},
+		},
+		{
 			name:    "invalid image id type",
 			body:    `{"success":true,"data":{"images":[{"id":42}],"entries":[]}}`,
 			wantErr: true,
