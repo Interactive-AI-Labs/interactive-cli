@@ -24,6 +24,7 @@ func TestHelpGroups(t *testing.T) {
 		"prompts":                     groupContext,
 		"routines":                    groupContext,
 		"variables":                   groupContext,
+		"integrations":                groupConnectors,
 		"mcps":                        groupConnectors,
 		"router":                      groupConnectors,
 		"secrets":                     groupConnectors,
