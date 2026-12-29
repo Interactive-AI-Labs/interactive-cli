@@ -74,3 +74,23 @@ mcps:
       type: none
 ```
 
+> **Note:** an integration names an agent of the same file and never holds credentials; run `iai integrations connect` for each new one. `kind`, `settings`, `routineId`, `runMetadata`, `runsPerHour`, `passFiles` and `active` are optional. Without the `integrations` key a sync leaves live integrations alone; `integrations: {}` treats every one of the stack's as omitted.
+
+```yaml
+integrations:
+  support-telegram:
+    agent: support
+    catalogId: telegram
+    settings:
+      allowed_chats: [-1001234567890]
+    active: true
+  orders:
+    agent: ops
+    catalogId: webhook
+    kind: automation
+    routineId: new-order
+    runMetadata:
+      env: dev
+    runsPerHour: 60
+    active: false
+```

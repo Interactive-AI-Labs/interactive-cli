@@ -1,21 +1,23 @@
 ## iai stacks sync
 
-Sync services, agents, databases, mcps, and jobs from a stack config file
+Sync services, agents, databases, mcps, jobs, and integrations from a stack config file
 
 ### Synopsis
 
-Sync services, agents, databases, mcps, and jobs in a project from a stack configuration file.
+Sync services, agents, databases, mcps, jobs, and integrations in a project from a stack
+configuration file.
 
-Services, agents, databases, mcps, and jobs are created and updated to match the config
-file. Resources the config file no longer mentions are NOT deleted by
+Services, agents, databases, mcps, jobs, and integrations are created and updated to match
+the config file. Resources the config file no longer mentions are NOT deleted by
 default: a config that omits a resource looks identical to a stale one, so
 the sync refuses each deletion, reports it on stderr, and continues with the
 creates and updates. Pass --allow-delete with the resource types you intend
-to decommission (services, agents, databases, mcps, jobs, or all) to delete them;
+to decommission (services, agents, databases, mcps, jobs,
+integrations, or all) to delete them;
 within each resource type, deletes run after that type's creates and updates.
 
 Resource types sync in order: services, databases, mcps, then agents once
-the self-hosted mcps are ready, and finally jobs. Remote mcps are registered
+the self-hosted mcps are ready, jobs, and finally integrations. Remote mcps are registered
 on the platform.
 
 The sync stops if it would break agents attached to a self-hosted mcp:
@@ -35,6 +37,14 @@ requires all its runs to finish.
 
 Script jobs reference their files with scriptFile and pyprojectFile, resolved
 relative to the config file.
+
+An integration belongs to the stack of its agent, which must be in the same file.
+Its credentials never go in the file: the sync creates it, names the
+'iai integrations connect' commands still to run, and turns on those already
+connected that say active: true. Settings the file leaves out keep their live
+values; 'iai integrations update' restores a default. A file without an integrations
+key leaves live integrations alone; one with it treats those it omits like any other
+resource.
 
 Use --dry-run to preview changes without applying anything.
 
@@ -130,11 +140,31 @@ mcps:
       type: none
 ```
 
+> **Note:** an integration names an agent of the same file and never holds credentials; run `iai integrations connect` for each new one. `kind`, `settings`, `routineId`, `runMetadata`, `runsPerHour`, `passFiles` and `active` are optional. Without the `integrations` key a sync leaves live integrations alone; `integrations: {}` treats every one of the stack's as omitted.
+
+```yaml
+integrations:
+  support-telegram:
+    agent: support
+    catalogId: telegram
+    settings:
+      allowed_chats: [-1001234567890]
+    active: true
+  orders:
+    agent: ops
+    catalogId: webhook
+    kind: automation
+    routineId: new-order
+    runMetadata:
+      env: dev
+    runsPerHour: 60
+    active: false
+```
 
 ### Options
 
 ```
-      --allow-delete strings    Resource types the sync may delete when the config omits them (services, agents, databases, mcps, jobs, or all); deletions are refused otherwise
+      --allow-delete strings    Resource types the sync may delete when the config omits them (services, agents, databases, mcps, jobs, integrations, or all); deletions are refused otherwise
       --dry-run                 Preview creates, updates, deletes, and refused deletions without applying; agent validation and update decisions are deferred when referenced mcps are changing
   -f, --file string             Path to stack configuration file
   -h, --help                    help for sync

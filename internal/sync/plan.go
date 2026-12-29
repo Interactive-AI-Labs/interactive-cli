@@ -151,6 +151,38 @@ func PlanStack(
 	if err != nil {
 		return nil, err
 	}
+	if local.Integrations != nil {
+		agents, err := files.StackAgentNames(
+			ctx, deployClient, orgId, projectId, stackId, local.Agents,
+		)
+		if err != nil {
+			return nil, err
+		}
+		liveIntegrations, err := loadIntegrations(
+			ctx, apiClient, orgId, projectId, agents, local.Integrations,
+		)
+		if err != nil {
+			return nil, err
+		}
+		live.Integrations = make(map[string]files.IntegrationConfig, len(liveIntegrations))
+		for name, n := range liveIntegrations {
+			live.Integrations[name] = files.IntegrationConfigFromPlatform(n)
+		}
+		plan.Integrations, err = planResources(local.Integrations, live.Integrations,
+			func(name string, cfg files.IntegrationConfig) (files.IntegrationConfig, bool, error) {
+				planned, changed, err := planIntegration(liveIntegrations[name], cfg)
+				if err != nil {
+					err = fmt.Errorf("failed to plan integration %q: %w", name, err)
+				}
+				return planned, changed, err
+			})
+		if err != nil {
+			return nil, err
+		}
+		printIntegrationsToConnect(
+			warnW, integrationsToConnect(liveIntegrations, local.Integrations),
+		)
+	}
 	return files.DiffStackConfigs(plan, live), nil
 }
 
@@ -169,6 +201,7 @@ func PrintStackPlan(out io.Writer, plan *files.StackDiff, allowDelete []string) 
 		{"mcps", plan.Mcps},
 		{"agents", plan.Agents},
 		{"jobs", plan.Jobs},
+		{"integrations", plan.Integrations},
 	} {
 		result := Result{Created: section.diff.Created, Deferred: section.diff.Deferred}
 		for _, change := range section.diff.Updated {

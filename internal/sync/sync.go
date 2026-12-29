@@ -27,11 +27,12 @@ func AllowDeleteResource(allowed []string, resource string) bool {
 }
 
 type Result struct {
-	Created   []string
-	Updated   []string
-	Deleted   []string
-	Protected []string            // would be deleted but deletion was not allowed
-	Deferred  map[string][]string // Agent names and changing MCP dependencies; their plans need a later check.
+	Created     []string
+	Updated     []string
+	Deleted     []string
+	Protected   []string            // would be deleted but deletion was not allowed
+	NeedConnect []string            // integrations with no provider account yet, so not turned on
+	Deferred    map[string][]string // Agent names and changing MCP dependencies; their plans need a later check.
 }
 
 type Options struct {
@@ -156,6 +157,7 @@ func PrintResult(
 			label,
 		)
 	}
+	printIntegrationsToConnect(out, result.NeedConnect)
 	return nil
 }
 

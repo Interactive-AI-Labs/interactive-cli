@@ -10,7 +10,7 @@
 #   iai stack sync --cfg-file stack-config.yaml
 #
 # The organization and project fields are optional and provide defaults for all commands.
-# The stack-id and services, agents, databases, mcps, and jobs maps are used by 'stack sync'.
+# The stack-id and services, agents, databases, mcps, jobs, and integrations maps are used by 'stack sync'.
 #
 # Note: The stack-id is used to group resources together. Resources with the same stack-id
 # are managed as a unit. When syncing, the command will:
@@ -60,6 +60,14 @@ mcps:
     catalogId: awsknowledge
     auth:
       type: none
+
+# An integration names one of this file's agents. Its credentials never go here: run
+# 'iai integrations connect <name>' once the sync has created it, then sync again to turn it on.
+integrations:
+  support-telegram:
+    agent: chat-agent
+    catalogId: telegram
+    active: true
 
 services:
   # Example service with fixed replicas

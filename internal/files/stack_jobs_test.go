@@ -162,7 +162,7 @@ jobs:
   backup:
     type: image
 `,
-			err: "stack-id is required when services, agents, databases, mcps, or jobs are defined in config file",
+			err: "stack-id is required when services, agents, databases, mcps, jobs, or integrations are defined in config file",
 		},
 	}
 	for _, tt := range tests {
