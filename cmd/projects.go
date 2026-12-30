@@ -151,7 +151,7 @@ var projectsDeleteCmd = &cobra.Command{
 	Short:   "Delete a project and everything in it",
 	Long: `Delete a project with its context, files, traces, secrets, API keys and router keys. This cannot be undone. Requires iai login or JWT authentication. API key authentication is not supported.
 
-Delete the project's agents, services, databases and MCP servers first: a project that still has any is not deleted. Asks for confirmation unless -f is given.`,
+Delete the project's agents, services, databases, jobs and self-hosted MCP servers first: a project that still has any is not deleted. Remote MCP servers are deleted with the project, along with their stored credentials and members' keys. Asks for confirmation unless -f is given.`,
 	Example: `  iai projects delete my-project
   iai projects delete my-project --organization my-org -f`,
 	Args: cobra.ExactArgs(1),
@@ -191,19 +191,19 @@ Delete the project's agents, services, databases and MCP servers first: a projec
 			}
 		}
 
-		// Only now: the lookup above must be live, and the deletion drops the id other commands cached.
+		// Only now: the lookup above must be live, and the deletion clears the names other commands cached.
 		useNameCache(apiClient)
 		if err := apiClient.DeleteProject(cmd.Context(), pCtx.projectId); err != nil {
 			return err
 		}
 		fmt.Fprintf(out, "Deleted project %s (%s)\n", pCtx.projectName, pCtx.projectId)
 
-		cfg, err := files.LoadConfig(cfgDirName)
+		selected, err := session.NewSession(cfgDirName).
+			IsSelectedProject(pCtx.orgName, pCtx.projectName)
 		if err != nil {
 			return err
 		}
-		if strings.EqualFold(cfg.SelectedOrg, pCtx.orgName) &&
-			strings.EqualFold(cfg.SelectedProject, pCtx.projectName) {
+		if selected {
 			return files.SelectProject(cfgDirName, "")
 		}
 		return nil
@@ -234,7 +234,7 @@ If the project is selected, it stays selected under its new name. Update any con
 			return err
 		}
 
-		// Only now, as in delete: the rename drops the old name other commands cached.
+		// Only now, as in delete: the rename clears the names other commands cached.
 		useNameCache(apiClient)
 		name, err := apiClient.RenameProject(
 			cmd.Context(), pCtx.projectId, strings.TrimSpace(projectsUpdateName),

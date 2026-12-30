@@ -1110,3 +1110,45 @@ func TestProjectWriteError(t *testing.T) {
 		})
 	}
 }
+
+func TestProjectDeleteError(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		want string
+	}{
+		{
+			"platform failure says the project may be partly deleted",
+			projectDeleteRefusal(500, []byte(
+				`{"detail": {"error": "Project deletion failed", "note": "Router keys may have been deleted before this failure"}}`,
+			)),
+			"the project may be partly or fully deleted; if 'iai projects list' still shows it, run the command again: Project deletion failed",
+		},
+		{
+			"late refusal says the project may be partly deleted",
+			projectDeleteRefusal(409, []byte(
+				`{"detail": {"error": "A service is still running", "error_type": "project_infrastructure_deletion_failed"}}`,
+			)),
+			"the project may be partly or fully deleted; if 'iai projects list' still shows it, run the command again: A service is still running",
+		},
+		{
+			"lost answer says the project may be partly deleted",
+			&lostAnswerError{errors.New("EOF")},
+			"the project may be partly or fully deleted; if 'iai projects list' still shows it, run the command again: EOF",
+		},
+		{
+			"refusal is kept as is",
+			projectDeleteRefusal(409, []byte(
+				`{"detail": {"error": "Cannot delete: live deployed resources exist", "error_type": "deployed_resources_present"}}`,
+			)),
+			"Cannot delete: live deployed resources exist",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := projectDeleteError(tt.err).Error(); got != tt.want {
+				t.Errorf("projectDeleteError() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
