@@ -32,6 +32,7 @@ type Figure struct {
 		Amount   string `json:"amount"`
 		Currency string `json:"currency"`
 	} `json:"money"`
+	AsOf string `json:"as_of"` // set when the amount only counts usage up to this time
 }
 
 type CostMetric struct {

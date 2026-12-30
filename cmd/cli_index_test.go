@@ -252,6 +252,7 @@ func indexFixture(use string) (root, leaf *cobra.Command) {
 var bareJSONGroups = map[string]bool{
 	"alerts":        true,
 	"api-keys":      true,
+	"billing":       true,
 	"channels":      true,
 	"collections":   true,
 	"databases":     true,
@@ -264,6 +265,7 @@ var bareJSONGroups = map[string]bool{
 	"secrets":       true,
 	"services":      true,
 	"stacks":        true,
+	"usage":         true,
 }
 
 // Shapes can't be quoted from help, so every --json group must pick one.

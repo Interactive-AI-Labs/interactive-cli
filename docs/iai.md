@@ -88,6 +88,7 @@ Prompt resources (`prompts`, `routines`, `policies`, `variables`, `glossaries`, 
 * [iai agents](iai_agents.md)	 - Deploy AI agents with policies, routines, and connectors
 * [iai alerts](iai_alerts.md)	 - Manage an organization's alert rules
 * [iai api-keys](iai_api-keys.md)	 - Project API keys
+* [iai billing](iai_billing.md)	 - Show an organization's plan and credits
 * [iai channels](iai_channels.md)	 - Manage an organization's Slack, Teams, webhook, in-app and email channels
 * [iai collections](iai_collections.md)	 - Knowledge bases (searchable tables of chunks) inside a pgvector database
 * [iai comments](iai_comments.md)	 - Annotate traces, observations, and sessions
@@ -126,5 +127,6 @@ Prompt resources (`prompts`, `routines`, `policies`, `variables`, `glossaries`, 
 * [iai stacks](iai_stacks.md)	 - Declarative resource sync from config files
 * [iai traces](iai_traces.md)	 - Browse agent decision traces with full attribution
 * [iai update](iai_update.md)	 - Update iai to the latest version
+* [iai usage](iai_usage.md)	 - Show an organization's cost for a billing cycle
 * [iai variables](iai_variables.md)	 - Contextual attributes referenced in policies and routines
 
