@@ -99,6 +99,7 @@ Prompt resources (`prompts`, `routines`, `policies`, `variables`, `glossaries`, 
 * [iai files](iai_files.md)	 - Manage documents stored in a project
 * [iai glossaries](iai_glossaries.md)	 - Domain vocabularies for consistent term interpretation
 * [iai images](iai_images.md)	 - Manage container images
+* [iai integrations](iai_integrations.md)	 - Connect agents to outside channels and tools
 * [iai jobs](iai_jobs.md)	 - Manage saved jobs and executions
 * [iai login](iai_login.md)	 - Authenticate with InteractiveAI
 * [iai logout](iai_logout.md)	 - Clear local session

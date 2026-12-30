@@ -256,6 +256,7 @@ var bareJSONGroups = map[string]bool{
 	"collections":   true,
 	"databases":     true,
 	"images":        true,
+	"integrations":  true,
 	"jobs":          true,
 	"organizations": true,
 	"projects":      true,

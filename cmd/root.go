@@ -254,6 +254,7 @@ var rootHelpOrder = []string{
 	"variables",
 	"router",
 	"mcps",
+	"integrations",
 	"secrets",
 	"services",
 	"databases",
