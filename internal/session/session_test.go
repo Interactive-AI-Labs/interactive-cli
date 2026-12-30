@@ -328,3 +328,40 @@ func TestSelectedAgent(t *testing.T) {
 		})
 	}
 }
+
+func TestRenameSelectedProject(t *testing.T) {
+	tests := []struct {
+		name, org, project string
+		want               files.Config
+	}{
+		{
+			"selected project follows the rename and keeps its agent", "Acme", "Old",
+			files.Config{SelectedOrg: "acme", SelectedProject: "new", SelectedAgent: "bot"},
+		},
+		{
+			"another project leaves the selection", "acme", "other",
+			files.Config{SelectedOrg: "acme", SelectedProject: "old", SelectedAgent: "bot"},
+		},
+		{
+			"same name in another organization leaves the selection", "globex", "old",
+			files.Config{SelectedOrg: "acme", SelectedProject: "old", SelectedAgent: "bot"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("HOME", t.TempDir())
+			start := files.Config{SelectedOrg: "acme", SelectedProject: "old", SelectedAgent: "bot"}
+			if err := files.SaveConfig(".iai-test", &start); err != nil {
+				t.Fatal(err)
+			}
+			if err := NewSession(".iai-test").
+				RenameSelectedProject(tt.org, tt.project, "new"); err != nil {
+				t.Fatal(err)
+			}
+			got, err := files.LoadConfig(".iai-test")
+			if err != nil || *got != tt.want {
+				t.Errorf("config = %+v (%v), want %+v", got, err, tt.want)
+			}
+		})
+	}
+}

@@ -1,6 +1,6 @@
 ## iai projects
 
-Create, delete, switch or list projects
+Create, rename, delete, switch or list projects
 
 ### Synopsis
 
@@ -29,4 +29,5 @@ Manage projects associated with an organization.
 * [iai projects list](iai_projects_list.md)	 - List projects in an organization
 * [iai projects members](iai_projects_members.md)	 - List a project's members
 * [iai projects select](iai_projects_select.md)	 - Select a project for subsequent commands
+* [iai projects update](iai_projects_update.md)	 - Rename a project
 

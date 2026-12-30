@@ -6,7 +6,7 @@ Create a project in an organization
 
 Create a project in an organization. You become its owner. Requires iai login or JWT authentication. API key authentication is not supported.
 
-The new project is not selected: run 'iai projects select <project_name>' to use it in other commands.
+The new project is not selected: run 'iai projects select <project_name>' to use it in other commands. If it is in another organization, run 'iai organizations select <organization_name>' first.
 
 ```
 iai projects create <project_name> [flags]
@@ -39,5 +39,5 @@ iai projects create <project_name> [flags]
 
 ### SEE ALSO
 
-* [iai projects](iai_projects.md)	 - Create, delete, switch or list projects
+* [iai projects](iai_projects.md)	 - Create, rename, delete, switch or list projects
 

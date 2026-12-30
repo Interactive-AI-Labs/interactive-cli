@@ -363,6 +363,19 @@ func (c *APIClient) ListProjects(ctx context.Context, orgId string) ([]Project, 
 	return payload.Projects, nil
 }
 
+// projectWriteError says the write may have happened when its answer was lost.
+func projectWriteError(err error, done string) error {
+	var lost *lostAnswerError
+	if !errors.As(err, &lost) {
+		return err
+	}
+	return fmt.Errorf(
+		"the project may still have been %s; check 'iai projects list' before trying again: %w",
+		done,
+		err,
+	)
+}
+
 func (c *APIClient) CreateProject(
 	ctx context.Context,
 	orgId, name string,
@@ -378,7 +391,7 @@ func (c *APIClient) CreateProject(
 	}
 	body, err := c.doAndRead(req, "create project")
 	if err != nil {
-		return CreatedProject{}, err
+		return CreatedProject{}, projectWriteError(err, "created")
 	}
 	var project CreatedProject
 	if err := json.Unmarshal(body, &project); err != nil {
@@ -397,6 +410,32 @@ func (c *APIClient) DeleteProject(ctx context.Context, projectId string) error {
 	}
 	c.forgetId(projectId)
 	return nil
+}
+
+// RenameProject returns the name the platform stored.
+func (c *APIClient) RenameProject(ctx context.Context, projectId, name string) (string, error) {
+	req, err := c.newJSONRequest(
+		ctx,
+		http.MethodPatch,
+		"/api/v1/projects/"+url.PathEscape(projectId),
+		map[string]string{"name": name},
+	)
+	if err != nil {
+		return "", err
+	}
+	// Even on an error: the rename may have happened.
+	defer c.forgetId(projectId)
+	body, err := c.doAndRead(req, "rename project")
+	if err != nil {
+		return "", projectWriteError(err, "renamed")
+	}
+	var project struct {
+		Name string `json:"name"`
+	}
+	if err := json.Unmarshal(body, &project); err != nil {
+		return "", fmt.Errorf("failed to decode renamed project: %w", err)
+	}
+	return project.Name, nil
 }
 
 func (c *APIClient) GetProjectByName(
