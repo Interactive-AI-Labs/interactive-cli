@@ -40,7 +40,10 @@ func TestProjectsDelete_ForgetsTheProject(t *testing.T) {
 				func() { projectsOrganization, projectsDeleteForce, cacheNames = "", false, false },
 			)
 			projectsOrganization, projectsDeleteForce = "acme", true
-			if err := files.SaveConfig(cfgDirName, &files.Config{SelectedOrg: "acme", SelectedProject: tt.selected}); err != nil {
+			if err := files.SaveConfig(
+				cfgDirName,
+				&files.Config{SelectedOrg: "acme", SelectedProject: tt.selected},
+			); err != nil {
 				t.Fatal(err)
 			}
 
@@ -51,7 +54,10 @@ func TestProjectsDelete_ForgetsTheProject(t *testing.T) {
 			}
 			cacheNames = false
 
-			if err := projectsDeleteCmd.RunE(projectsDeleteCmd, []string{" alunafi "}); err != nil ||
+			if err := projectsDeleteCmd.RunE(
+				projectsDeleteCmd,
+				[]string{" alunafi "},
+			); err != nil ||
 				!deleted {
 				t.Fatalf("RunE() error = %v, deleted = %v", err, deleted)
 			}
