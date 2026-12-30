@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/deployment"
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/files"
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/inputs"
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/output"
@@ -278,6 +279,17 @@ Keys starting with IAI_MCP_ are reserved.`,
 			return nil
 		}
 
+		// Checked first so a mistyped key fails before any other key is saved.
+		if keys := inputs.ExpiryOnlyKeys(data, expiresAt); len(keys) > 0 {
+			secrets, err := deployClient.ListSecrets(cmd.Context(), pCtx.orgId, pCtx.projectId)
+			if err != nil {
+				return fmt.Errorf("failed to check the keys of secret %q: %w", secretName, err)
+			}
+			if err := deployment.CheckSecretKeys(secrets, secretName, keys); err != nil {
+				return err
+			}
+		}
+
 		fmt.Fprintln(out, "Submitting secret update request...")
 
 		var updatedKeys []string
@@ -364,7 +376,7 @@ var secretsGetCmd = &cobra.Command{
 	Short: "Get a secret in a project",
 	Long: `Get a secret in a specific project using the deployment service.
 
-Only owners and admins can read a secret's values. "iai secrets list" shows its keys and when they expire.`,
+Reading a secret's values may require the owner or admin role. "iai secrets list --json" shows its keys and when they expire.`,
 	Example: `  iai secrets get my-secret
   iai secrets get my-secret -p my-project
   iai secrets get my-secret --json`,

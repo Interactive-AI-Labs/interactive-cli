@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -920,6 +921,25 @@ func (c *DeploymentClient) DeleteSecretKey(
 		return "", fmt.Errorf("%s", serverMessage)
 	}
 	return "", fmt.Errorf("secret key delete failed with status %s", resp.Status)
+}
+
+// CheckSecretKeys fails on a key the secret lacks; a secret not in the list is left to the server's error.
+func CheckSecretKeys(secrets []SecretInfo, secretName string, keys []string) error {
+	for _, secret := range secrets {
+		if secret.Name != secretName {
+			continue
+		}
+		for _, key := range keys {
+			if !slices.Contains(secret.Keys, key) {
+				return fmt.Errorf(
+					"key %q not found in secret %q; nothing was updated",
+					key,
+					secretName,
+				)
+			}
+		}
+	}
+	return nil
 }
 
 func updateSecretKeyBody(value, expiresAt *string) ([]byte, error) {

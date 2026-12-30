@@ -436,6 +436,47 @@ func TestDecodeSecretValue(t *testing.T) {
 	}
 }
 
+func TestCheckSecretKeys(t *testing.T) {
+	secrets := []SecretInfo{
+		{Name: "other", Keys: []string{"C"}},
+		{Name: "mine", Keys: []string{"A", "B"}},
+	}
+
+	tests := []struct {
+		name   string
+		secret string
+		keys   []string
+		want   string
+	}{
+		{name: "all keys stored", secret: "mine", keys: []string{"A", "B"}},
+		{
+			name:   "one key missing",
+			secret: "mine",
+			keys:   []string{"A", "TYPO"},
+			want:   `key "TYPO" not found in secret "mine"; nothing was updated`,
+		},
+		{
+			name:   "key only in another secret",
+			secret: "mine",
+			keys:   []string{"C"},
+			want:   `key "C" not found in secret "mine"; nothing was updated`,
+		},
+		{name: "unlisted secret is left to the server", secret: "gone", keys: []string{"A"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := ""
+			if err := CheckSecretKeys(secrets, tt.secret, tt.keys); err != nil {
+				got = err.Error()
+			}
+			if got != tt.want {
+				t.Errorf("CheckSecretKeys() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestUpdateSecretKeyBody(t *testing.T) {
 	ptr := func(s string) *string { return &s }
 
