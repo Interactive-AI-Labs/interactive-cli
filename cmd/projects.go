@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/platform"
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/files"
@@ -15,6 +16,9 @@ var (
 	projectsListJSON     bool
 	projectsListYAML     bool
 
+	projectsCreateJSON bool
+	projectsCreateYAML bool
+
 	projectsMembersProject string
 	projectsMembersJSON    bool
 	projectsMembersYAML    bool
@@ -23,7 +27,7 @@ var (
 var projectsCmd = &cobra.Command{
 	Use:     "projects",
 	Aliases: []string{"project", "proj", "p"},
-	Short:   "Switch or list projects",
+	Short:   "Create, switch or list projects",
 	GroupID: groupAuth,
 	Long:    `Manage projects associated with an organization.`,
 }
@@ -92,6 +96,42 @@ var projectsListCmd = &cobra.Command{
 		}
 
 		return output.PrintProjectList(out, projects, selectedProject)
+	},
+}
+
+var projectsCreateCmd = &cobra.Command{
+	Use:   "create <project_name>",
+	Short: "Create a project in an organization",
+	Long: `Create a project in an organization. You become its owner.
+
+The new project is not selected: run 'iai projects select <project_name>' to use it in other commands.`,
+	Example: `  iai projects create my-project
+  iai projects create my-project --organization my-org`,
+	Args: cobra.ExactArgs(1),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		if err := requireLoginAuth("creating a project"); err != nil {
+			return err
+		}
+
+		out := cmd.OutOrStdout()
+		orgId, apiClient, err := resolveOrganization(cmd.Context(), projectsOrganization)
+		if err != nil {
+			return err
+		}
+
+		project, err := apiClient.CreateProject(cmd.Context(), orgId, strings.TrimSpace(args[0]))
+		if err != nil {
+			return err
+		}
+
+		if projectsCreateJSON {
+			return output.PrintStructuredJSON(out, project)
+		}
+		if projectsCreateYAML {
+			return output.PrintStructuredYAML(out, project)
+		}
+		fmt.Fprintf(out, "Created project %s (%s)\n", project.Name, project.Id)
+		return nil
 	},
 }
 
@@ -214,7 +254,16 @@ func init() {
 	projectsSelectCmd.Flags().
 		StringVarP(&projectsOrganization, "organization", "o", "", "Organization name that owns the project")
 
+	projectsCreateCmd.Flags().
+		StringVarP(&projectsOrganization, "organization", "o", "", "Organization name to create the project in")
+	projectsCreateCmd.Flags().
+		BoolVar(&projectsCreateJSON, "json", false, "Output as JSON")
+	projectsCreateCmd.Flags().
+		BoolVar(&projectsCreateYAML, "yaml", false, "Output as YAML")
+	projectsCreateCmd.MarkFlagsMutuallyExclusive("json", "yaml")
+
 	projectsCmd.AddCommand(projectsListCmd)
+	projectsCmd.AddCommand(projectsCreateCmd)
 	projectsMembersCmd.Flags().
 		StringVarP(&projectsOrganization, "organization", "o", "", "Organization name that owns the project")
 	projectsMembersCmd.Flags().

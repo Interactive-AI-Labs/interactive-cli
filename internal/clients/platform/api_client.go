@@ -45,6 +45,12 @@ type Project struct {
 	Role string `json:"role"`
 }
 
+type CreatedProject struct {
+	Id    string `json:"id"`
+	Name  string `json:"name"`
+	OrgId string `json:"orgId"`
+}
+
 func NewAPIClient(
 	hostname string,
 	timeout time.Duration,
@@ -355,6 +361,30 @@ func (c *APIClient) ListProjects(ctx context.Context, orgId string) ([]Project, 
 	}
 
 	return payload.Projects, nil
+}
+
+func (c *APIClient) CreateProject(
+	ctx context.Context,
+	orgId, name string,
+) (CreatedProject, error) {
+	req, err := c.newJSONRequest(
+		ctx,
+		http.MethodPost,
+		"/api/v1/enforcement/projects/create",
+		map[string]string{"name": name, "orgId": orgId},
+	)
+	if err != nil {
+		return CreatedProject{}, err
+	}
+	body, err := c.doAndRead(req, "create project")
+	if err != nil {
+		return CreatedProject{}, err
+	}
+	var project CreatedProject
+	if err := json.Unmarshal(body, &project); err != nil {
+		return CreatedProject{}, fmt.Errorf("failed to decode created project: %w", err)
+	}
+	return project, nil
 }
 
 func (c *APIClient) GetProjectByName(

@@ -108,7 +108,7 @@ Prompt resources (`prompts`, `routines`, `policies`, `variables`, `glossaries`, 
 * [iai observations](iai_observations.md)	 - Inspect spans within traces
 * [iai organizations](iai_organizations.md)	 - Switch or list organizations
 * [iai policies](iai_policies.md)	 - Single-step behavioral rules for agents
-* [iai projects](iai_projects.md)	 - Switch or list projects
+* [iai projects](iai_projects.md)	 - Create, switch or list projects
 * [iai prompts](iai_prompts.md)	 - Versioned prompts for agents, evaluators, and guardrails
 * [iai queue-items](iai_queue-items.md)	 - Manage items in annotation queues
 * [iai queues](iai_queues.md)	 - Annotation queues for human review workflows
