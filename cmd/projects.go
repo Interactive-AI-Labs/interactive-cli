@@ -14,6 +14,9 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// Creating a project also sets it up, which can outlast the default timeout.
+const projectsCreateTimeout = 90 * time.Second
+
 var (
 	projectsOrganization string
 	projectsListJSON     bool
@@ -24,6 +27,8 @@ var (
 
 	projectsDeleteForce bool
 
+	projectsUpdateName string
+
 	projectsMembersProject string
 	projectsMembersJSON    bool
 	projectsMembersYAML    bool
@@ -32,7 +37,7 @@ var (
 var projectsCmd = &cobra.Command{
 	Use:     "projects",
 	Aliases: []string{"project", "proj", "p"},
-	Short:   "Create, delete, switch or list projects",
+	Short:   "Create, rename, delete, switch or list projects",
 	GroupID: groupAuth,
 	Long:    `Manage projects associated with an organization.`,
 }
@@ -109,7 +114,7 @@ var projectsCreateCmd = &cobra.Command{
 	Short: "Create a project in an organization",
 	Long: `Create a project in an organization. You become its owner. Requires iai login or JWT authentication. API key authentication is not supported.
 
-The new project is not selected: run 'iai projects select <project_name>' to use it in other commands.`,
+The new project is not selected: run 'iai projects select <project_name>' to use it in other commands. If it is in another organization, run 'iai organizations select <organization_name>' first.`,
 	Example: `  iai projects create my-project
   iai projects create my-project --organization my-org`,
 	Args: cobra.ExactArgs(1),
@@ -119,7 +124,9 @@ The new project is not selected: run 'iai projects select <project_name>' to use
 		}
 
 		out := cmd.OutOrStdout()
-		orgId, apiClient, err := resolveOrganization(cmd.Context(), projectsOrganization)
+		orgId, apiClient, err := resolveOrganization(
+			cmd.Context(), projectsOrganization, resolveOpts{apiTimeout: projectsCreateTimeout},
+		)
 		if err != nil {
 			return err
 		}
@@ -202,6 +209,55 @@ Delete the project's agents, services, databases and MCP servers first: a projec
 		if strings.EqualFold(cfg.SelectedOrg, pCtx.orgName) &&
 			strings.EqualFold(cfg.SelectedProject, pCtx.projectName) {
 			return files.SelectProject(cfgDirName, "")
+		}
+		return nil
+	},
+}
+
+var projectsUpdateCmd = &cobra.Command{
+	Use:   "update <project_name>",
+	Short: "Rename a project",
+	Long: `Rename a project with --name. Requires iai login or JWT authentication. API key authentication is not supported.
+
+If the project is selected, it stays selected under its new name. Update any config file or script that uses the old name.`,
+	Example: `  iai projects update my-project --name new-name
+  iai projects update my-project --name new-name --organization my-org`,
+	Args: cobra.ExactArgs(1),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		if err := requireLoginAuth("updating a project"); err != nil {
+			return err
+		}
+
+		pCtx, apiClient, _, err := resolveProject(cmd.Context(), projectsOrganization, args[0])
+		if err != nil {
+			return err
+		}
+
+		// Only now, as in delete: the rename drops the old name other commands cached.
+		if home, err := os.UserHomeDir(); err == nil {
+			apiClient.UseNameCache(filepath.Join(home, cfgDirName))
+		}
+		name, err := apiClient.RenameProject(
+			cmd.Context(), pCtx.projectId, strings.TrimSpace(projectsUpdateName),
+		)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(
+			cmd.OutOrStdout(),
+			"Renamed project %s to %s (%s)\n",
+			pCtx.projectName,
+			name,
+			pCtx.projectId,
+		)
+
+		if err := session.NewSession(cfgDirName).
+			RenameSelectedProject(pCtx.orgName, pCtx.projectName, name); err != nil {
+			return fmt.Errorf(
+				"the project was renamed but is no longer selected: run 'iai projects select %q': %w",
+				name,
+				err,
+			)
 		}
 		return nil
 	},
@@ -352,6 +408,13 @@ func init() {
 		BoolVar(&projectsMembersYAML, "yaml", false, "Output as YAML")
 	projectsMembersCmd.MarkFlagsMutuallyExclusive("json", "yaml")
 
+	projectsUpdateCmd.Flags().
+		StringVarP(&projectsOrganization, "organization", "o", "", "Organization name that owns the project")
+	projectsUpdateCmd.Flags().
+		StringVar(&projectsUpdateName, "name", "", "New project name")
+	_ = projectsUpdateCmd.MarkFlagRequired("name")
+
 	projectsCmd.AddCommand(projectsSelectCmd)
+	projectsCmd.AddCommand(projectsUpdateCmd)
 	projectsCmd.AddCommand(projectsMembersCmd)
 }

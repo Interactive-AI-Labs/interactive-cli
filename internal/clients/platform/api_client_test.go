@@ -3,6 +3,7 @@ package platform
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -1074,6 +1075,28 @@ func TestAnnotationUpdateBodyKeepsOmittedFields(t *testing.T) {
 			got, err := json.Marshal(tt.body)
 			if err != nil || string(got) != tt.want {
 				t.Fatalf("Marshal() = %s, %v; want %s", got, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestProjectWriteError(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		want string
+	}{
+		{
+			"lost answer says the write may have happened",
+			&lostAnswerError{errors.New("EOF")},
+			"the project may still have been renamed; check 'iai projects list' before trying again: EOF",
+		},
+		{"refusal is kept as is", errors.New("name taken"), "name taken"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := projectWriteError(tt.err, "renamed").Error(); got != tt.want {
+				t.Errorf("projectWriteError() = %q, want %q", got, tt.want)
 			}
 		})
 	}

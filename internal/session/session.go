@@ -116,6 +116,19 @@ func (s *Session) IsSelectedProject(org, project string) (bool, error) {
 	return isSelected(cfg, org, project), nil
 }
 
+// RenameSelectedProject follows a rename when org and project name the selected ones, keeping the agent.
+func (s *Session) RenameSelectedProject(org, project, newName string) error {
+	cfg, err := files.LoadConfig(s.cfgDirName)
+	if err != nil {
+		return fmt.Errorf("failed to load config: %w", err)
+	}
+	if !isSelected(cfg, org, project) {
+		return nil
+	}
+	cfg.SelectedProject = newName
+	return files.SaveConfig(s.cfgDirName, cfg)
+}
+
 func isSelected(cfg *files.Config, org, project string) bool {
 	return strings.EqualFold(org, strings.TrimSpace(cfg.SelectedOrg)) &&
 		strings.EqualFold(project, strings.TrimSpace(cfg.SelectedProject))
