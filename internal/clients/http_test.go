@@ -31,6 +31,13 @@ func TestExtractServerMessage(t *testing.T) {
 			want: "not found",
 		},
 		{
+			name: "message inside detail",
+			body: []byte(
+				`{"detail": {"error": "PROJECT_LIMIT_EXCEEDED", "message": "limit reached", "limit": 2}}`,
+			),
+			want: "limit reached",
+		},
+		{
 			name: "message takes precedence over detail",
 			body: []byte(`{"message": "error message", "detail": "detail message"}`),
 			want: "error message",

@@ -56,6 +56,12 @@ type simpleError struct {
 	Detail string `json:"detail"`
 }
 
+type detailMessageError struct {
+	Detail struct {
+		Message string `json:"message"`
+	} `json:"detail"`
+}
+
 type trpcError struct {
 	Error struct {
 		JSON struct {
@@ -66,13 +72,14 @@ type trpcError struct {
 }
 
 // ExtractServerMessage extracts a human-readable error message from an API
-// response body. It handles five formats:
+// response body. It handles six formats:
 //
 //  1. Deployment API: {"message": "..."}
 //  2. Platform API (nested): {"detail": {"error": {"message": "...", "details": {...}}}}
 //  3. Simple API: {"detail": "..."}
-//  4. Platform success envelope: {"data": {"message": "..."}}
-//  5. Plain text fallback
+//  4. Platform limits: {"detail": {"message": "..."}}
+//  5. Platform success envelope: {"data": {"message": "..."}}
+//  6. Plain text fallback
 func ExtractServerMessage(body []byte) string {
 	if len(body) == 0 {
 		return ""
@@ -119,6 +126,13 @@ func ExtractServerMessage(body []byte) string {
 	var sp simpleError
 	if err := json.Unmarshal(body, &sp); err == nil {
 		if msg := strings.TrimSpace(sp.Detail); msg != "" {
+			return msg
+		}
+	}
+
+	var dm detailMessageError
+	if err := json.Unmarshal(body, &dm); err == nil {
+		if msg := strings.TrimSpace(dm.Detail.Message); msg != "" {
 			return msg
 		}
 	}

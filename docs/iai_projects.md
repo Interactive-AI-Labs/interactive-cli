@@ -1,6 +1,6 @@
 ## iai projects
 
-Switch or list projects
+Create, switch or list projects
 
 ### Synopsis
 
@@ -24,6 +24,7 @@ Manage projects associated with an organization.
 ### SEE ALSO
 
 * [iai](iai.md)	 - InteractiveAI's CLI
+* [iai projects create](iai_projects_create.md)	 - Create a project in an organization
 * [iai projects list](iai_projects_list.md)	 - List projects in an organization
 * [iai projects members](iai_projects_members.md)	 - List a project's members
 * [iai projects select](iai_projects_select.md)	 - Select a project for subsequent commands
