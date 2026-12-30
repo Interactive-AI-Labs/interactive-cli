@@ -102,7 +102,7 @@ var projectsListCmd = &cobra.Command{
 var projectsCreateCmd = &cobra.Command{
 	Use:   "create <project_name>",
 	Short: "Create a project in an organization",
-	Long: `Create a project in an organization. You become its owner.
+	Long: `Create a project in an organization. You become its owner. Requires iai login or JWT authentication. API key authentication is not supported.
 
 The new project is not selected: run 'iai projects select <project_name>' to use it in other commands.`,
 	Example: `  iai projects create my-project

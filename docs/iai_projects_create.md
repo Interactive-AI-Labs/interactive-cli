@@ -4,7 +4,7 @@ Create a project in an organization
 
 ### Synopsis
 
-Create a project in an organization. You become its owner.
+Create a project in an organization. You become its owner. Requires iai login or JWT authentication. API key authentication is not supported.
 
 The new project is not selected: run 'iai projects select <project_name>' to use it in other commands.
 
