@@ -171,7 +171,11 @@ Delete the project's agents, services, databases and MCP servers first: a projec
 			confirmed, err := confirmDeletion(
 				cmd.InOrStdin(),
 				out,
-				fmt.Sprintf("project %q (%s) and everything in it", pCtx.projectName, pCtx.projectId),
+				fmt.Sprintf(
+					"project %q (%s) and everything in it",
+					pCtx.projectName,
+					pCtx.projectId,
+				),
 			)
 			if err != nil {
 				return err
@@ -195,7 +199,8 @@ Delete the project's agents, services, databases and MCP servers first: a projec
 		if err != nil {
 			return err
 		}
-		if strings.EqualFold(cfg.SelectedOrg, pCtx.orgName) && strings.EqualFold(cfg.SelectedProject, pCtx.projectName) {
+		if strings.EqualFold(cfg.SelectedOrg, pCtx.orgName) &&
+			strings.EqualFold(cfg.SelectedProject, pCtx.projectName) {
 			return files.SelectProject(cfgDirName, "")
 		}
 		return nil
