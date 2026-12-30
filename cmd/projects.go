@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -169,7 +171,7 @@ Delete the project's agents, services, databases and MCP servers first: a projec
 			confirmed, err := confirmDeletion(
 				cmd.InOrStdin(),
 				out,
-				fmt.Sprintf("project %q (%s) and everything in it", args[0], pCtx.projectId),
+				fmt.Sprintf("project %q (%s) and everything in it", pCtx.projectName, pCtx.projectId),
 			)
 			if err != nil {
 				return err
@@ -180,10 +182,22 @@ Delete the project's agents, services, databases and MCP servers first: a projec
 			}
 		}
 
+		// Only now: the lookup above must be live, and the deletion drops the id other commands cached.
+		if home, err := os.UserHomeDir(); err == nil {
+			apiClient.UseNameCache(filepath.Join(home, cfgDirName))
+		}
 		if err := apiClient.DeleteProject(cmd.Context(), pCtx.projectId); err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "Deleted project %s (%s)\n", args[0], pCtx.projectId)
+		fmt.Fprintf(out, "Deleted project %s (%s)\n", pCtx.projectName, pCtx.projectId)
+
+		cfg, err := files.LoadConfig(cfgDirName)
+		if err != nil {
+			return err
+		}
+		if strings.EqualFold(cfg.SelectedOrg, pCtx.orgName) && strings.EqualFold(cfg.SelectedProject, pCtx.projectName) {
+			return files.SelectProject(cfgDirName, "")
+		}
 		return nil
 	},
 }
