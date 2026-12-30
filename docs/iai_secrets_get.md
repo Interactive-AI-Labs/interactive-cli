@@ -4,7 +4,7 @@ Get a secret in a project
 
 ### Synopsis
 
-Get a secret in a specific project using the deployment service.
+Get a secret in a project.
 
 Reading a secret's values may require the owner or admin role. "iai secrets list --json" shows its keys and when they expire.
 

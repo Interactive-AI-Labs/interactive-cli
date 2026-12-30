@@ -279,21 +279,22 @@ Keys starting with IAI_MCP_ are reserved.`,
 			return nil
 		}
 
-		// Checked first so a mistyped key fails before any other key is saved.
-		if keys := inputs.ExpiryOnlyKeys(data, expiresAt); len(keys) > 0 {
-			secrets, err := deployClient.ListSecrets(cmd.Context(), pCtx.orgId, pCtx.projectId)
+		var secrets []deployment.SecretInfo
+		if len(inputs.ExpiryOnlyKeys(data, expiresAt)) > 0 {
+			secrets, err = deployClient.ListSecrets(cmd.Context(), pCtx.orgId, pCtx.projectId)
 			if err != nil {
 				return fmt.Errorf("failed to check the keys of secret %q: %w", secretName, err)
 			}
-			if err := deployment.CheckSecretKeys(secrets, secretName, keys); err != nil {
-				return err
-			}
+		}
+		writes, err := inputs.PlanSecretKeyWrites(secrets, secretName, data, expiresAt)
+		if err != nil {
+			return err
 		}
 
 		fmt.Fprintln(out, "Submitting secret update request...")
 
 		var updatedKeys []string
-		for _, write := range inputs.PlanSecretKeyWrites(data, expiresAt) {
+		for _, write := range writes {
 			keyName := write.Key
 			serverMessage, err := deployClient.UpdateSecretKey(
 				cmd.Context(),
@@ -374,7 +375,7 @@ var secretsDeleteCmd = &cobra.Command{
 var secretsGetCmd = &cobra.Command{
 	Use:   "get <secret_name>",
 	Short: "Get a secret in a project",
-	Long: `Get a secret in a specific project using the deployment service.
+	Long: `Get a secret in a project.
 
 Reading a secret's values may require the owner or admin role. "iai secrets list --json" shows its keys and when they expire.`,
 	Example: `  iai secrets get my-secret

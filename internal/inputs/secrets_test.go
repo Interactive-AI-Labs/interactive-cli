@@ -3,6 +3,7 @@ package inputs
 import (
 	"testing"
 
+	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/deployment"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -417,12 +418,18 @@ func TestExpiryOnlyKeys(t *testing.T) {
 
 func TestPlanSecretKeyWrites(t *testing.T) {
 	ptr := func(s string) *string { return &s }
+	secrets := []deployment.SecretInfo{
+		{Name: "other", Keys: []string{"TYPO"}},
+		{Name: "mine", Keys: []string{"A", "B"}},
+	}
 
 	tests := []struct {
 		name     string
+		secret   string
 		data     map[string]string
 		expiries map[string]string
 		want     []SecretKeyWrite
+		wantErr  string
 	}{
 		{
 			name: "nothing to write",
@@ -468,11 +475,34 @@ func TestPlanSecretKeyWrites(t *testing.T) {
 				{Key: "C", Value: ptr("c"), ExpiresAt: ptr("2027-01-31T00:00:00Z")},
 			},
 		},
+		{
+			name:     "a missing expiry-only key plans no write, not even for a key with a value",
+			data:     map[string]string{"A": "x"},
+			expiries: map[string]string{"TYPO": "2027-06-01T00:00:00Z"},
+			wantErr:  `key "TYPO" not found in secret "mine"; nothing was updated`,
+		},
+		{
+			name:     "an unlisted secret is left to the server",
+			secret:   "gone",
+			expiries: map[string]string{"A": ""},
+			want:     []SecretKeyWrite{{Key: "A", ExpiresAt: ptr("")}},
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := PlanSecretKeyWrites(tt.data, tt.expiries)
+			secretName := "mine"
+			if tt.secret != "" {
+				secretName = tt.secret
+			}
+			got, err := PlanSecretKeyWrites(secrets, secretName, tt.data, tt.expiries)
+			gotErr := ""
+			if err != nil {
+				gotErr = err.Error()
+			}
+			if gotErr != tt.wantErr {
+				t.Errorf("PlanSecretKeyWrites() error = %q, want %q", gotErr, tt.wantErr)
+			}
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("PlanSecretKeyWrites() mismatch (-want +got):\n%s", diff)
 			}
