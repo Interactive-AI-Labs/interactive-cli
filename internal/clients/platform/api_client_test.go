@@ -1091,7 +1091,16 @@ func TestProjectWriteError(t *testing.T) {
 			&lostAnswerError{errors.New("EOF")},
 			"the project may still have been renamed; check 'iai projects list' before trying again: EOF",
 		},
-		{"refusal is kept as is", errors.New("name taken"), "name taken"},
+		{
+			"platform failure says the write may have happened",
+			platformRefusal("rename project")(500, []byte(`{"detail": "Internal error"}`)),
+			"the project may still have been renamed; check 'iai projects list' before trying again: Internal error",
+		},
+		{
+			"refusal is kept as is",
+			platformRefusal("rename project")(409, []byte(`{"detail": "name taken"}`)),
+			"name taken",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
