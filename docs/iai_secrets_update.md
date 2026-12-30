@@ -56,7 +56,7 @@ iai secrets update <secret_name> [flags]
 
 ```
   -d, --data stringArray         Secret data in KEY=VALUE form (repeatable)
-      --expires-at stringArray   When a key expires, in KEY=TIME form (repeatable); TIME is RFC 3339 or YYYY-MM-DD (midnight UTC), empty removes it. A key without a value keeps its stored value, read just before the write, so a change made in between is overwritten (merge only); with --replace every --expires-at key must be in the data; keys left out keep their stored expiry
+      --expires-at stringArray   When a key expires, in KEY=TIME form (repeatable); TIME is RFC 3339 or YYYY-MM-DD (midnight UTC), empty removes it. A key without a value keeps its stored value (merge only); with --replace every --expires-at key must be in the data; keys left out keep their stored expiry
       --from-env-file string     Path to env file with KEY=VALUE pairs (one per line)
   -h, --help                     help for update
   -o, --organization string      Organization name that owns the project

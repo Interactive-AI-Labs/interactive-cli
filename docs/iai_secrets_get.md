@@ -6,6 +6,8 @@ Get a secret in a project
 
 Get a secret in a specific project using the deployment service.
 
+Only owners and admins can read a secret's values. "iai secrets list" shows its keys and when they expire.
+
 ```
 iai secrets get <secret_name> [flags]
 ```

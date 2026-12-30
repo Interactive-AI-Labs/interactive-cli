@@ -421,7 +421,6 @@ func TestPlanSecretKeyWrites(t *testing.T) {
 	tests := []struct {
 		name     string
 		data     map[string]string
-		stored   map[string]string
 		expiries map[string]string
 		want     []SecretKeyWrite
 	}{
@@ -433,8 +432,8 @@ func TestPlanSecretKeyWrites(t *testing.T) {
 			name: "values only keep stored expiries",
 			data: map[string]string{"B": "b", "A": "a"},
 			want: []SecretKeyWrite{
-				{Key: "A", Value: "a"},
-				{Key: "B", Value: "b"},
+				{Key: "A", Value: ptr("a")},
+				{Key: "B", Value: ptr("b")},
 			},
 		},
 		{
@@ -442,50 +441,38 @@ func TestPlanSecretKeyWrites(t *testing.T) {
 			data:     map[string]string{"A": "a"},
 			expiries: map[string]string{"A": "2027-01-31T00:00:00Z"},
 			want: []SecretKeyWrite{
-				{Key: "A", Value: "a", ExpiresAt: ptr("2027-01-31T00:00:00Z")},
+				{Key: "A", Value: ptr("a"), ExpiresAt: ptr("2027-01-31T00:00:00Z")},
 			},
 		},
 		{
-			name:     "expiry only resends the stored value",
-			stored:   map[string]string{"A": "stored"},
+			name:     "expiry only sends no value",
 			expiries: map[string]string{"A": "2027-01-31T00:00:00Z"},
 			want: []SecretKeyWrite{
-				{Key: "A", Value: "stored", ExpiresAt: ptr("2027-01-31T00:00:00Z")},
+				{Key: "A", ExpiresAt: ptr("2027-01-31T00:00:00Z")},
 			},
 		},
 		{
 			name:     "empty expiry is sent to clear it",
-			stored:   map[string]string{"A": "stored"},
 			expiries: map[string]string{"A": ""},
 			want: []SecretKeyWrite{
-				{Key: "A", Value: "stored", ExpiresAt: ptr("")},
-			},
-		},
-		{
-			name:     "a new value wins over the stored one",
-			data:     map[string]string{"A": "new"},
-			stored:   map[string]string{"A": "stored"},
-			expiries: map[string]string{"A": ""},
-			want: []SecretKeyWrite{
-				{Key: "A", Value: "new", ExpiresAt: ptr("")},
+				{Key: "A", ExpiresAt: ptr("")},
 			},
 		},
 		{
 			name:     "mixed keys are sorted",
 			data:     map[string]string{"C": "c", "A": "a"},
-			stored:   map[string]string{"B": "stored"},
 			expiries: map[string]string{"B": "", "C": "2027-01-31T00:00:00Z"},
 			want: []SecretKeyWrite{
-				{Key: "A", Value: "a"},
-				{Key: "B", Value: "stored", ExpiresAt: ptr("")},
-				{Key: "C", Value: "c", ExpiresAt: ptr("2027-01-31T00:00:00Z")},
+				{Key: "A", Value: ptr("a")},
+				{Key: "B", ExpiresAt: ptr("")},
+				{Key: "C", Value: ptr("c"), ExpiresAt: ptr("2027-01-31T00:00:00Z")},
 			},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := PlanSecretKeyWrites(tt.data, tt.stored, tt.expiries)
+			got := PlanSecretKeyWrites(tt.data, tt.expiries)
 			if diff := cmp.Diff(tt.want, got); diff != "" {
 				t.Errorf("PlanSecretKeyWrites() mismatch (-want +got):\n%s", diff)
 			}

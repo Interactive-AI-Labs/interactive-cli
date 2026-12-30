@@ -278,24 +278,10 @@ Keys starting with IAI_MCP_ are reserved.`,
 			return nil
 		}
 
-		var stored map[string]string
-		if keys := inputs.ExpiryOnlyKeys(data, expiresAt); len(keys) > 0 {
-			stored, err = deployClient.SecretKeyValues(
-				cmd.Context(),
-				pCtx.orgId,
-				pCtx.projectId,
-				secretName,
-				keys,
-			)
-			if err != nil {
-				return fmt.Errorf("failed to read secret %q: %w", secretName, err)
-			}
-		}
-
 		fmt.Fprintln(out, "Submitting secret update request...")
 
 		var updatedKeys []string
-		for _, write := range inputs.PlanSecretKeyWrites(data, stored, expiresAt) {
+		for _, write := range inputs.PlanSecretKeyWrites(data, expiresAt) {
 			keyName := write.Key
 			serverMessage, err := deployClient.UpdateSecretKey(
 				cmd.Context(),
@@ -376,7 +362,9 @@ var secretsDeleteCmd = &cobra.Command{
 var secretsGetCmd = &cobra.Command{
 	Use:   "get <secret_name>",
 	Short: "Get a secret in a project",
-	Long:  `Get a secret in a specific project using the deployment service.`,
+	Long: `Get a secret in a specific project using the deployment service.
+
+Only owners and admins can read a secret's values. "iai secrets list" shows its keys and when they expire.`,
 	Example: `  iai secrets get my-secret
   iai secrets get my-secret -p my-project
   iai secrets get my-secret --json`,
@@ -506,7 +494,7 @@ func init() {
 	secretsUpdateCmd.Flags().
 		StringArrayVar(&secretRemoveKeys, "remove", nil, "Key name to remove from the secret (repeatable)")
 	secretsUpdateCmd.Flags().
-		StringArrayVar(&secretExpiresAt, "expires-at", nil, "When a key expires, in KEY=TIME form (repeatable); TIME is RFC 3339 or YYYY-MM-DD (midnight UTC), empty removes it. A key without a value keeps its stored value, read just before the write, so a change made in between is overwritten (merge only); with --replace every --expires-at key must be in the data; keys left out keep their stored expiry")
+		StringArrayVar(&secretExpiresAt, "expires-at", nil, "When a key expires, in KEY=TIME form (repeatable); TIME is RFC 3339 or YYYY-MM-DD (midnight UTC), empty removes it. A key without a value keeps its stored value (merge only); with --replace every --expires-at key must be in the data; keys left out keep their stored expiry")
 	secretsUpdateCmd.MarkFlagsOneRequired("data", "from-env-file", "remove", "expires-at")
 	secretsUpdateCmd.MarkFlagsMutuallyExclusive("remove", "data")
 	secretsUpdateCmd.MarkFlagsMutuallyExclusive("remove", "from-env-file")

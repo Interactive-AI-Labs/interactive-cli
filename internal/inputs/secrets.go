@@ -9,10 +9,10 @@ import (
 	"time"
 )
 
-// SecretKeyWrite is one key update; a nil ExpiresAt keeps the stored expiry.
+// SecretKeyWrite is one key update; a nil Value or ExpiresAt keeps the stored one.
 type SecretKeyWrite struct {
 	Key       string
-	Value     string
+	Value     *string
 	ExpiresAt *string
 }
 
@@ -118,19 +118,18 @@ func ExpiryOnlyKeys(data, expiries map[string]string) []string {
 	return keys
 }
 
-// PlanSecretKeyWrites returns one write per key in data or expiries, sorted, taking missing values from stored.
-func PlanSecretKeyWrites(data, stored, expiries map[string]string) []SecretKeyWrite {
+// PlanSecretKeyWrites returns one write per key in data or expiries, sorted.
+func PlanSecretKeyWrites(data, expiries map[string]string) []SecretKeyWrite {
 	keys := slices.Sorted(maps.Keys(data))
 	keys = append(keys, ExpiryOnlyKeys(data, expiries)...)
 	slices.Sort(keys)
 
 	writes := make([]SecretKeyWrite, 0, len(keys))
 	for _, key := range keys {
-		value, ok := data[key]
-		if !ok {
-			value = stored[key]
+		write := SecretKeyWrite{Key: key}
+		if value, ok := data[key]; ok {
+			write.Value = &value
 		}
-		write := SecretKeyWrite{Key: key, Value: value}
 		if at, ok := expiries[key]; ok {
 			write.ExpiresAt = &at
 		}

@@ -436,43 +436,38 @@ func TestDecodeSecretValue(t *testing.T) {
 	}
 }
 
-func TestStoredSecretValues(t *testing.T) {
-	encoded := map[string]string{"A": "b25l", "B": "dHdv", "BINARY": "//4A"}
+func TestUpdateSecretKeyBody(t *testing.T) {
+	ptr := func(s string) *string { return &s }
 
 	tests := []struct {
-		name    string
-		keys    []string
-		want    map[string]string
-		wantErr string
+		name      string
+		value     *string
+		expiresAt *string
+		want      string
 	}{
-		{name: "no keys", want: map[string]string{}},
+		{name: "value only", value: ptr("v"), want: `{"value":"v"}`},
 		{
-			name: "keys are decoded",
-			keys: []string{"A", "B"},
-			want: map[string]string{"A": "one", "B": "two"},
+			name:      "expiry only",
+			expiresAt: ptr("2027-01-31T00:00:00Z"),
+			want:      `{"expiresAt":"2027-01-31T00:00:00Z"}`,
 		},
-		{name: "a missing key fails", keys: []string{"A", "NOPE"}, wantErr: `key "NOPE" not found`},
+		{name: "expiry removed", expiresAt: ptr(""), want: `{"expiresAt":""}`},
 		{
-			name:    "a value that is not text fails",
-			keys:    []string{"BINARY"},
-			wantErr: `the value of key "BINARY" is not text; pass it with --data KEY=VALUE`,
+			name:      "both",
+			value:     ptr("v"),
+			expiresAt: ptr("2027-01-31T00:00:00Z"),
+			want:      `{"value":"v","expiresAt":"2027-01-31T00:00:00Z"}`,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := storedSecretValues(encoded, tt.keys)
-			if tt.wantErr != "" {
-				if err == nil || err.Error() != tt.wantErr {
-					t.Fatalf("storedSecretValues() error = %v, want %q", err, tt.wantErr)
-				}
-				return
-			}
+			got, err := updateSecretKeyBody(tt.value, tt.expiresAt)
 			if err != nil {
-				t.Fatalf("storedSecretValues() unexpected error: %v", err)
+				t.Fatal(err)
 			}
-			if diff := cmp.Diff(tt.want, got); diff != "" {
-				t.Errorf("storedSecretValues() mismatch (-want +got):\n%s", diff)
+			if diff := cmp.Diff(tt.want, string(got)); diff != "" {
+				t.Errorf("updateSecretKeyBody() mismatch (-want +got):\n%s", diff)
 			}
 		})
 	}
