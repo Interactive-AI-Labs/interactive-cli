@@ -38,6 +38,13 @@ func TestExtractServerMessage(t *testing.T) {
 			want: "limit reached",
 		},
 		{
+			name: "sentence in detail error",
+			body: []byte(
+				`{"detail": {"success": false, "error": "Cannot delete: tear them down first.", "error_type": "deployed_resources_present"}}`,
+			),
+			want: "Cannot delete: tear them down first.",
+		},
+		{
 			name: "message takes precedence over detail",
 			body: []byte(`{"message": "error message", "detail": "detail message"}`),
 			want: "error message",
