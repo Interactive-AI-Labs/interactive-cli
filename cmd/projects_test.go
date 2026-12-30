@@ -22,19 +22,23 @@ func TestProjectsDelete_ForgetsTheProject(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			deleted := false
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if writeFilesTestSessionResponse(w, r) {
-					return
-				}
-				if r.Method != http.MethodDelete || r.URL.Path != "/api/v1/projects/proj-1" {
-					t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
-				}
-				deleted = true
-				fmt.Fprint(w, `{}`)
-			}))
+			server := httptest.NewServer(
+				http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					if writeFilesTestSessionResponse(w, r) {
+						return
+					}
+					if r.Method != http.MethodDelete || r.URL.Path != "/api/v1/projects/proj-1" {
+						t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+					}
+					deleted = true
+					fmt.Fprint(w, `{}`)
+				}),
+			)
 			t.Cleanup(server.Close)
 			setupFilesCommandTest(t, server, projectsDeleteCmd)
-			t.Cleanup(func() { projectsOrganization, projectsDeleteForce, cacheNames = "", false, false })
+			t.Cleanup(
+				func() { projectsOrganization, projectsDeleteForce, cacheNames = "", false, false },
+			)
 			projectsOrganization, projectsDeleteForce = "acme", true
 			if err := files.SaveConfig(cfgDirName, &files.Config{SelectedOrg: "acme", SelectedProject: tt.selected}); err != nil {
 				t.Fatal(err)
@@ -47,7 +51,8 @@ func TestProjectsDelete_ForgetsTheProject(t *testing.T) {
 			}
 			cacheNames = false
 
-			if err := projectsDeleteCmd.RunE(projectsDeleteCmd, []string{" alunafi "}); err != nil || !deleted {
+			if err := projectsDeleteCmd.RunE(projectsDeleteCmd, []string{" alunafi "}); err != nil ||
+				!deleted {
 				t.Fatalf("RunE() error = %v, deleted = %v", err, deleted)
 			}
 
