@@ -7,12 +7,14 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/deployment"
 )
 
-// SecretKeyWrite is one key update; a nil ExpiresAt keeps the stored expiry.
+// SecretKeyWrite is one key update; a nil Value or ExpiresAt keeps the stored one.
 type SecretKeyWrite struct {
 	Key       string
-	Value     string
+	Value     *string
 	ExpiresAt *string
 }
 
@@ -118,23 +120,42 @@ func ExpiryOnlyKeys(data, expiries map[string]string) []string {
 	return keys
 }
 
-// PlanSecretKeyWrites returns one write per key in data or expiries, sorted, taking missing values from stored.
-func PlanSecretKeyWrites(data, stored, expiries map[string]string) []SecretKeyWrite {
+// PlanSecretKeyWrites returns sorted writes, or none if a listed secret lacks an expiry-only key; the server rejects unlisted ones.
+func PlanSecretKeyWrites(
+	secrets []deployment.SecretInfo,
+	secretName string,
+	data, expiries map[string]string,
+) ([]SecretKeyWrite, error) {
+	expiryOnly := ExpiryOnlyKeys(data, expiries)
+	for _, secret := range secrets {
+		if secret.Name != secretName {
+			continue
+		}
+		for _, key := range expiryOnly {
+			if !slices.Contains(secret.Keys, key) {
+				return nil, fmt.Errorf(
+					"key %q not found in secret %q; nothing was updated",
+					key,
+					secretName,
+				)
+			}
+		}
+	}
+
 	keys := slices.Sorted(maps.Keys(data))
-	keys = append(keys, ExpiryOnlyKeys(data, expiries)...)
+	keys = append(keys, expiryOnly...)
 	slices.Sort(keys)
 
 	writes := make([]SecretKeyWrite, 0, len(keys))
 	for _, key := range keys {
-		value, ok := data[key]
-		if !ok {
-			value = stored[key]
+		write := SecretKeyWrite{Key: key}
+		if value, ok := data[key]; ok {
+			write.Value = &value
 		}
-		write := SecretKeyWrite{Key: key, Value: value}
 		if at, ok := expiries[key]; ok {
 			write.ExpiresAt = &at
 		}
 		writes = append(writes, write)
 	}
-	return writes
+	return writes, nil
 }

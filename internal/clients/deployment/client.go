@@ -922,24 +922,26 @@ func (c *DeploymentClient) DeleteSecretKey(
 	return "", fmt.Errorf("secret key delete failed with status %s", resp.Status)
 }
 
+func updateSecretKeyBody(value, expiresAt *string) ([]byte, error) {
+	return json.Marshal(struct {
+		Value     *string `json:"value,omitempty"`
+		ExpiresAt *string `json:"expiresAt,omitempty"`
+	}{
+		Value:     value,
+		ExpiresAt: expiresAt,
+	})
+}
+
 func (c *DeploymentClient) UpdateSecretKey(
 	ctx context.Context,
 	orgId,
 	projectId,
 	secretName,
-	keyName,
-	value string,
+	keyName string,
+	value,
 	expiresAt *string,
 ) (string, error) {
-	reqBody := struct {
-		Value     string  `json:"value"`
-		ExpiresAt *string `json:"expiresAt,omitempty"`
-	}{
-		Value:     value,
-		ExpiresAt: expiresAt,
-	}
-
-	bodyBytes, err := json.Marshal(reqBody)
+	bodyBytes, err := updateSecretKeyBody(value, expiresAt)
 	if err != nil {
 		return "", fmt.Errorf("failed to encode request body: %w", err)
 	}
@@ -984,63 +986,6 @@ func (c *DeploymentClient) UpdateSecretKey(
 }
 
 func (c *DeploymentClient) GetSecret(
-	ctx context.Context,
-	orgId,
-	projectId,
-	secretName string,
-) (*SecretInfo, error) {
-	secret, err := c.getEncodedSecret(ctx, orgId, projectId, secretName)
-	if err != nil {
-		return nil, err
-	}
-
-	if len(secret.Keys) == 0 && len(secret.Data) > 0 {
-		for k := range secret.Data {
-			secret.Keys = append(secret.Keys, k)
-		}
-		sort.Strings(secret.Keys)
-	}
-
-	decodeSecretData(secret.Data)
-
-	return secret, nil
-}
-
-// SecretKeyValues reads the secret once and returns the stored values of keys, all of them or none.
-func (c *DeploymentClient) SecretKeyValues(
-	ctx context.Context,
-	orgId,
-	projectId,
-	secretName string,
-	keys []string,
-) (map[string]string, error) {
-	secret, err := c.getEncodedSecret(ctx, orgId, projectId, secretName)
-	if err != nil {
-		return nil, err
-	}
-	return storedSecretValues(secret.Data, keys)
-}
-
-func storedSecretValues(encoded map[string]string, keys []string) (map[string]string, error) {
-	values := make(map[string]string, len(keys))
-	for _, key := range keys {
-		raw, ok := encoded[key]
-		if !ok {
-			return nil, fmt.Errorf("key %q not found", key)
-		}
-		value, ok := decodeSecretValue(raw)
-		if !ok {
-			return nil, fmt.Errorf(
-				"the value of key %q is not text; pass it with --data KEY=VALUE",
-				key,
-			)
-		}
-		values[key] = value
-	}
-	return values, nil
-}
-
-func (c *DeploymentClient) getEncodedSecret(
 	ctx context.Context,
 	orgId,
 	projectId,
@@ -1091,6 +1036,15 @@ func (c *DeploymentClient) getEncodedSecret(
 			return nil, fmt.Errorf("failed to decode secret object: %w", err)
 		}
 	}
+
+	if len(secret.Keys) == 0 && len(secret.Data) > 0 {
+		for k := range secret.Data {
+			secret.Keys = append(secret.Keys, k)
+		}
+		sort.Strings(secret.Keys)
+	}
+
+	decodeSecretData(secret.Data)
 
 	return &secret, nil
 }
