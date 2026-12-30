@@ -59,6 +59,7 @@ type simpleError struct {
 type detailMessageError struct {
 	Detail struct {
 		Message string `json:"message"`
+		Error   string `json:"error"`
 	} `json:"detail"`
 }
 
@@ -77,7 +78,7 @@ type trpcError struct {
 //  1. Deployment API: {"message": "..."}
 //  2. Platform API (nested): {"detail": {"error": {"message": "...", "details": {...}}}}
 //  3. Simple API: {"detail": "..."}
-//  4. Platform limits: {"detail": {"message": "..."}}
+//  4. Platform limits: {"detail": {"message": "..."}}, or {"detail": {"error": "..."}}
 //  5. Platform success envelope: {"data": {"message": "..."}}
 //  6. Plain text fallback
 func ExtractServerMessage(body []byte) string {
@@ -133,6 +134,10 @@ func ExtractServerMessage(body []byte) string {
 	var dm detailMessageError
 	if err := json.Unmarshal(body, &dm); err == nil {
 		if msg := strings.TrimSpace(dm.Detail.Message); msg != "" {
+			return msg
+		}
+		// Without a message, "error" is the sentence itself, not a code.
+		if msg := strings.TrimSpace(dm.Detail.Error); msg != "" {
 			return msg
 		}
 	}

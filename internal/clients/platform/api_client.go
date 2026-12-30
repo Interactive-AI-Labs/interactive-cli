@@ -387,6 +387,18 @@ func (c *APIClient) CreateProject(
 	return project, nil
 }
 
+func (c *APIClient) DeleteProject(ctx context.Context, projectId string) error {
+	req, err := c.newRequest(ctx, http.MethodDelete, "/api/v1/projects/"+url.PathEscape(projectId))
+	if err != nil {
+		return err
+	}
+	if _, err := c.doAndRead(req, "delete project"); err != nil {
+		return err
+	}
+	c.forgetId(projectId)
+	return nil
+}
+
 func (c *APIClient) GetProjectByName(
 	ctx context.Context,
 	orgId, projectName string,

@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/platform"
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/files"
@@ -19,6 +20,8 @@ var (
 	projectsCreateJSON bool
 	projectsCreateYAML bool
 
+	projectsDeleteForce bool
+
 	projectsMembersProject string
 	projectsMembersJSON    bool
 	projectsMembersYAML    bool
@@ -27,7 +30,7 @@ var (
 var projectsCmd = &cobra.Command{
 	Use:     "projects",
 	Aliases: []string{"project", "proj", "p"},
-	Short:   "Create, switch or list projects",
+	Short:   "Create, delete, switch or list projects",
 	GroupID: groupAuth,
 	Long:    `Manage projects associated with an organization.`,
 }
@@ -131,6 +134,56 @@ The new project is not selected: run 'iai projects select <project_name>' to use
 			return output.PrintStructuredYAML(out, project)
 		}
 		fmt.Fprintf(out, "Created project %s (%s)\n", project.Name, project.Id)
+		return nil
+	},
+}
+
+var projectsDeleteCmd = &cobra.Command{
+	Use:     "delete <project_name>",
+	Aliases: []string{"rm"},
+	Short:   "Delete a project and everything in it",
+	Long: `Delete a project with its context, files, traces, secrets, API keys and router keys. This cannot be undone. Requires iai login or JWT authentication. API key authentication is not supported.
+
+Delete the project's agents, services, databases and MCP servers first: a project that still has any is not deleted. Asks for confirmation unless -f is given.`,
+	Example: `  iai projects delete my-project
+  iai projects delete my-project --organization my-org -f`,
+	Args: cobra.ExactArgs(1),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		if err := requireLoginAuth("deleting a project"); err != nil {
+			return err
+		}
+
+		out := cmd.OutOrStdout()
+		pCtx, apiClient, _, err := resolveProject(
+			cmd.Context(),
+			projectsOrganization,
+			args[0],
+			// A deletion takes about 30 seconds when several run at once.
+			resolveOpts{deployTimeout: defaultHTTPTimeout, apiTimeout: 3 * time.Minute},
+		)
+		if err != nil {
+			return err
+		}
+
+		if !projectsDeleteForce {
+			confirmed, err := confirmDeletion(
+				cmd.InOrStdin(),
+				out,
+				fmt.Sprintf("project %q (%s) and everything in it", args[0], pCtx.projectId),
+			)
+			if err != nil {
+				return err
+			}
+			if !confirmed {
+				fmt.Fprintln(out, "Aborted.")
+				return nil
+			}
+		}
+
+		if err := apiClient.DeleteProject(cmd.Context(), pCtx.projectId); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Deleted project %s (%s)\n", args[0], pCtx.projectId)
 		return nil
 	},
 }
@@ -262,8 +315,14 @@ func init() {
 		BoolVar(&projectsCreateYAML, "yaml", false, "Output as YAML")
 	projectsCreateCmd.MarkFlagsMutuallyExclusive("json", "yaml")
 
+	projectsDeleteCmd.Flags().
+		StringVarP(&projectsOrganization, "organization", "o", "", "Organization name that owns the project")
+	projectsDeleteCmd.Flags().
+		BoolVarP(&projectsDeleteForce, "force", "f", false, "Skip the confirmation prompt")
+
 	projectsCmd.AddCommand(projectsListCmd)
 	projectsCmd.AddCommand(projectsCreateCmd)
+	projectsCmd.AddCommand(projectsDeleteCmd)
 	projectsMembersCmd.Flags().
 		StringVarP(&projectsOrganization, "organization", "o", "", "Organization name that owns the project")
 	projectsMembersCmd.Flags().

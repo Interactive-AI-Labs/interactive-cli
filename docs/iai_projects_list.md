@@ -38,5 +38,5 @@ iai projects list [flags]
 
 ### SEE ALSO
 
-* [iai projects](iai_projects.md)	 - Create, switch or list projects
+* [iai projects](iai_projects.md)	 - Create, delete, switch or list projects
 

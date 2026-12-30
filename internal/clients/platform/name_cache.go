@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"time"
@@ -65,6 +66,16 @@ func (c *APIClient) storeId(key, id string) {
 		}
 	}
 	entries[key] = nameCacheEntry{Id: id, At: now.Unix()}
+	c.writeNameCache(entries)
+}
+
+// forgetId drops a deleted resource, so its name can be used again at once.
+func (c *APIClient) forgetId(id string) {
+	if c.nameCachePath == "" {
+		return
+	}
+	entries := c.readNameCache()
+	maps.DeleteFunc(entries, func(_ string, e nameCacheEntry) bool { return e.Id == id })
 	c.writeNameCache(entries)
 }
 
