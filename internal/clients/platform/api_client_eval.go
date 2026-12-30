@@ -18,20 +18,33 @@ import (
 
 // doAndRead executes a request, checks status, and returns the raw body.
 func (c *APIClient) doAndRead(req *http.Request, action string) ([]byte, error) {
-	return c.doAndReadWith(req, action, func(status int, body []byte) error {
+	return c.doAndReadWith(req, action, platformRefusal(action))
+}
+
+func platformRefusal(action string) func(status int, body []byte) error {
+	return func(status int, body []byte) error {
 		if status == http.StatusServiceUnavailable && gatewayLostAnswer(string(body)) {
 			return &lostAnswerError{
 				fmt.Errorf("failed to %s: the connection to the platform dropped", action),
 			}
 		}
-		if msg := clients.ExtractServerMessage(body); msg != "" {
-			return errors.New(msg)
-		}
-		return fmt.Errorf(
+		err := fmt.Errorf(
 			"failed to %s: server returned %d %s", action, status, http.StatusText(status),
 		)
-	})
+		if msg := clients.ExtractServerMessage(body); msg != "" {
+			err = errors.New(msg)
+		}
+		if status >= http.StatusInternalServerError {
+			return &serverFailureError{err}
+		}
+		return err
+	}
 }
+
+// serverFailureError marks a 5xx answer: the platform may have done part of the work.
+type serverFailureError struct{ error }
+
+func (e *serverFailureError) Unwrap() error { return e.error }
 
 // lostAnswerError marks a call that ended without a complete answer, unlike one the platform refused.
 type lostAnswerError struct{ error }

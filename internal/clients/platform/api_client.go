@@ -363,10 +363,11 @@ func (c *APIClient) ListProjects(ctx context.Context, orgId string) ([]Project, 
 	return payload.Projects, nil
 }
 
-// projectWriteError says the write may have happened when its answer was lost.
+// projectWriteError says the write may have happened when its answer was lost or the platform failed.
 func projectWriteError(err error, done string) error {
 	var lost *lostAnswerError
-	if !errors.As(err, &lost) {
+	var failed *serverFailureError
+	if !errors.As(err, &lost) && !errors.As(err, &failed) {
 		return err
 	}
 	return fmt.Errorf(

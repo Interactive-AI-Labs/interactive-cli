@@ -2,8 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -14,8 +12,8 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Creating a project also sets it up, which can outlast the default timeout.
-const projectsCreateTimeout = 90 * time.Second
+// Creating or renaming a project also updates other services, which can outlast the default timeout.
+const projectsWriteTimeout = 90 * time.Second
 
 var (
 	projectsOrganization string
@@ -125,7 +123,7 @@ The new project is not selected: run 'iai projects select <project_name>' to use
 
 		out := cmd.OutOrStdout()
 		orgId, apiClient, err := resolveOrganization(
-			cmd.Context(), projectsOrganization, resolveOpts{apiTimeout: projectsCreateTimeout},
+			cmd.Context(), projectsOrganization, resolveOpts{apiTimeout: projectsWriteTimeout},
 		)
 		if err != nil {
 			return err
@@ -194,9 +192,7 @@ Delete the project's agents, services, databases and MCP servers first: a projec
 		}
 
 		// Only now: the lookup above must be live, and the deletion drops the id other commands cached.
-		if home, err := os.UserHomeDir(); err == nil {
-			apiClient.UseNameCache(filepath.Join(home, cfgDirName))
-		}
+		useNameCache(apiClient)
 		if err := apiClient.DeleteProject(cmd.Context(), pCtx.projectId); err != nil {
 			return err
 		}
@@ -228,15 +224,18 @@ If the project is selected, it stays selected under its new name. Update any con
 			return err
 		}
 
-		pCtx, apiClient, _, err := resolveProject(cmd.Context(), projectsOrganization, args[0])
+		pCtx, apiClient, _, err := resolveProject(
+			cmd.Context(),
+			projectsOrganization,
+			args[0],
+			resolveOpts{deployTimeout: defaultHTTPTimeout, apiTimeout: projectsWriteTimeout},
+		)
 		if err != nil {
 			return err
 		}
 
 		// Only now, as in delete: the rename drops the old name other commands cached.
-		if home, err := os.UserHomeDir(); err == nil {
-			apiClient.UseNameCache(filepath.Join(home, cfgDirName))
-		}
+		useNameCache(apiClient)
 		name, err := apiClient.RenameProject(
 			cmd.Context(), pCtx.projectId, strings.TrimSpace(projectsUpdateName),
 		)

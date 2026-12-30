@@ -52,8 +52,8 @@ func loadOrgSession(org string, opts []resolveOpts) (*orgSession, error) {
 	if err != nil {
 		return nil, err
 	}
-	if home, err := os.UserHomeDir(); err == nil && cacheNames {
-		client.UseNameCache(filepath.Join(home, cfgDirName))
+	if cacheNames {
+		useNameCache(client)
 	}
 	sess := session.NewSession(cfgDirName)
 	orgName, err := sess.ResolveOrganization(cfg.Organization, org)
@@ -67,6 +67,12 @@ func loadOrgSession(org string, opts []resolveOpts) (*orgSession, error) {
 		client:  client,
 		orgName: orgName,
 	}, nil
+}
+
+func useNameCache(client *platform.APIClient) {
+	if home, err := os.UserHomeDir(); err == nil {
+		client.UseNameCache(filepath.Join(home, cfgDirName))
+	}
 }
 
 func resolveProject(
