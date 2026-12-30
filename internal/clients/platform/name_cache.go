@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"maps"
 	"os"
 	"path/filepath"
 	"time"
@@ -69,14 +68,11 @@ func (c *APIClient) storeId(key, id string) {
 	c.writeNameCache(entries)
 }
 
-// forgetId drops a deleted resource, so its name can be used again at once.
-func (c *APIClient) forgetId(id string) {
-	if c.nameCachePath == "" {
-		return
+// clearNameCache removes the whole file: parallel rewrites would restore each other's entries.
+func (c *APIClient) clearNameCache() {
+	if c.nameCachePath != "" {
+		_ = os.Remove(c.nameCachePath)
 	}
-	entries := c.readNameCache()
-	maps.DeleteFunc(entries, func(_ string, e nameCacheEntry) bool { return e.Id == id })
-	c.writeNameCache(entries)
 }
 
 // writeNameCache is best-effort; a lost write between processes only costs a refetch.

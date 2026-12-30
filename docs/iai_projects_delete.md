@@ -6,7 +6,7 @@ Delete a project and everything in it
 
 Delete a project with its context, files, traces, secrets, API keys and router keys. This cannot be undone. Requires iai login or JWT authentication. API key authentication is not supported.
 
-Delete the project's agents, services, databases and MCP servers first: a project that still has any is not deleted. Asks for confirmation unless -f is given.
+Delete the project's agents, services, databases, jobs and self-hosted MCP servers first: a project that still has any is not deleted. Remote MCP servers are deleted with the project, along with their stored credentials and members' keys. Asks for confirmation unless -f is given.
 
 ```
 iai projects delete <project_name> [flags]

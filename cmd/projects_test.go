@@ -6,7 +6,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/files"
@@ -53,6 +52,11 @@ func TestProjectsDelete_ForgetsTheProject(t *testing.T) {
 				t.Fatal(err)
 			}
 			cacheNames = false
+			home, _ := os.UserHomeDir()
+			cacheFiles := filepath.Join(home, cfgDirName, "name-cache", "*.json")
+			if caches, _ := filepath.Glob(cacheFiles); len(caches) != 1 {
+				t.Fatalf("name caches before the deletion = %v, want one", caches)
+			}
 
 			if err := projectsDeleteCmd.RunE(
 				projectsDeleteCmd,
@@ -65,13 +69,9 @@ func TestProjectsDelete_ForgetsTheProject(t *testing.T) {
 			if got, _ := files.GetSelectedProject(cfgDirName); got != tt.wantSelected {
 				t.Errorf("selected project = %q, want %q", got, tt.wantSelected)
 			}
-			home, _ := os.UserHomeDir()
-			caches, _ := filepath.Glob(filepath.Join(home, cfgDirName, "name-cache", "*.json"))
-			if len(caches) != 1 {
-				t.Fatalf("name caches = %v, want one", caches)
-			}
-			if data, _ := os.ReadFile(caches[0]); strings.Contains(string(data), "proj-1") {
-				t.Errorf("the deleted project's id is still cached: %s", data)
+			caches, _ := filepath.Glob(cacheFiles)
+			if len(caches) != 0 {
+				t.Errorf("name caches = %v, want none", caches)
 			}
 		})
 	}

@@ -30,26 +30,6 @@ func TestNameCache(t *testing.T) {
 	}
 }
 
-func TestForgetId(t *testing.T) {
-	tests := []struct {
-		name, forget, wantId string
-	}{
-		{"a deleted project's name is looked up again", "project-1", ""},
-		{"other names stay", "project-2", "project-1"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			c := &APIClient{hostname: "http://platform.test", token: "token"}
-			c.UseNameCache(t.TempDir())
-			c.storeId("project:org-1:shop", "project-1")
-			c.forgetId(tt.forget)
-			if id, _ := c.cachedId("project:org-1:shop"); id != tt.wantId {
-				t.Fatalf("cachedId = %q, want %q", id, tt.wantId)
-			}
-		})
-	}
-}
-
 func TestShouldRetry(t *testing.T) {
 	tests := []struct {
 		status, attempt int

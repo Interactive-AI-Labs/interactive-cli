@@ -363,11 +363,16 @@ func (c *APIClient) ListProjects(ctx context.Context, orgId string) ([]Project, 
 	return payload.Projects, nil
 }
 
-// projectWriteError says the write may have happened when its answer was lost or the platform failed.
-func projectWriteError(err error, done string) error {
+// mayHaveRun reports whether the platform may have done part of the work, unlike when it refused.
+func mayHaveRun(err error) bool {
 	var lost *lostAnswerError
 	var failed *serverFailureError
-	if !errors.As(err, &lost) && !errors.As(err, &failed) {
+	return errors.As(err, &lost) || errors.As(err, &failed)
+}
+
+// projectWriteError says the write may have happened when its answer was lost or the platform failed.
+func projectWriteError(err error, done string) error {
+	if !mayHaveRun(err) {
 		return err
 	}
 	return fmt.Errorf(
@@ -401,15 +406,42 @@ func (c *APIClient) CreateProject(
 	return project, nil
 }
 
+// projectDeleteError says the project may be deleted, or partly: its files and router keys go first.
+func projectDeleteError(err error) error {
+	if !mayHaveRun(err) {
+		return err
+	}
+	return fmt.Errorf(
+		"the project may be partly or fully deleted; if 'iai projects list' still shows it, run the command again: %w",
+		err,
+	)
+}
+
+// projectDeleteRefusal marks the one 409 the platform sends after it has removed files and router keys.
+func projectDeleteRefusal(status int, body []byte) error {
+	err := platformRefusal("delete project")(status, body)
+	var refusal struct {
+		Detail struct {
+			ErrorType string `json:"error_type"`
+		} `json:"detail"`
+	}
+	if json.Unmarshal(body, &refusal) == nil &&
+		refusal.Detail.ErrorType == "project_infrastructure_deletion_failed" {
+		return &serverFailureError{err}
+	}
+	return err
+}
+
 func (c *APIClient) DeleteProject(ctx context.Context, projectId string) error {
 	req, err := c.newRequest(ctx, http.MethodDelete, "/api/v1/projects/"+url.PathEscape(projectId))
 	if err != nil {
 		return err
 	}
-	if _, err := c.doAndRead(req, "delete project"); err != nil {
-		return err
+	// Even on an error: the deletion may have happened.
+	defer c.clearNameCache()
+	if _, err := c.doAndReadWith(req, "delete project", projectDeleteRefusal); err != nil {
+		return projectDeleteError(err)
 	}
-	c.forgetId(projectId)
 	return nil
 }
 
@@ -425,7 +457,7 @@ func (c *APIClient) RenameProject(ctx context.Context, projectId, name string) (
 		return "", err
 	}
 	// Even on an error: the rename may have happened.
-	defer c.forgetId(projectId)
+	defer c.clearNameCache()
 	body, err := c.doAndRead(req, "rename project")
 	if err != nil {
 		return "", projectWriteError(err, "renamed")

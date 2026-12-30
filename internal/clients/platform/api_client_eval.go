@@ -41,7 +41,7 @@ func platformRefusal(action string) func(status int, body []byte) error {
 	}
 }
 
-// serverFailureError marks a 5xx answer: the platform may have done part of the work.
+// serverFailureError marks a failure after which the platform may have done part of the work, such as a 5xx.
 type serverFailureError struct{ error }
 
 func (e *serverFailureError) Unwrap() error { return e.error }
