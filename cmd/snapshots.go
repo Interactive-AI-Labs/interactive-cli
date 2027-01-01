@@ -249,9 +249,11 @@ func saveSnapshot(cmd *cobra.Command, ref string) error {
 	if err != nil {
 		return err
 	}
-	folders, err := client.ListReportFolders(ctx, pCtx.projectId)
-	if err != nil {
-		return err
+	var folders []platform.ReportFolder
+	if doc.Folder != nil {
+		if folders, err = client.ListReportFolders(ctx, pCtx.projectId); err != nil {
+			return err
+		}
 	}
 	body, err := inputs.SnapshotBodyOf(doc, folders)
 	if err != nil {
@@ -394,8 +396,11 @@ var snapshotsFilesCmd = &cobra.Command{
 			Page:  snapshotsFilesPage,
 			Limit: snapshotsFilesLimit,
 		}
-		if opts.AgentID, err = snapshotAgentID(cmd, snapshotsFilesAgent); err != nil {
-			return err
+		// A named snapshot is not narrowed to the selected agent, only to an --agent given.
+		if len(args) == 0 || cmd.Flags().Changed("agent") {
+			if opts.AgentID, err = snapshotAgentID(cmd, snapshotsFilesAgent); err != nil {
+				return err
+			}
 		}
 		if snapshotsFilesFolder != "" {
 			folders, err := client.ListReportFolders(cmd.Context(), pCtx.projectId)
