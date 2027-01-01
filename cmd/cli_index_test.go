@@ -263,6 +263,7 @@ var bareJSONGroups = map[string]bool{
 	"reports":       true,
 	"secrets":       true,
 	"services":      true,
+	"snapshots":     true,
 	"stacks":        true,
 }
 

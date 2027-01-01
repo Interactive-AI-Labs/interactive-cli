@@ -362,9 +362,10 @@ reduced to a safe local filename; --output - streams to stdout instead.`,
 		}
 
 		bar := output.NewProgressBar(cmd.ErrOrStderr(), 0, fmt.Sprintf("Downloading %s", fileRef))
-		download := func(dest io.Writer) (string, int64, error) {
+		download := func(dest io.Writer) (string, error) {
+			defer bar.Finish()
 			if filesDownloadVersion != "" {
-				return apiClient.DownloadFileVersion(
+				name, _, err := apiClient.DownloadFileVersion(
 					cmd.Context(),
 					pCtx.orgId,
 					pCtx.projectId,
@@ -374,61 +375,72 @@ reduced to a safe local filename; --output - streams to stdout instead.`,
 					bar.Add,
 					bar.SetTotal,
 				)
+				return name, err
 			}
-			return apiClient.DownloadFile(
+			name, _, err := apiClient.DownloadFile(
 				cmd.Context(), pCtx.orgId, pCtx.projectId, fileRef, dest, bar.Add, bar.SetTotal,
 			)
+			return name, err
 		}
-
-		if filesDownloadOutput == "-" {
-			_, _, err := download(cmd.OutOrStdout())
-			bar.Finish()
-			return reportFileRefAmbiguous(cmd, err)
-		}
-
-		// Staging beside the target keeps the rename on one filesystem; Dir("") is "." when --output is unset.
-		tmp, err := os.CreateTemp(filepath.Dir(filesDownloadOutput), ".iai-files-download-*")
-		if err != nil {
-			// Unwrap so the staging name, which the user never typed, stays out of the message.
-			var pathErr *os.PathError
-			if errors.As(err, &pathErr) {
-				err = pathErr.Err
-			}
-			return fmt.Errorf("failed to write %s: %w", filesDownloadOutput, err)
-		}
-		tmpPath := tmp.Name()
-		rawName, _, err := download(tmp)
-		bar.Finish()
-		closeErr := tmp.Close()
-		if err != nil {
-			os.Remove(tmpPath)
-			return reportFileRefAmbiguous(cmd, err)
-		}
-		if closeErr != nil {
-			os.Remove(tmpPath)
-			return fmt.Errorf("failed to write download to disk: %w", closeErr)
-		}
-
-		target := filesDownloadOutput
-		if target == "" {
-			target, err = safeDownloadFilename(rawName, fileRef)
-			if err != nil {
-				os.Remove(tmpPath)
-				return err
-			}
-		}
-		if err := refuseExistingTarget(target, filesDownloadForce); err != nil {
-			os.Remove(tmpPath)
-			return err
-		}
-		if err := publishDownload(tmpPath, target, filesDownloadForce); err != nil {
-			os.Remove(tmpPath)
-			return err
-		}
-
-		fmt.Fprintf(cmd.OutOrStdout(), "%s\n", target)
-		return nil
+		return reportFileRefAmbiguous(
+			cmd,
+			saveDownload(cmd, filesDownloadOutput, fileRef, filesDownloadForce, download),
+		)
 	},
+}
+
+// saveDownload writes to target: "-" is stdout, "" the server's name or else fallback.
+func saveDownload(
+	cmd *cobra.Command,
+	target, fallback string,
+	force bool,
+	download func(dest io.Writer) (string, error),
+) error {
+	if target == "-" {
+		_, err := download(cmd.OutOrStdout())
+		return err
+	}
+
+	// Staging beside the target keeps the rename on one filesystem; Dir("") is "." when --output is unset.
+	tmp, err := os.CreateTemp(filepath.Dir(target), ".iai-files-download-*")
+	if err != nil {
+		// Unwrap so the staging name, which the user never typed, stays out of the message.
+		var pathErr *os.PathError
+		if errors.As(err, &pathErr) {
+			err = pathErr.Err
+		}
+		return fmt.Errorf("failed to write %s: %w", target, err)
+	}
+	tmpPath := tmp.Name()
+	rawName, err := download(tmp)
+	closeErr := tmp.Close()
+	if err != nil {
+		os.Remove(tmpPath)
+		return err
+	}
+	if closeErr != nil {
+		os.Remove(tmpPath)
+		return fmt.Errorf("failed to write download to disk: %w", closeErr)
+	}
+
+	if target == "" {
+		target, err = safeDownloadFilename(rawName, fallback)
+		if err != nil {
+			os.Remove(tmpPath)
+			return err
+		}
+	}
+	if err := refuseExistingTarget(target, force); err != nil {
+		os.Remove(tmpPath)
+		return err
+	}
+	if err := publishDownload(tmpPath, target, force); err != nil {
+		os.Remove(tmpPath)
+		return err
+	}
+
+	fmt.Fprintf(cmd.OutOrStdout(), "%s\n", target)
+	return nil
 }
 
 func init() {

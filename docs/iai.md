@@ -123,6 +123,7 @@ Prompt resources (`prompts`, `routines`, `policies`, `variables`, `glossaries`, 
 * [iai services](iai_services.md)	 - Deploy and manage HTTP services
 * [iai sessions](iai_sessions.md)	 - Browse trace-derived conversation sessions
 * [iai skills](iai_skills.md)	 - Manage Interactive Copilot skills
+* [iai snapshots](iai_snapshots.md)	 - Set up report snapshots and get their files
 * [iai stacks](iai_stacks.md)	 - Declarative resource sync from config files
 * [iai traces](iai_traces.md)	 - Browse agent decision traces with full attribution
 * [iai update](iai_update.md)	 - Update iai to the latest version

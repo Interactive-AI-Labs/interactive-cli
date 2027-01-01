@@ -268,6 +268,7 @@ var rootHelpOrder = []string{
 	"comments",
 	"metrics",
 	"reports",
+	"snapshots",
 	"queues",
 	"queue-items",
 	"datasets",

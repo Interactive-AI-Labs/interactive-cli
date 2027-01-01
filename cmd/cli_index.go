@@ -83,9 +83,10 @@ func indexFlag(c *cobra.Command, name, note string) {
 var indexKinds = map[string][]string{
 	"read": {
 		"activity", "analytics", "backups", "batch", "by-id", "catalog",
-		"compatibility-matrix", "count", "describe", "diff", "download", "get", "hybrid", "info",
-		"list", "log-fields", "logs", "members", "observations", "overview", "progress", "query",
-		"revisions", "schema", "search", "sessions", "stats", "tools", "traces", "versions",
+		"compatibility-matrix", "count", "describe", "diff", "download", "files", "get", "hybrid",
+		"info", "list", "log-fields", "logs", "members", "observations", "overview", "progress",
+		"query", "revisions", "schema", "search", "sessions", "stats", "tools", "traces",
+		"versions",
 	},
 	"local": {"port-forward", "select"},
 	"write": {
@@ -101,6 +102,7 @@ var indexKinds = map[string][]string{
 		"deactivate",
 		"delete",
 		"disconnect",
+		"generate",
 		"login",
 		"logout",
 		"patch",
