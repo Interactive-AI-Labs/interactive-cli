@@ -13,6 +13,8 @@ func TestBillingCommandsStopBeforeAnyCall(t *testing.T) {
 		"API key authentication is not supported for "
 	const bothDates = "if any flags in the group [start-date end-date] are set " +
 		"they must all be set; missing "
+	const emptyDate = "if any flags in the group [start-date end-date] are set " +
+		"they must all be set; empty "
 	tests := []struct {
 		args, apiKey, token string
 		period              platform.CostSummaryOptions
@@ -31,6 +33,18 @@ func TestBillingCommandsStopBeforeAnyCall(t *testing.T) {
 			token:  "jwt",
 			period: platform.CostSummaryOptions{EndDate: "2026-11-30"},
 			want:   bothDates + "[start-date]",
+		},
+		{
+			args:   "usage get --start-date= --end-date 2026-11-30",
+			token:  "jwt",
+			period: platform.CostSummaryOptions{EndDate: "2026-11-30"},
+			want:   emptyDate + "[start-date]",
+		},
+		{
+			args:   "usage get --start-date 2026-11-01 --end-date=",
+			token:  "jwt",
+			period: platform.CostSummaryOptions{StartDate: "2026-11-01"},
+			want:   emptyDate + "[end-date]",
 		},
 	}
 	for _, tt := range tests {

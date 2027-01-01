@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"fmt"
+
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/platform"
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/output"
 	"github.com/spf13/cobra"
@@ -81,6 +83,15 @@ var usageGetCmd = &cobra.Command{
   iai usage get --json`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
+		// Cobra counts an empty flag as set, and the empty date would then be left out of the query.
+		if (usagePeriod.StartDate == "") != (usagePeriod.EndDate == "") {
+			empty := "start-date"
+			if usagePeriod.EndDate == "" {
+				empty = "end-date"
+			}
+			return fmt.Errorf("if any flags in the group [start-date end-date] are set "+
+				"they must all be set; empty [%s]", empty)
+		}
 		orgID, client, err := resolveOrganization(cmd.Context(), billingOrganization)
 		if err != nil {
 			return err

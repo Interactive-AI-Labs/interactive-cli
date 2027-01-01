@@ -15,7 +15,7 @@ type CreditStatus struct {
 	Consumption Figure `json:"consumption"`
 }
 
-// CostSummaryOptions holds the first and last day (YYYY-MM-DD); without them it is the current billing cycle.
+// CostSummaryOptions without dates means the current billing cycle.
 type CostSummaryOptions struct {
 	StartDate string `url:"start_date,omitempty"`
 	EndDate   string `url:"end_date,omitempty"`
