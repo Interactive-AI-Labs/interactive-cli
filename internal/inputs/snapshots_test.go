@@ -237,6 +237,8 @@ func TestGenerateSnapshotBody(t *testing.T) {
 			to:   "2026-01-19T00:00:00Z",
 			want: "--from-timestamp must be before --to-timestamp",
 		},
+		{from: "2026-01-19T09:30:00Z", want: "--from-timestamp must be in the past"},
+		{from: "2026-02-01T00:00:00Z", want: "--from-timestamp must be in the past"},
 		{
 			from: "2026-01-01",
 			want: `invalid from-timestamp "2026-01-01": must be ISO 8601 format (e.g. 2025-01-01T00:00:00Z)`,
@@ -311,7 +313,7 @@ func TestPickSnapshotFile(t *testing.T) {
 		{files, "f-1", "f-1 true"},
 		{files, " f-1 ", "f-1 true"},
 		{files, "f-3", `file "W3" failed: the script failed`},
-		{files, "f-0", `file "W0" is failed, not ready`},
+		{files, "f-0", `file "W0" failed`},
 		{files, "f-4", `file "W4" is generating, not ready`},
 		{files, "f-9", " false"},
 		{files[:2], "", " false"},

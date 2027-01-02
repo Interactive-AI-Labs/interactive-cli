@@ -272,6 +272,8 @@ func GenerateSnapshotBodyOf(
 		start = t
 	}
 	switch {
+	case !start.Before(end) && to == "":
+		return body, fmt.Errorf("--from-timestamp must be in the past")
 	case !start.Before(end):
 		return body, fmt.Errorf("--from-timestamp must be before --to-timestamp")
 	case end.Sub(start) > maxSnapshotPeriod:
@@ -307,6 +309,8 @@ func PickSnapshotFile(
 			return f, true, nil
 		case f.Status == platform.SnapshotFileFailed && f.Reason != nil:
 			return f, true, fmt.Errorf("file %q failed: %s", f.Name, *f.Reason)
+		case f.Status == platform.SnapshotFileFailed:
+			return f, true, fmt.Errorf("file %q failed", f.Name)
 		default:
 			return f, true, fmt.Errorf("file %q is %s, not ready", f.Name, f.Status)
 		}
