@@ -5,6 +5,7 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/clients/platform"
 	"github.com/Interactive-AI-Labs/interactive-cli/internal/inputs"
@@ -53,7 +54,9 @@ var snapshotColumnMap = map[string]struct {
 	},
 	"next_run_at": {
 		"NEXT RUN AT",
-		func(s *platform.Snapshot, _ map[string]string) string { return LocalTime(deref(s.NextRunAt)) },
+		func(s *platform.Snapshot, _ map[string]string) string {
+			return LocalTime(derefString(s.NextRunAt))
+		},
 	},
 	"last_file": {
 		"LAST FILE",
@@ -105,22 +108,15 @@ var snapshotFileColumnMap = map[string]struct {
 		if f.Status != platform.SnapshotFileFailed {
 			return ""
 		}
-		return Printable(deref(f.Reason))
+		return Printable(derefString(f.Reason))
 	}},
 	"created_at": {
 		"CREATED AT",
 		func(f *platform.SnapshotFile) string { return LocalTime(f.CreatedAt) },
 	},
 	"finished_at": {"FINISHED AT", func(f *platform.SnapshotFile) string {
-		return LocalTime(deref(f.FinishedAt))
+		return LocalTime(derefString(f.FinishedAt))
 	}},
-}
-
-func deref(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 func snapshotScope(s *platform.Snapshot) string {
@@ -139,7 +135,7 @@ func snapshotTemplate(s *platform.Snapshot) string {
 
 // snapshotSchedule is the cron, marked off while the schedule does not run.
 func snapshotSchedule(s *platform.Snapshot) string {
-	cron := Printable(deref(s.Schedule))
+	cron := Printable(derefString(s.Schedule))
 	switch {
 	case s.ScheduleOn:
 		return cron
@@ -151,11 +147,16 @@ func snapshotSchedule(s *platform.Snapshot) string {
 
 // snapshotPeriod is the file's period in the snapshot's timezone; the end is not included.
 func snapshotPeriod(f *platform.SnapshotFile) string {
+	loc, err := time.LoadLocation(f.Timezone)
 	at := func(s string) string {
-		if t, ok := parseTimestamp(s); ok {
-			return t.Format("2006-01-02 15:04")
+		t, ok := parseTimestamp(s)
+		switch {
+		case !ok:
+			return Printable(s)
+		case err == nil:
+			t = t.In(loc)
 		}
-		return Printable(s)
+		return t.Format("2006-01-02 15:04")
 	}
 	return at(f.From) + " to " + at(f.To)
 }
@@ -257,16 +258,12 @@ func PrintSnapshotSummary(out io.Writer, s platform.Snapshot, folder string) err
 	return w.Flush()
 }
 
-// PrintSnapshotSaved prints the snapshot a create or update saved and where to open it.
-func PrintSnapshotSaved(out io.Writer, s platform.Snapshot, path string) {
-	fmt.Fprintf(out, "Saved snapshot %q (id %s).\nPath: %s\n", Printable(s.Name), s.ID, path)
+// PrintSnapshotSaved prints the snapshot a create or update saved.
+func PrintSnapshotSaved(out io.Writer, s platform.Snapshot) {
+	fmt.Fprintf(out, "Saved snapshot %q (id %s).\n", Printable(s.Name), s.ID)
 }
 
 // PrintSnapshotGenerating prints the file a generate started.
-func PrintSnapshotGenerating(out io.Writer, f platform.SnapshotFile, ref string) {
-	fmt.Fprintf(
-		out,
-		"Generating file %q (id %s). Follow it with 'iai snapshots files %q'.\n",
-		Printable(f.Name), f.ID, ref,
-	)
+func PrintSnapshotGenerating(out io.Writer, f platform.SnapshotFile) {
+	fmt.Fprintf(out, "Generating file %q (id %s).\n", Printable(f.Name), f.ID)
 }

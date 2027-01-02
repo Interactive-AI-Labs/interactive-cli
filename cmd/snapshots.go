@@ -52,10 +52,6 @@ var (
 	snapshotsDownloadForce  bool
 )
 
-func snapshotPath(projectID, snapshotID string) string {
-	return fmt.Sprintf("/project/%s/dashboards/snapshots/%s", projectID, snapshotID)
-}
-
 // findSnapshot finds the snapshot named ref, ignoring case, or with id ref, as listed.
 func findSnapshot(
 	ctx context.Context,
@@ -271,7 +267,7 @@ func saveSnapshot(cmd *cobra.Command, ref string) error {
 	if err != nil {
 		return err
 	}
-	output.PrintSnapshotSaved(cmd.OutOrStdout(), saved, snapshotPath(pCtx.projectId, saved.ID))
+	output.PrintSnapshotSaved(cmd.OutOrStdout(), saved)
 	return nil
 }
 
@@ -353,7 +349,7 @@ var snapshotsGenerateCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		output.PrintSnapshotGenerating(cmd.OutOrStdout(), file, found.Name)
+		output.PrintSnapshotGenerating(cmd.OutOrStdout(), file)
 		return nil
 	},
 }

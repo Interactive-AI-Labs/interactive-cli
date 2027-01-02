@@ -86,8 +86,9 @@ func TestPrintSnapshotFiles(t *testing.T) {
 				Trigger:      "scheduled",
 				Schedule:     &cron,
 				Status:       "ready",
-				From:         "2026-01-12T00:00:00+01:00",
-				To:           "2026-01-19T00:00:00+01:00",
+				From:         "2026-01-11T23:00:00Z",
+				To:           "2026-01-18T23:00:00Z",
+				Timezone:     "Europe/Madrid",
 				Formats:      map[string]string{"pdf": "a", "csv": "b"},
 			},
 			{
@@ -144,6 +145,113 @@ func TestPrintSnapshotFiles(t *testing.T) {
 			err := PrintSnapshotFiles(&out, tt.page, tt.columns)
 			if err != nil || out.String() != tt.want {
 				t.Errorf("got %v\n%s\nwant\n%s", err, out.String(), tt.want)
+			}
+		})
+	}
+}
+
+func TestSnapshotPeriod(t *testing.T) {
+	tests := []struct {
+		name, from, to, timezone, want string
+	}{
+		{
+			"utc as the platform sends it, in Madrid",
+			"2026-01-11T23:00:00Z",
+			"2026-01-18T23:00:00Z",
+			"Europe/Madrid",
+			"2026-01-12 00:00 to 2026-01-19 00:00",
+		},
+		{
+			"summer time in Madrid",
+			"2026-06-30T22:00:00Z",
+			"2026-07-01T22:00:00Z",
+			"Europe/Madrid",
+			"2026-07-01 00:00 to 2026-07-02 00:00",
+		},
+		{
+			"west of utc",
+			"2026-01-12T05:00:00Z",
+			"2026-01-19T05:00:00Z",
+			"America/New_York",
+			"2026-01-12 00:00 to 2026-01-19 00:00",
+		},
+		{
+			"utc",
+			"2026-01-12T00:00:00Z",
+			"2026-01-19T00:00:00Z",
+			"UTC",
+			"2026-01-12 00:00 to 2026-01-19 00:00",
+		},
+		{
+			"no timezone is utc",
+			"2026-01-11T23:00:00Z",
+			"2026-01-18T23:00:00Z",
+			"",
+			"2026-01-11 23:00 to 2026-01-18 23:00",
+		},
+		{
+			"an offset is converted too",
+			"2026-01-12T00:00:00+01:00",
+			"2026-01-19T00:00:00+01:00",
+			"UTC",
+			"2026-01-11 23:00 to 2026-01-18 23:00",
+		},
+		{
+			"unknown timezone keeps the offset sent",
+			"2026-01-12T00:00:00+01:00",
+			"2026-01-19T00:00:00+01:00",
+			"Mars/Olympus",
+			"2026-01-12 00:00 to 2026-01-19 00:00",
+		},
+		{
+			"naive timestamps are utc",
+			"2026-01-11T23:00:00",
+			"2026-01-18T23:00:00",
+			"Europe/Madrid",
+			"2026-01-12 00:00 to 2026-01-19 00:00",
+		},
+		{"unparsable kept as sent", "x", "y", "Europe/Madrid", "x to y"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := platform.SnapshotFile{From: tt.from, To: tt.to, Timezone: tt.timezone}
+			if got := snapshotPeriod(&f); got != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestPrintSnapshotSavedAndGenerating(t *testing.T) {
+	tests := []struct {
+		name  string
+		print func(*bytes.Buffer)
+		want  string
+	}{
+		{
+			name: "saved",
+			print: func(b *bytes.Buffer) {
+				PrintSnapshotSaved(b, platform.Snapshot{ID: "s-1", Name: "Cost"})
+			},
+			want: "Saved snapshot \"Cost\" (id s-1).\n",
+		},
+		{
+			name: "generating",
+			print: func(b *bytes.Buffer) {
+				PrintSnapshotGenerating(
+					b,
+					platform.SnapshotFile{ID: "f-1", Name: "Cost 2026-01-12 to 2026-01-18"},
+				)
+			},
+			want: "Generating file \"Cost 2026-01-12 to 2026-01-18\" (id f-1).\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var out bytes.Buffer
+			tt.print(&out)
+			if out.String() != tt.want {
+				t.Errorf("got %q, want %q", out.String(), tt.want)
 			}
 		})
 	}
